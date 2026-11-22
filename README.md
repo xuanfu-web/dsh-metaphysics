@@ -2,15 +2,15 @@
 
 [![公开对拍：0 处不符｜128 例 · 6 剔除 · 127 未核 · 312 紫微 · 20 奇门 · 12 交运 · 18 八字 · 117 真实](docs/assets/verification-badge.svg)](docs/verification.html)
 
-Chinese metaphysics (玄学 / xuanxue) for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): BaZi (Four Pillars), Zi Wei Dou Shu, LiuYao, MeiHua YiShu, Da Liu Ren, Qi Men Dun Jia, relationship compatibility, Tarot, plus quick-reference tools — almanac, date selection, bone-weight fortune, Xiao Liu Ren, horoscope, numerology, an MBTI-style 16-type questionnaire, life-curve, feng shui and name analysis.
+Chinese metaphysics (玄学 / xuanxue) for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): BaZi (Four Pillars), Zi Wei Dou Shu, LiuYao, MeiHua YiShu, Da Liu Ren, Qi Men Dun Jia, relationship compatibility, Tarot, plus quick-reference tools — almanac, date selection, bone-weight fortune, Xiao Liu Ren, a daily fortune slip, a 100-lot Guanyin oracle, horoscope, numerology, an MBTI-style 16-type questionnaire, constitution questionnaire, life-curve, five-yun-six-qi, Tai Yi, feng shui and name analysis.
 
-给 DeepSeek Harness 用的**玄学命理**插件：**四柱八字、紫微斗数、六爻纳甲、梅花易数、大六壬、奇门遁甲、合盘、塔罗牌**八大排盘体系，外加**黄历、农历（公农历互转）、择日、称骨、小六壬、星座、生命数字、人生K线、风水、起名、十六型人格、中医体质、五运六气、太乙神数**十四套速查与自评，一共二十二套体系，同时提供 Agent 工具与 Web 面板。
+给 DeepSeek Harness 用的**玄学命理**插件：**四柱八字、紫微斗数、六爻纳甲、梅花易数、大六壬、奇门遁甲、合盘、塔罗牌**八大排盘体系，外加**黄历、农历（公农历互转）、择日、称骨、小六壬、每日福签、观音灵签、星座、生命数字、人生K线、风水、起名、十六型人格、中医体质、五运六气、太乙神数**十六套速查与自评，一共二十四套体系，同时提供 Agent 工具与 Web 面板。
 
 > 传统命理与占卜属文化娱乐用途，不构成医疗、投资、法律或生死判断的依据。
 
 ## 插件市场备注
 
-**烛微命盘（玄学）· 八字 / 紫微 / 六爻 / 梅花 / 六壬 / 奇门 / 合盘 / 塔罗 + 黄历 / 农历 / 择日 / 称骨 / 小六壬 / 星座 / 生命数字 / 人生K线 / 风水 / 起名 / 十六型人格 / 中医体质 / 五运六气 / 太乙神数** —— 一个插件把二十二套体系装进 Harness：对话里说一句就排盘，侧栏还有可视化面板。
+**烛微命盘（玄学）· 八字 / 紫微 / 六爻 / 梅花 / 六壬 / 奇门 / 合盘 / 塔罗 + 黄历 / 农历 / 择日 / 称骨 / 小六壬 / 福签 / 灵签 / 星座 / 生命数字 / 人生K线 / 风水 / 起名 / 十六型人格 / 中医体质 / 五运六气 / 太乙神数** —— 一个插件把二十四套体系装进 Harness：对话里说一句就排盘，侧栏还有可视化面板。
 
 - **八字**：42 颗神煞（分吉凶七类，天干星双查年干与日干、三合星双查年支与日支，悬停看查法）、日主旺衰量化并给出依据、格局与用神（月令取格 + 化气/专旺/从格 + 十神组合，每条附判定依据；专旺再分**成格/待定/破格**，从格再分**真从/假从**并记微根与虚透）、**四宫**（胎元＝月干进一、月支进三；胎息＝日干五合、日支六合；命宫/身宫按生月与生时两支合数定宫，与 Tyme 1.5.4 / 紫微派同口径，已用 704 组日期逐组对齐）、**通关结构**（用神与克它的忌神两行各 ≥1.5 分时，指出五行里唯一能接上的那一行并分「可通/关弱/为忌/未通」四档，不折吉凶）、大运流年按喜忌五行与十神打分（大吉/吉/平/忌/大忌，可看逐项理由），大运另有**交运时刻**（日/时辰级，三日折一年放大）与每步起止日期
 - **紫微**：十四主星与 49 星曜（主星带**庙旺得利平不陷**亮度标注）、四层十二神、生年四化与宫干自化、**四化飞星串连**（宫干化星 → 星定落宫 → 顺同一支化逐宫追到成环）、**三方四正复合飞化**（四宫 16 条按落宫归堆，标双忌会/禄忌同宫/三化会/自化）、34 条格局（标吉/中性/忌倾向与依据，每条都有独立的成立条件复算）、大限一览、流年四化落宫；**闰月口径**默认按日切分（1–15 归本月、16 起归次月，主流排盘口径），可切 `leapMonth: next/prev`；本命/大限/流年三视图一键切换，命宫红框、三方四正浅底标出；竖屏与窄侧栏保持 4×4 宫盘（宫位相对位置不丢）
@@ -381,7 +381,7 @@ npm run release      # 测试 → 构建 → 校验产物 → 发 npm → 核对
 4. `tools/check-html-sinks.mjs`——`innerHTML` 里拼接的量必须经过白名单转义函数，否则 CI 直接红
 5. `tools/check-patterns.mjs`——engine 不得引用浏览器/Node API 与 `console`，不得用 `var`/`debugger`，`new Date()` 与 `Math.random` 只允许出现在白名单文件
 6. `test/fuzz.test.mjs`——固定种子的随机生日扫射八个排盘体系，覆盖边界日期、参数矩阵与"同参数必得同结果"
-7. `tools/check-bundle.mjs`——产物必须在**宿主形态**下能编译能跑：读 `client.js` 与每个 `client.<name>.js` 原文逐模块编译、模拟 `__ModuleLoader__` 执行 factory、校验分块注册名 / 返回 `Engine` / 自包含、IIFE 收口与不可见分隔符，并要求所有产物与源码重构建逐字节一致；入口 gzip 必须 < 100KB（2026-10-25 的启动崩溃就是 Node 侧全绿、Chromium 侧语法错，这道闸专门守这个缝）
+7. `tools/check-bundle.mjs`——产物必须在**宿主形态**下能编译能跑：读 `client.js` 与每个 `client.<name>.js` 原文逐模块编译、模拟 `__ModuleLoader__` 执行 factory、校验分块注册名 / 返回 `Engine` / 自包含、IIFE 收口与不可见分隔符，并要求所有产物与源码重构建逐字节一致；入口 gzip 必须 < 132KB（2026-10-25 的启动崩溃就是 Node 侧全绿、Chromium 侧语法错，这道闸专门守这个缝）
 
 另有一道**性能门槛** `tools/check-perf.mjs`（D3）：跑 `tools/bench.mjs` 的八体系样本，对首次 150ms / p50 10ms / p95 25ms / 带解析 250ms / 1000 盘 4000ms / RSS 800MB 判超限，CI 同样执行。阈值按文档目标留 5–10 倍余量，拦的是数量级回退而非毫秒级抖动；慢机用 `DSH_PERF_SCALE=3` 按倍数放大上限。`npm run bench` 只测量不判错，用来做改动前后的 A/B 对比。
 
@@ -440,7 +440,7 @@ NPM_TOKEN=... node tools/release-rollback.mjs --version 0.57.1 --previous 0.57.0
 
 ## 关于：一个人做的插件，欢迎来聊
 
-这个插件是我个人所做，不是团队产品，也没有经费和人手。二十二套体系一个人铺下来，能力有限、力有未逮：排盘规则各家口径不一，我按自己读到的通行本取了一套并写进口径里；看不懂、算错、算漏、话说过头的地方，一定还有。
+这个插件是我个人所做，不是团队产品，也没有经费和人手。二十四套体系一个人铺下来，能力有限、力有未逮：排盘规则各家口径不一，我按自己读到的通行本取了一套并写进口径里；看不懂、算错、算漏、话说过头的地方，一定还有。
 
 所以有意见、有想法尽管说，不必客气——
 

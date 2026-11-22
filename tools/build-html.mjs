@@ -462,7 +462,7 @@ function page() {
 <meta name="theme-color" content="#12110d" media="(prefers-color-scheme:dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="烛微命盘 · 二十二套体系，一个页面">
+<meta property="og:title" content="烛微命盘 · 二十四套体系，一个页面">
 <meta property="og:description" content="八字 / 紫微 / 六爻 / 梅花 / 六壬 / 奇门 / 合盘 / 塔罗。本地计算，不采集数据；口径怎么取、差异在哪里，都能逐字对照。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="./manifest.webmanifest">
