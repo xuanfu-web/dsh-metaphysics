@@ -1,3 +1,8 @@
+## 0.87.4（2026-12-02）
+
+- **对话输入区入口可关（issue #3 续）**：0.87.1 只认 `apply(ctx, config)` 的第二参，但 DSH 宿主的客户端插件入口统一是 `apply(ctx)` 单参（`dsh-cordis-client-runtime` 的 `lib/client.js` 里几十处都这样），profile 里的 `conversationSeats: false` 到不了插件。现在 `seatConfigOf()` 依次找 `apply` 第二参、`ctx.config`，再退到 `localStorage['metaphysics.conversationSeats']`——面板里新加的「入口开关」就写这个键，所以配置通道不通也能关。
+- **面板新开关**：主面板起卦行下面一行「入口开关」。关掉后 `conversation.input.right` 与 `conversation.composer.dock` 两个座位连同补注册轮询整段不装，左侧栏与主面板照常。选择存在本机，重启 DSH 生效。
+
 ## 0.87.3（2026-12-02）
 
 - **`exports` 撤掉离线页**：0.87.2 把 `命理排盘.html` 移出 `files` 之后，`exports` 里还留着 `"./命理排盘.html": "./命理排盘.html"`，扫描器据此判 `runtime artifact is missing from the distributable surface: ./命理排盘.html`，预检仍然是 `SUBMISSION_SCAN_INCOMPLETE`。现在把这条一起撤掉。文件本身还在仓库根，本地离线排盘照旧打开。

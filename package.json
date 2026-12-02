@@ -1,7 +1,7 @@
 {
   "name": "dsh-metaphysics",
   "displayName": "烛微命盘",
-  "version": "0.87.3",
+  "version": "0.87.4",
   "type": "module",
   "description": "烛微命盘（玄学 xuanxue）for DeepSeek Harness: twenty-four systems — eight chart systems (BaZi, Zi Wei Dou Shu, LiuYao, MeiHua, Da Liu Ren, Qi Men Dun Jia, compatibility charts, Tarot) and sixteen quick references (almanac, solar–lunar conversion, date selection, bone-weight fortune, Xiao Liu Ren, a daily fortune slip, a 100-lot Guanyin oracle, horoscope, numerology, life curve, feng shui, name analysis, an MBTI-style 16-type questionnaire, a constitution questionnaire, five-yun-six-qi, Tai Yi). BaZi adds climate adjustment (tiaohou), all 120 Qiongtong Baojian entries, a 1,062-character name library with Kangxi stroke counts and five-grid (五格/三才) analysis, exact dayun handover dates (交运日) and annual suiyun hints. Zi Wei adds 34 patterns, eleven switchable school variants, chained flying transformations and three-way-four-corner composite flights. LiuYao adds yongshen placement with month/day strength (月建日辰旺衰), whole-hexagram per-line strength, hexagram body relations (六冲/六合/伏吟/反吟/化进神/化退神) and response-time clues (应期); LiuYao and MeiHua quote the received Zhouyi text in full. Feng shui covers eight-mansion and Xuan Kong flying stars. Tarot ships a 78-card library on the Rider-Waite-Smith base. A classical-source index backs every reading with 464 citations from 66 works and 584 verifiable quotations. Each result can carry a reproducible shadow-chart ID and step-by-step deduction traces. The browser client loads per-tab engine chunks on demand (first-screen gzip ≈122KB), and the repository additionally ships an offline single-file page (命理排盘.html). All computed locally; networking is off by default.",
   "keywords": [

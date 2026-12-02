@@ -968,6 +968,19 @@ function castRow(props) {
       }, '把这张盘问进对话')) : null);
 }
 
+// 对话输入区入口开关（issue #3）。点一下即时装/卸，并把选择记进 localStorage，
+// 下次启动直接按这个来——不用改已安装的 client.js，也不用碰 profile 配置。
+function SeatSwitch() {
+  const [on, setOn] = useState(() => conversationSeatsEnabled(seatConfigOf()));
+  const toggle = () => {
+    setOn(!on);
+    try { window.localStorage.setItem('metaphysics.conversationSeats', on ? 'off' : 'on'); } catch (e) { /* 存储被禁用 */ }
+  };
+  return h('label', { className: 'mp-chk', title: '关「命理·问」，重启生效' },
+    h('input', { type: 'checkbox', checked: on, onChange: toggle }),
+    on ? ' 入口开关' : ' 关');
+}
+
 function App() {
   const [tab, setTab] = useState('ziwei');
   // 福签的小签筒：点一下先摇 1 秒再出签；reduced-motion 下直接出
@@ -2506,6 +2519,7 @@ function App() {
         tab, open: chipOpen, onToggle: toggleChips, onCast: castChip,
         onAsk: askInChat, hasResult: !!result,
       }),
+      h(SeatSwitch),
       h('div', { className: 'mp-row' },
         showDate ? field(isBirth ? '出生日期（公历）' : timeKind === 'date' ? '日期（公历）' : '起卦日期（公历）',
           h(DateInput, {
@@ -3129,6 +3143,27 @@ function watchOnBrand() {
  * 认得的「关」：false / 0 / 'false' / 'off' / 'no' / 'none' / 'hidden'。
  * 没写这个键、或写了 null，都按「开」处理，与旧版本行为一致。
  */
+/**
+ * 找出「这条配置到底从哪来」。
+ *
+ * dsh 的客户端插件入口是 apply(ctx)，几十个官方插件也都是单参数签名，
+ * 所以插件自己的 config 不一定从第二参传进来。这里按可靠性依次探：
+ *   ① apply(ctx, config) 的显式第二参
+ *   ② ctx.config / ctx.options.config / ctx.plugin.config / ctx.scope.config
+ *   ③ localStorage['metaphysics.conversationSeats'] —— 前两条都不通时的本地兜底
+ * 任何一处置成「关」都返回该配置对象，交给 conversationSeatsEnabled 判。
+ */
+function seatConfigOf(ctx, config) {
+  const c = [config, ctx && ctx.config]
+    .find((x) => x && typeof x === 'object' && 'conversationSeats' in x);
+  if (c) return c;
+  try {
+    const raw = localStorage.getItem('metaphysics.conversationSeats');
+    if (raw) return { conversationSeats: raw };
+  } catch { /* 存储被禁用 */ }
+  return null;
+}
+
 function conversationSeatsEnabled(config) {
   if (!config || typeof config !== 'object') return true;
   const raw = config.conversationSeats;
@@ -3273,10 +3308,13 @@ function safeApply(ctx, config) {  try {
     if (typeof dispose === 'function') COMPOSER.seatDisposers.push(dispose);
   };
 
-  // 对话输入区座位开关（issue #3）：置 false 时到此收尾——侧栏与主面板上面已注册完，
-  // 下面两个座位连同补注册轮询整段不执行，关得干净、升版本也不用再改回去。
-  const conversationSeatsOn = conversationSeatsEnabled(config);
+  // 对话输入区座位开关（issue #3）。三条通道任一置「关」就不装这两个座位：
+  //   ① apply(ctx, config) 第二参 / ctx.config / ctx.options.config（宿主版本不同，见 seatConfigOf）
+  //   ② localStorage['metaphysics.conversationSeats']（面板开关写这里，升级不丢）
+  //   ③ 面板里点一下，走 COMPOSER.setConversationSeats 即时装/卸
+  const conversationSeatsOn = conversationSeatsEnabled(seatConfigOf(ctx, config));
   COMPOSER.conversationSeats = conversationSeatsOn;
+
   if (!conversationSeatsOn) return;
 
   sessionSeat('conversation.input.right', () => tryReg(

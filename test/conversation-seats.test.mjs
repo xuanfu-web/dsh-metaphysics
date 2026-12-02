@@ -65,16 +65,19 @@ for (const v of [true, 'true', 1, 'on', null]) {
   ok(`conversationSeats=${JSON.stringify(v)} 时仍是四个槽`, r.length === 4, JSON.stringify(namesOf(r)));
 }
 
-// ── 源码层：早返回必须在两个座位注册与补注册之前 ────────────────
+// ── 源码层：开关判定必须在两个座位注册与补注册之前 ──────────────
 const appSrc = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const guardAt = appSrc.indexOf('if (!conversationSeatsOn) return;');
 const askAt = appSrc.indexOf("sessionSeat('conversation.input.right'");
 const dockAt = appSrc.indexOf("sessionSeat('conversation.composer.dock'");
 const retryAt = appSrc.indexOf('setTimeout(seatRetry, 700)');
-ok('早返回语句存在', guardAt > 0, String(guardAt));
-ok('早返回在 input.right 座位注册之前', guardAt < askAt, `${guardAt} < ${askAt}`);
-ok('早返回在 composer.dock 座位注册之前', guardAt < dockAt, `${guardAt} < ${dockAt}`);
-ok('早返回在补注册轮询之前（关得干净）', guardAt < retryAt, `${guardAt} < ${retryAt}`);
+ok('开关收尾语句存在', guardAt > 0, String(guardAt));
+ok('开关在 input.right 座位注册之前', guardAt < askAt, `${guardAt} < ${askAt}`);
+ok('开关在 composer.dock 座位注册之前', guardAt < dockAt, `${guardAt} < ${dockAt}`);
+ok('开关在补注册轮询之前（关掉不会被补回来）', guardAt < retryAt, `${guardAt} < ${retryAt}`);
+ok('seatConfigOf 读 localStorage 兜底（配置收不到时也能关）',
+  appSrc.includes('if (raw) return { conversationSeats: raw }'));
+ok('面板开关写同一个键', appSrc.includes("'metaphysics.conversationSeats', on ? 'off' : 'on'"));
 
 // apply 必须把 profile 里的 config 透下去，否则开关收不到
 ok('apply 接收并透传 config',
