@@ -33,31 +33,35 @@ no downgrade was run, so it stays unrecorded rather than assumed.
 
 - Windows 11 (x64), DeepSeek Harness **0.2.2-rc.5** (`dsh --version`).
 - Node **v22.22.2**, bundled pnpm **11.28.5**.
+- Package under test: `dsh-metaphysics` **0.87.1**.
 - Disposable profile: a fresh `DSH_HOME` under `%TEMP%`; the real `~/.dsh`
   was never written to.
 
 ```
-set DSH_HOME=%TEMP%\dsh-store-e2e
+set DSH_HOME=%TEMP%\dsh-store-e2e-0871
 ```
 
 ## install — passed
 
 ```
-dsh plugin --profile e2e add <checkout of this repository>
+dsh plugin --profile e2e2 add <checkout of this repository>
 ```
 
 ```
 dependencies:
-+ dsh-metaphysics 0.86.4 <- ..\..\..\..\..\..\Documents\deepseek-harness\default-workspace\metaphysics-bundle
-Done in 604ms using pnpm v11.28.5
++ dsh-metaphysics 0.87.1 <- ..\..\..\..\..\..\Documents\deepseek-harness\default-workspace\metaphysics-bundle
+
+Done in 553ms using pnpm v11.28.5
 ```
+
+Exit code 0.
 
 ## start — passed
 
 Profile configuration loads the bundle patch and resolves the entry:
 
 ```
-dsh --profile e2e --dump-config
+dsh --profile e2e2 --dump-config
 ```
 
 ```
@@ -68,22 +72,57 @@ dsh --profile e2e --dump-config
 ```
 
 377 lines of dumped configuration in total; the `metaphysics` entry is present
-exactly once, inserted from `cordis.patch.yml`.
+exactly once, inserted from the package's own `cordis.patch.yml`. Exit code 0.
+
+### plugin config reaches the plugin — verified
+
+The profile patch layer (`<DSH_HOME>/profiles/e2e2/cordis.patch.yml`) was then
+given one entry:
+
+```yaml
+- id: metaphysics
+  config:
+    conversationSeats: false
+```
+
+and `dsh --profile e2e2 --dump-config` re-ran. The entry became:
+
+```
+- id: metaphysics
+  name: dsh-metaphysics
+  config:
+    conversationSeats: false
+```
+
+so a profile-supplied option reaches the plugin's `apply(ctx, config)` without
+editing the installed `client.js`. This is what `conversationSeats` (0.87.1,
+issue #3) relies on: with it set to `false` the plugin skips the two
+conversation-composer seat registrations and their retry timer, keeping only
+`sidebar.panellist` and `main`.
 
 ## uninstall — passed
 
 ```
-dsh plugin --profile e2e remove dsh-metaphysics
-dsh --profile e2e --dump-config | grep -c metaphysics   -> 0
+dsh plugin --profile e2e2 remove dsh-metaphysics
+dsh --profile e2e2 --dump-config | grep -c metaphysics   -> 0
+```
+
+```
+dependencies:
+- dsh-metaphysics link:C:/Users/Administrator/Documents/deepseek-harness/default-workspace/metaphysics-bundle
+
+Done in 544ms using pnpm v11.28.5
 ```
 
 The dependency is removed and the `metaphysics` entry disappears from the
 dumped configuration, so the profile returns to its pre-install state.
+Exit code 0.
 
 ## What this does and does not claim
 
 These are static admission checks on a fixed source tree. They do not prove a
 GUI session renders the panel, that every chart system returns identical
 results on another host, or that Windows Defender accepts the package. The
-in-repo gate (`node tools/build-all.mjs --gate`, 217 test files) covers
-computation and packaging, not runtime acceptance on other machines.
+in-repo gate (`node tools/build-all.mjs --gate`, 232 test files) covers
+computation, packaging and the plugin entry contract, not runtime acceptance
+on other machines.
