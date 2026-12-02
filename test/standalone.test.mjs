@@ -76,7 +76,8 @@ ok('内联图标可解回原 SVG', (() => {
 {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const NAME = '命理排盘.html';
-  ok('files 里带离线页', Array.isArray(pkg.files) && pkg.files.includes(NAME), (pkg.files || []).join(','));
+  ok('离线页留在仓库但不进 npm 包（单文件页 2.5 MiB 与 client.js 重复，DSH 运行时用不到；STORE runtime-source 预算 8 MiB）',
+    Array.isArray(pkg.files) && !pkg.files.includes(NAME), (pkg.files || []).join(','));
   ok('exports 里能 resolve 离线页', !!(pkg.exports && pkg.exports['./' + NAME] === './' + NAME), JSON.stringify(pkg.exports && pkg.exports['./' + NAME]));
   // 仓库根那份必须与 page() 逐字相同：改了源码忘了重建，订阅者拿到的就是旧页面
   const disk = fs.readFileSync(new URL('../' + NAME, import.meta.url), 'utf8');

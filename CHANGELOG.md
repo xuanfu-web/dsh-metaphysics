@@ -1,3 +1,9 @@
+## 0.87.2（2026-12-02）
+
+- **打包范围收窄**：`files` 去掉 `命理排盘.html`（2.66 MiB 离线单文件页）与 `docs/assets`（207 KB 文档站资源）。这两份都不参与 DSH 运行时——宿主里走 `client.js` + 22 个分块渲染，离线页是给「不装 DSH 也要排盘」的场景单独下载的。文件仍留在仓库，Pages 站与离线下载照常。起因：DSH STORE 的 `bounded-source-v3` 扫描器对「可扫描运行时源码」有 8 MiB 硬预算，0.87.1 的实测总量是 8,391,547 字节，超 2,939 字节，`status=failed / code=SUBMISSION_SCAN_INCOMPLETE`（安全发现本身是 0 条）。收窄后运行时源码约 5.7 MiB。
+- **description 措辞**：`the package ships an offline single-file page` → `the repository additionally ships an offline single-file page`，如实反映离线页不再随包分发。
+- **测试同步**：`test/standalone.test.mjs` 的打包守卫从「files 里带离线页」反转为「离线页留在仓库但不进 npm 包」，并写明理由。全闸 232/232。
+
 ## 0.87.1（2026-12-02）
 
 - **对话输入区座位开关（issue #3）**：新增插件配置项 `conversationSeats`，默认 `true`。置 `false` 时不再注册 `conversation.input.right`（`metaphysics-ask`）与 `conversation.composer.dock`（`metaphysics-dock`），**补注册轮询也一并关掉**（否则 20 次 × 700ms 的补偿会把座位重新塞回去，开关等于没用）；`sidebar.panellist` 与 `main` 照常注册，主面板功能不变。认得的「关」：`false / 0 / 'false' / 'off' / 'no' / 'none' / 'hidden'`；没写或写 `null` 按开处理，与旧版本行为一致。`apply(ctx)` 改为 `apply(ctx, config)` 把 profile 里的配置透下来。
