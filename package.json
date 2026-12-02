@@ -3,7 +3,7 @@
   "displayName": "烛微命盘",
   "version": "0.87.0",
   "type": "module",
-  "description": "烛微命盘（玄学 xuanxue）for DeepSeek Harness: eight chart systems and sixteen quick references (almanac, solar–lunar conversion, a daily fortune slip and a 100-lot Guanyin oracle, …), with climate adjustment (tiaohou), the 120 Qiongtong Baojian entries, 1,062-char name library with per-character pinyin, Kangxi stroke counts, five-grid (五格/三才) analysis and mechanical phonetics checks, a 78-card tarot library on the Rider-Waite-Smith base (per-card English name, image description, core meaning and astrological correspondence, cross-checked against three published sources; court cards carry no zodiac by design and the chart says so), classical quotes (Ziping Zhenquan / Di Tian Sui / San Ming Tong Hui), hexagram body relations (六冲/六合/伏吟/反吟/化进神/化退神) plus yongshen placement (用神落位) with month/day strength (月建日辰旺衰) and whole-hexagram per-line strength (全卦逐爻旺衰) and response-time clues (应期线索：逢值/逢冲/逢合 + 月建五态快慢) for liuyao, plus an MBTI-style 16-type questionnaire and exact dayun handover dates (交运日) with annual suiyun hints (岁运并临/伏吟反吟), palace conditions (击刑/入墓), month states (旺相休囚死) and stem–palace relations (天盘干与宫生克) for qimen, flying four-transformations with chained flights (四化飞星串连), three-way-four-corner composite flights (三方四正复合飞化), switchable leap-month policy (闰月按日切分/整月归次月/整月归本月) eleven school switches (亮度/庚干四化/天马/天空/截空旬空/魁钺/天伤天使/长生/晚子时/身主/杂曜全表) for ziwei, the last one opting in to a 61-star minor-star (杂曜) table where each of the twelve extra stars carries its placement verse and the palace it landed in (verses accepted only when at least two independent published editions give the same table, homonymous stars never merged), caliber diffs for bazi/ziwei/qimen (same inputs, one switch, root-field changes), shadow-chart IDs (same normalized params → same ID; version bumps auto-diff chart fields), step-by-step deduction traces (liuyao najia→liuqin→shiying→fushen→strength; bazi strength score and pattern/yongshen; ziwei pattern conditions), and a bundled offline single-file page (命理排盘.html), a panel-to-chat handoff that asks the Harness about a finished chart, per-tab lazy engine chunks so the first-screen client bundle stays under 132KB gzip, and a public verification report (128 classical hexagram cases, 312 Zi Wei charts × 34 patterns, 12 dayun handover cases) generated from the same source that gates CI.",
+  "description": "烛微命盘（玄学 xuanxue）for DeepSeek Harness: twenty-four systems — eight chart systems (BaZi, Zi Wei Dou Shu, LiuYao, MeiHua, Da Liu Ren, Qi Men Dun Jia, compatibility charts, Tarot) and sixteen quick references (almanac, solar–lunar conversion, date selection, bone-weight fortune, Xiao Liu Ren, a daily fortune slip, a 100-lot Guanyin oracle, horoscope, numerology, life curve, feng shui, name analysis, an MBTI-style 16-type questionnaire, a constitution questionnaire, five-yun-six-qi, Tai Yi). BaZi adds climate adjustment (tiaohou), all 120 Qiongtong Baojian entries, a 1,062-character name library with Kangxi stroke counts and five-grid (五格/三才) analysis, exact dayun handover dates (交运日) and annual suiyun hints. Zi Wei adds 34 patterns, eleven switchable school variants, chained flying transformations and three-way-four-corner composite flights. LiuYao adds yongshen placement with month/day strength (月建日辰旺衰), whole-hexagram per-line strength, hexagram body relations (六冲/六合/伏吟/反吟/化进神/化退神) and response-time clues (应期); LiuYao and MeiHua quote the received Zhouyi text in full. Feng shui covers eight-mansion and Xuan Kong flying stars. Tarot ships a 78-card library on the Rider-Waite-Smith base. A classical-source index backs every reading with 464 citations from 66 works and 584 verifiable quotations. Each result can carry a reproducible shadow-chart ID and step-by-step deduction traces. The browser client loads per-tab engine chunks on demand (first-screen gzip ≈122KB), and the package ships an offline single-file page (命理排盘.html). All computed locally; networking is off by default.",
   "keywords": [
     "玄学",
     "玄学排盘",
@@ -59,7 +59,7 @@
   },
   "engines": {
     "node": ">=18",
-    "dsh": ">=0.2.0"
+    "dsh": ">=0.2.2-alpha.2 <0.3.0"
   },
   "scripts": {
     "build": "node tools/build-client.mjs",
@@ -120,6 +120,7 @@
     "README.md",
     "CHANGELOG.md",
     "docs/assets",
+    "docs/store-evidence.md",
     "LICENSE"
   ],
   "dsh": {
@@ -130,6 +131,21 @@
       "platform": "web",
       "immediately": true,
       "inject": []
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.2-alpha.2": "unknown",
+        "0.2.2-alpha.3": "unknown",
+        "0.2.2-rc.1": "unknown",
+        "0.2.2-rc.5": "compatible"
+      },
+      "dshOperations": {
+        "0.2.2-rc.5": {
+          "install": "passed",
+          "start": "passed",
+          "uninstall": "passed"
+        }
+      }
     }
   },
   "devDependencies": {
