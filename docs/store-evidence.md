@@ -52,25 +52,25 @@ pattern and never counted against this budget; `.js`, `.html`, `.json` and
 
 - Windows 11 (x64), DeepSeek Harness **0.2.2-rc.5** (`dsh --version`).
 - Node **v22.22.2**, bundled pnpm **11.28.5**.
-- Package under test: `dsh-metaphysics` **0.87.2**.
+- Package under test: `dsh-metaphysics` **0.87.3**.
 - Disposable profile: a fresh `DSH_HOME` under `%TEMP%`; the real `~/.dsh`
   was never written to.
 
 ```
-set DSH_HOME=%TEMP%\dsh-store-e2e-0872
+set DSH_HOME=%TEMP%\dsh-store-e2e-0873
 ```
 
 ## install — passed
 
 ```
-dsh plugin --profile e2e3 add <checkout of this repository>
+dsh plugin --profile e2e4 add <checkout of this repository>
 ```
 
 ```
 dependencies:
-+ dsh-metaphysics 0.87.2 <- ..\..\..\..\..\..\Documents\deepseek-harness\default-workspace\metaphysics-bundle
++ dsh-metaphysics 0.87.3 <- ..\..\..\..\..\..\Documents\deepseek-harness\default-workspace\metaphysics-bundle
 
-Done in 578ms using pnpm v11.28.5
+Done in 571ms using pnpm v11.28.5
 ```
 
 Exit code 0.
@@ -80,7 +80,7 @@ Exit code 0.
 Profile configuration loads the bundle patch and resolves the entry:
 
 ```
-dsh --profile e2e3 --dump-config
+dsh --profile e2e4 --dump-config
 ```
 
 ```
@@ -95,7 +95,7 @@ exactly once, inserted from the package's own `cordis.patch.yml`. Exit code 0.
 
 ### plugin config reaches the plugin — verified
 
-The profile patch layer (`<DSH_HOME>/profiles/e2e3/cordis.patch.yml`) was then
+The profile patch layer (`<DSH_HOME>/profiles/e2e4/cordis.patch.yml`) was then
 given one entry:
 
 ```yaml
@@ -104,7 +104,7 @@ given one entry:
     conversationSeats: false
 ```
 
-and `dsh --profile e2e3 --dump-config` re-ran. The entry became:
+and `dsh --profile e2e4 --dump-config` re-ran. The entry became:
 
 ```
 - id: metaphysics
@@ -114,7 +114,7 @@ and `dsh --profile e2e3 --dump-config` re-ran. The entry became:
 ```
 
 so a profile-supplied option reaches the plugin's `apply(ctx, config)` without
-editing the installed `client.js`. This is what `conversationSeats` (0.87.2,
+editing the installed `client.js`. This is what `conversationSeats` (0.87.3,
 issue #3) relies on: with it set to `false` the plugin skips the two
 conversation-composer seat registrations and their retry timer, keeping only
 `sidebar.panellist` and `main`.
@@ -122,15 +122,15 @@ conversation-composer seat registrations and their retry timer, keeping only
 ## uninstall — passed
 
 ```
-dsh plugin --profile e2e3 remove dsh-metaphysics
-dsh --profile e2e3 --dump-config | grep -c metaphysics   -> 0
+dsh plugin --profile e2e4 remove dsh-metaphysics
+dsh --profile e2e4 --dump-config | grep -c metaphysics   -> 0
 ```
 
 ```
 dependencies:
 - dsh-metaphysics link:C:/Users/Administrator/Documents/deepseek-harness/default-workspace/metaphysics-bundle
 
-Done in 582ms using pnpm v11.28.5
+Done in 550ms using pnpm v11.28.5
 ```
 
 The dependency is removed and the `metaphysics` entry disappears from the

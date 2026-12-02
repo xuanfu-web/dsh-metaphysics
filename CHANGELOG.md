@@ -1,3 +1,7 @@
+## 0.87.3（2026-12-02）
+
+- **`exports` 撤掉离线页**：0.87.2 把 `命理排盘.html` 移出 `files` 之后，`exports` 里还留着 `"./命理排盘.html": "./命理排盘.html"`，扫描器据此判 `runtime artifact is missing from the distributable surface: ./命理排盘.html`，预检仍然是 `SUBMISSION_SCAN_INCOMPLETE`。现在把这条一起撤掉。文件本身还在仓库根，本地离线排盘照旧打开。
+
 ## 0.87.2（2026-12-02）
 
 - **打包范围收窄**：`files` 去掉 `命理排盘.html`（2.66 MiB 离线单文件页）与 `docs/assets`（207 KB 文档站资源）。这两份都不参与 DSH 运行时——宿主里走 `client.js` + 22 个分块渲染，离线页是给「不装 DSH 也要排盘」的场景单独下载的。文件仍留在仓库，Pages 站与离线下载照常。起因：DSH STORE 的 `bounded-source-v3` 扫描器对「可扫描运行时源码」有 8 MiB 硬预算，0.87.1 的实测总量是 8,391,547 字节，超 2,939 字节，`status=failed / code=SUBMISSION_SCAN_INCOMPLETE`（安全发现本身是 0 条）。收窄后运行时源码约 5.7 MiB。

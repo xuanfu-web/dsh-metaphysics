@@ -78,7 +78,10 @@ ok('内联图标可解回原 SVG', (() => {
   const NAME = '命理排盘.html';
   ok('离线页留在仓库但不进 npm 包（单文件页 2.5 MiB 与 client.js 重复，DSH 运行时用不到；STORE runtime-source 预算 8 MiB）',
     Array.isArray(pkg.files) && !pkg.files.includes(NAME), (pkg.files || []).join(','));
-  ok('exports 里能 resolve 离线页', !!(pkg.exports && pkg.exports['./' + NAME] === './' + NAME), JSON.stringify(pkg.exports && pkg.exports['./' + NAME]));
+  // exports 里声明了、files 里却没有，扫描器会判 runtime artifact is missing，整份预检就是
+  // SUBMISSION_SCAN_INCOMPLETE。离线页不在包里，这一条也必须一起撤掉。
+  ok('exports 不再声明离线页（不在包内还声明，会被判 missing artifact）',
+    !(pkg.exports && Object.prototype.hasOwnProperty.call(pkg.exports, './' + NAME)), JSON.stringify(pkg.exports));
   // 仓库根那份必须与 page() 逐字相同：改了源码忘了重建，订阅者拿到的就是旧页面
   const disk = fs.readFileSync(new URL('../' + NAME, import.meta.url), 'utf8');
   ok('仓库根的离线页与构建结果一致', disk === html, `磁盘 ${disk.length} 字节 / 构建 ${html.length} 字节`);
