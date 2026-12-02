@@ -411,19 +411,36 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
    只留抬头与结果，输入区、tab、按钮全部不打印；
    盘面每一块都别被撕成两页 */
 @media print{
-  @page{size:A4 portrait;margin:12mm}
-  body{background:#fff;padding:0;font-size:12pt}
-  .wrap{max-width:none;padding:0}
+  /* 页边距归零、改由 .wrap 自己留白：精装导出（#mp-report）要整张 210×297 出血，
+     若仍用 @page 的 12mm，纸面会被裁掉一圈 */
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff}
+  body{background:#fff;padding:0;font-size:10.5pt;line-height:1.7}
+  .wrap{max-width:none;padding:12mm 12mm 0}
   .tabs,.bar,.tip,.go,.no-print,.exp{display:none!important}
   .start,.view-switch{display:none!important}
-  header{margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #bbb}
+  header{margin:0 0 8mm;padding-bottom:4mm;border-bottom:1px solid #bbb}
   .brand{font-size:15pt}
   .brand small{display:block}
   #out{margin:0}
-  .pp,#out .mp-it{break-inside:avoid;page-break-inside:avoid}
+  /* 交互件一律不印：验前事、反推时辰、追问框、桥接按钮、反馈区、卦例库入口 */
+  .askbox,.mp-verify,.mp-rect,.mp-bridge,.mp-fb,.mp-cases-layer,.mp-hist,.nudge,.mp-bar{display:none!important}
+  /* 盘面与解读卡允许跨页：整卡 avoid 时，比一页还高的卡会被顶到下一页，前面留一整页白。
+     真正要守住的是「表格行、图片、表头包装不被撕开」，由下面 table/tr 那两条管。 */
+  .pp,#out .mp-it{break-inside:auto;page-break-inside:auto}
   .pp{box-shadow:none;border-color:#999}
   .pp-detail{break-inside:avoid}
   .pp-cell{cursor:auto}
+  /* 长表格允许跨页，但表头每页重出、单行不撕开 */
+  table{break-inside:auto;page-break-inside:auto}
+  thead{display:table-header-group}
+  tr,img,.mp-table-wrap{break-inside:avoid;page-break-inside:avoid}
+  /* 网格卡里的一格别被拆到两页（拆开后底框与文字会错位）；
+     人生六面在纸上改单列堆叠，避免 grid 跨页时边框与文字分家 */
+  .mp-life-f,.mp-mb-two>*,.mp-mb-dims>*{break-inside:avoid;page-break-inside:avoid}
+  .mp-life-grid{display:block}
+  .mp-life-f{margin-bottom:6px}
+  h1,h2,h3,.mp-it-h{break-after:avoid;page-break-after:avoid}
   /* 详解块折叠着打印 → 纸面上只剩一个标题栏。打印时强制展开，并藏掉「点击收起」提示 */
   .mp-it.folded .mp-it-wrap{display:block!important}
   .mp-it.folded .mp-it-arrow{transform:none}
@@ -433,6 +450,27 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
   .pp,.mp-it,.pp *,.mp-it *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   a[href]::after{content:""}
 }
+
+/* —— 0.88 细节补丁 ——
+   底色、字号、磁贴、表单这些「骨架比例」由文末那套皮肤统一管，这里只补它没有的三件：
+   ① 最近用过的药丸排版；② 四柱表头那条浮起来的底色带；③ 结果正文的行宽上限。 */
+#out{margin-top:6px}
+/* 「还有 N 个」是次级动作：别跟着磁贴的 1fr 行高被拉成一整块，压到一条 44 高的可点行 */
+.tmore{max-height:46px;align-self:center}
+/* 最近用过：压成一行药丸（名称 · 时间 · 盘号同一基线），删除键贴右、不再像一根悬空的竖条 */
+.recent{align-items:baseline}
+.rc-main{flex-direction:row;align-items:baseline;gap:9px;padding:6px 11px;max-width:62ch}
+.rc-main span,.rc-main i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22ch}
+/* 四柱表头：白卡上不铺底色，只留一条底线（kit 里的底色带在结果区像一条浮着的白条，
+   用 #out 提高一级盖掉；宿主面板仍按它自己的规则走） */
+#out .pp-bz th{background:transparent;padding:4px 2px 7px}
+#out .pp-bz th:first-child{background:transparent}
+#out .pp-bz tbody tr:first-child td{border-top:1px solid var(--line)}
+#out .pp-bz td{padding:6px 2px;line-height:1.62}
+#out .pp-bz td.bz-ss,#out .pp-bz .pp-ss{line-height:1.45}
+/* 结果区：卡片本身限宽到舒适阅读尺度，正文铺满卡片（不然 1440 屏上只剩半张卡有字） */
+#out{max-width:1080px;margin-left:auto;margin-right:auto}
+.mp-table td,.mp-table th{font-variant-numeric:tabular-nums}
 `;
 
 function page() {
@@ -443,6 +481,8 @@ function page() {
   const kit = stripKitCssSource(fs.readFileSync(path.join(root, 'src', 'panel-kit.js'), 'utf8'));
   // 结果拼接的唯一入口：与宿主面板（tools/build-client.mjs 的 assembleEntry）共用同一份
   const compose = fs.readFileSync(path.join(root, 'src', 'compose.js'), 'utf8');
+  // 精装排版导出：只进单文件页（宿主面板不印整本报告），自带样式与打印分页
+  const report = fs.readFileSync(path.join(root, 'src', 'report.js'), 'utf8');
   // 图标内联成 data URI：单文件页经常被单独拷到桌面/微信里打开，旁边没有 icon.svg 时
   // Chrome 会对 favicon 发一次请求并报 ERR_FILE_NOT_FOUND——功能无恙，但控制台永远一条红。
   // 894 B 的 SVG 转 base64 约 1.2 KB，换掉一条噪音和一个额外请求，值。
@@ -881,6 +921,7 @@ ${core}
 <script>
 ${kit}
 ${compose}
+${report}
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: window.__PP.CSS }));
 </script>
 <script>

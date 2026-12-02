@@ -115,7 +115,10 @@ const UI = fs.readFileSync(new URL('../src/web-ui.js', import.meta.url), 'utf8')
   ok(printAt > 0, '存在 @media print 块');
   const printBlock = HTML.slice(printAt, HTML.indexOf('`;', printAt));
   ok(/\.tabs,\.bar,\.tip,\.go,\.no-print,\.exp\{display:none!important\}/.test(printBlock), '打印时隐藏输入区/tab/导出按钮');
-  ok(/\.pp,#out \.mp-it\{break-inside:avoid/.test(printBlock), '盘面与解读不被撕页');
+  // 整卡 avoid 会把「比一页还高」的盘面顶到下一页、前面留一整页白；改为整卡可跨页，
+  // 由表格行 / 图片 / 表头包装各自 avoid 守住「不撕开一行」
+  ok(/\.pp,#out \.mp-it\{break-inside:auto/.test(printBlock), '盘面与解读卡允许跨页（不整卡顶页）');
+  ok(/tr,img,\.mp-table-wrap\{break-inside:avoid/.test(printBlock), '表格行与图片不被撕开');
   ok(/@page\{size:A4 portrait/.test(printBlock), '打印纸张默认 A4 纵向');
   ok(/print-color-adjust:exact/.test(printBlock), '打印保留四化色块颜色');
   // 按钮只在有结果时出现

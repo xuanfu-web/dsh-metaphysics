@@ -1290,7 +1290,7 @@
       <button type="button" data-act="miss" title="觉得这张盘不准：记一条「未应」进卦例库">记不准</button>`;
     return `<div class="exp no-print">
       <button type="button" data-act="reform" title="回到上面的条件，改完再排一次">改条件</button>
-      <button type="button" data-act="pdf">存 PDF</button>
+      <button type="button" data-act="pdf" title="排成一份 A4 精装文档：封面、盘面、结构、解读、逐年各一页，可直接存 PDF">存 PDF</button>
       <button type="button" data-act="print">打印</button>
       <button type="button" data-act="md">存 .md</button>
       <button type="button" data-act="png">存长图</button>
@@ -1345,6 +1345,16 @@
     }
     if (b.dataset.act === 'md') { downloadReport(); return; }
     if (b.dataset.act === 'png') { downloadCard(); return; }
+    // 「存 PDF」走精装排版：封面 / 盘面 / 结构 / 解读 / 逐年 / 十二宫 各成一页，A4 墨底鎏金。
+    // 页面自带的「打印」仍是浏览器直打（浅色、省墨），两条路各管一件事。
+    if (b.dataset.act === 'pdf') {
+      if (window.__MP_REPORT && typeof window.__MP_REPORT.open === 'function') {
+        window.__MP_REPORT.open(last);
+        return;
+      }
+      window.print();
+      return;
+    }
     // 改条件重排：手机上看完结果要改日期，得一路滚回顶部找输入框；这一下直接带回去。
     // 只滚动不改值——参数留着，用户可能只想动一项。
     if (b.dataset.act === 'reform') {
