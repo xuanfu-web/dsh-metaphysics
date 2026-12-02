@@ -27,7 +27,10 @@ const dryRun = args.includes('--dry-run');
 const skipTests = args.includes('--skip-tests');
 const verifyOnly = args.includes('--verify-only');
 
-const step = (msg) => console.log(`\n▸ ${msg}`);
+// 每步带相对时间：某一步开始挂住时，日志里停在哪一行、已经跑了多久，一眼能看出来。
+// 0.87.3 那次就是「跑全部回归」之后再没输出，光看日志分不清是卡在 npm whoami 还是 fetch。
+const startedAt = Date.now();
+const step = (msg) => console.log(`\n▸ [${((Date.now() - startedAt) / 1000).toFixed(1)}s] ${msg}`);
 const fail = (msg) => { console.error(`\n✗ ${msg}\n`); process.exit(1); };
 
 // registry 上发版前的 latest：发布失败时用它把 latest 指回去
@@ -53,20 +56,21 @@ async function verifyReleased() {
   // --verify-only 没走过发布前那一步：这里补取 latest，且只在它不是本版本时才当回滚目标
   if (!previousLatest) {
     try {
-      const res = await fetch(`https://registry.npmjs.org/${pkg.name}`, { headers: { accept: 'application/json' } });
-      if (res.ok) {
-        const meta = await res.json();
-        const latest = (meta['dist-tags'] && meta['dist-tags'].latest) || '';
-        if (latest && latest !== pkg.version) previousLatest = latest;
-      }
+      const meta = await fetchPackument(pkg.name);
+      const latest = meta && meta['dist-tags'] ? meta['dist-tags'].latest : '';
+      if (latest && latest !== pkg.version) previousLatest = latest;
     } catch (e) { /* 取不到就让回滚步骤自己给取法 */ }
   }
   step(`核对 registry 上的 ${pkg.name}@${pkg.version}`);
   const check = await verifyPublish({
     name: pkg.name,
     version: pkg.version,
-    expectFiles: ['package.json', 'client.js', 'client.chart.js', 'client.mbti.js', '命理排盘.html', 'docs/assets/verification-badge.svg'],
-    onWait: ({ waitedMs, lastReason }) => step(`仍在处理…（已等 ${Math.round(waitedMs / 1000)}s）：${lastReason}`),
+    // 这几个必须在 tarball 里。0.87.2 起 `命理排盘.html` 与 `docs/assets/*` 已移出 npm 包
+  //（它们只服务文档站与离线下载，不进 DSH 运行时；也正因为高达 2.6 MB 才把 STORE 的
+  //  runtime-source 预算顶爆）。这里若还列着它们，核对会一直等到 15 分钟超时。
+  expectFiles: ['package.json', 'index.js', 'client.js', 'client.chart.js', 'client.mbti.js', 'cordis.patch.yml', 'engine/ziwei.js', 'docs/store-evidence.md'],
+  timeoutMs: 20 * 60 * 1000,
+    onWait: ({ waitedMs, lastReason }) => console.log(`  … 已等 ${Math.round(waitedMs / 1000)}s：${lastReason}  · npm 现在 publish 返回 202，新版本要过自动审核才在 registry 可见，几分钟到十几分钟都算正常`),
   });
   if (!check.ok) {
     console.error(`\n✗ 发布核对没通过：${check.reason}`);
@@ -87,15 +91,59 @@ async function verifyReleased() {
   return check;
 }
 
-// npm 可执行：优先环境变量 NPM_CLI（指向 npm-cli.js），否则用 PATH 里的 npm
-const NPM_CLI = process.env.NPM_CLI || '';
-const npmCmd = NPM_CLI ? process.execPath : 'npm';
-const npmArgs = (rest) => (NPM_CLI ? [NPM_CLI, ...rest] : rest);
+// npm 可执行的解析放在 npm() 里（见下方 npmPlanOf）：这台机器的 PATH 里没有 npm，
+// node 来自独立发行版，得能自己找到同装的 npm CLI。
+
+// ── 子进程环境：把代理传下去 ──────────────────────────────
+// 这台机器直连 registry.npmjs.org / github.com 会挂在 TCP 建立阶段，而 `npm whoami`
+// 这类命令**没有默认超时**。0.87.3 发版时 release.mjs 就停在「跑全部回归」后面一动不动：
+// 测试 18.8s 跑完，接下来 npm whoami 一直在等网络。spawnSync 同步阻塞，整个脚本就死在那儿。
+// 代理从环境变量取；没设就查 Windows 系统代理（当前用户的那份）。
+function systemProxy() {
+  if (process.platform !== 'win32') return '';
+  try {
+    const out = spawnSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings', '/v', 'ProxyServer'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+    const m = /ProxyServer\s+REG_SZ\s+(\S+)/.exec(out.stdout || '');
+    if (!m) return '';
+    const raw = m[1].split(';').pop().split('=').pop().trim();
+    return /^[\w.-]+:\d+$/.test(raw) ? `http://${raw}` : '';
+  } catch { return ''; }
+}
+
+const PROXY = process.env.HTTPS_PROXY || process.env.https_proxy
+  || process.env.HTTP_PROXY || process.env.http_proxy || systemProxy();
+
+function childEnv() {
+  const env = { ...process.env };
+  if (PROXY) {
+    for (const k of ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy']) env[k] = env[k] || PROXY;
+    // 回环地址不走代理：dsh 自己的本地服务和测试里的监听端口都得直连。
+    if (!env.NO_PROXY && !env.no_proxy) env.NO_PROXY = 'localhost,127.0.0.1,::1';
+    if (!env.no_proxy && !env.NO_PROXY) env.no_proxy = env.NO_PROXY;
+    env.NO_PROXY = env.NO_PROXY || env.no_proxy;
+    env.no_proxy = env.no_proxy || env.NO_PROXY;
+  }
+  return env;
+}
+
+const DEFAULT_STEP_TIMEOUT_MS = 15 * 60 * 1000;
 
 function run(cmd, cmdArgs, label, opts = {}) {
-  const r = spawnSync(cmd, cmdArgs, { cwd: root, stdio: opts.capture ? 'pipe' : 'inherit', encoding: 'utf8' });
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_STEP_TIMEOUT_MS;
+  const r = spawnSync(cmd, cmdArgs, {
+    cwd: root,
+    stdio: opts.capture ? 'pipe' : 'inherit',
+    encoding: 'utf8',
+    env: childEnv(),
+    // test-all 一次输出 2.2 MB，capture 场景必须给足；继承 stdio 时不走缓冲，给了也无害。
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: timeoutMs,
+  });
   if (r.error) {
     if (opts.onFail) opts.onFail();
+    if (r.error.code === 'ETIMEDOUT' || r.signal) {
+      fail(`${label} 超时（${Math.round(timeoutMs / 1000)}s 内没有结束）：命令可能卡在网络上，检查代理（当前 ${PROXY || '未设置'}）`);
+    }
     fail(`${label} 无法执行：${r.error.message}`);
   }
   if (r.status !== 0) {
@@ -105,8 +153,38 @@ function run(cmd, cmdArgs, label, opts = {}) {
   return r.stdout ?? '';
 }
 
+// 所有 registry 查询都走这里：Node 的 fetch 不读 HTTPS_PROXY，也没有默认超时，
+// 直连被卡住时会静默挂很久。20s 拿不到就当「查不到」，让后面的步骤自己判断。
+const FETCH_TIMEOUT_MS = 20000;
+
+async function fetchPackument(name) {
+  const res = await fetch(`https://registry.npmjs.org/${name}`, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// npm 可执行：NPM_CLI → PATH 里的 npm → 与当前 node 同装的 npm CLI。
+// 第三档是必需的：本机 PATH 里没有 npm，node 来自 .workbuddy 的独立发行版，
+// 0.87.3 那次 release.mjs 就是在「校验 npm 身份」一步报 spawnSync npm ENOENT 的。
+let npmPlan = null;
+
+function npmPlanOf() {
+  if (npmPlan) return npmPlan;
+  const cli = process.env.NPM_CLI || '';
+  if (cli) return (npmPlan = { cmd: process.execPath, args: (rest) => [cli, ...rest] });
+  const probe = spawnSync('npm', ['--version'], { encoding: 'utf8', windowsHide: true, timeout: 10000, env: childEnv() });
+  if (!probe.error && probe.status === 0) return (npmPlan = { cmd: 'npm', args: (rest) => rest });
+  const guess = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  if (existsSync(guess)) return (npmPlan = { cmd: process.execPath, args: (rest) => [guess, ...rest] });
+  fail('找不到 npm：设 NPM_CLI=/path/to/npm-cli.js，或把 npm 加进 PATH');
+}
+
 function npm(rest, label, opts) {
-  return run(npmCmd, npmArgs(rest), label, opts);
+  const plan = npmPlanOf();
+  return run(plan.cmd, plan.args(rest), label, opts);
 }
 
 // ── 0. 版本与工作区 ──────────────────────────────────────────
@@ -181,9 +259,8 @@ if (token) {
 
 step(`检查 registry 是否已存在 ${pkg.version}`);
 try {
-  const res = await fetch(`https://registry.npmjs.org/${pkg.name}`, { headers: { accept: 'application/json' } });
-  if (res.ok) {
-    const meta = await res.json();
+  const meta = await fetchPackument(pkg.name);
+  if (meta) {
     previousLatest = (meta['dist-tags'] && meta['dist-tags'].latest) || '';
     if (meta.versions && meta.versions[pkg.version]) {
       fail(`registry 上已有 ${pkg.name}@${pkg.version}：请先在 package.json 里升版本（npm version patch）`);
