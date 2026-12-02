@@ -507,7 +507,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
 <div class="wrap">
   <header>
     <div class="brand-row">
-      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.87.4</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
+      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.87.5</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
       <div class="view-switch">
         <span class="hint">熟练了可以换回平铺</span>
         <span class="seg" role="group" aria-label="首屏样式">
@@ -853,7 +853,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：230 个测试文件 / 17161 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：233 个测试文件 / 21696 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；八字交运日已能算到日/时，但未与第三方排盘案例批量对拍</li></ul>
@@ -19979,6 +19979,13 @@ function buildGuanyin(input = {}) {
     throw fail('E_INPUT', `观音灵签的 seed 要留空或给十进制数字（整数、小数、数字串都可），收到「${String(input.seed).slice(0, 24)}」`);
   }
   let no;
+  // except 给了就得是合法签号：以前 101 之类被 drawNo 静默忽略，模型以为避开了上一支其实没有
+  if (input.except !== undefined && input.except !== null && input.except !== '') {
+    const e = Number(input.except);
+    if (!Number.isInteger(e) || e < 1 || e > GUANYIN_TOTAL) {
+      throw fail('E_INPUT', `观音灵签的 except（要避开的上一签）要是 1–${GUANYIN_TOTAL} 的整数，收到「${String(input.except).slice(0, 24)}」`);
+    }
+  }
   if (asked !== undefined && asked !== null && asked !== '') {
     const n = Number(asked);
     if (!Number.isInteger(n) || n < 1 || n > GUANYIN_TOTAL) {
@@ -31892,7 +31899,9 @@ function baguaSections(r) {
     const tf = b.years.topicFilter;
     // 注记只认 payload 的 `tf.note`（引擎唯一实现；100% 保留时会写「无筛除」），此处不重复拼串
     const filterNote = (tf && tf.note) || '';
-    lines.push(`【逐年总览】${b.years.from}–${b.years.to}（${b.years.items.length} 年，${b.years.mode}）${filterNote}`);
+    const clipNote = b.years.clipped
+      ? `；早于 ${b.years.from} 的年份未列（${b.years.clipped.from}–${b.years.from - 1}，单次最多 ${b.years.clipped.max} 年，要看早年请分段）` : '';
+    lines.push(`【逐年总览】${b.years.from}–${b.years.to}（${b.years.items.length} 年，${b.years.mode}）${filterNote}${clipNote}`);
     for (const y of b.years.items) {
       const main = y.blocks[0];
       const keys = (Array.isArray(y.p0Relations) && y.p0Relations.length ? y.p0Relations : (main ? [main.relation] : [])).slice(0, 3);
@@ -31901,6 +31910,10 @@ function baguaSections(r) {
       const brief = eventBrief(evRow);
       lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${brief || '—'}｜${keys.join('、') || '—'}`);
     }
+    // brief 档（工具面缺省）逐年只给上面的总览表：分年取象一行近 200 字，几十个流年就是上万字
+    if (r.interpretTier === 'brief') {
+      lines.push('逐年取象｜brief 档只列总览；要看分年的人/事/时/地，把 detail 改成 lean 或 full');
+    } else {
     const detail = b.years.level === 'full' ? b.years.items : b.years.items.filter((y) => !y.fallback);
     for (const y of detail) {
       // v9：不再删关系，按「高→中→低」排列；每年先报本年侧重（只在问了议题时才有）
@@ -31921,6 +31934,7 @@ function baguaSections(r) {
       if (y.organs && Array.isArray(y.organs.rows)) {
         for (const row of y.organs.rows) lines.push(`· ${y.year}｜脏腑｜${row.line}`);
       }
+    }
     }
   }
   // B2 画像与筛查（出身／学历／童年）：只排版 bagua-profile 已算好的判据，不重算
@@ -38263,7 +38277,7 @@ return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, D
 })();
 
 window.Engine = __mods.index;
-window.__MP_VER = "0.87.4";
+window.__MP_VER = "0.87.5";
 </script>
 <script>
 // 两个 UI 共用的表单规则：宿主面板（src/app.js）与独立页（src/web-ui.js）。
@@ -40264,15 +40278,16 @@ h3.mp-env-adv-h{display:block}
   pp.CSS = CSS;
 
   /* 落款二维码：腾讯频道「烛微命盘」pd48189034。
-   * 从频道海报里裁二维码本体、补白边、二值化后缩到 144×144（1.6KB），内嵌成 data URI：
+   * 从频道海报里裁二维码本体、补白边、二值化后缩到 144×144，无损 WebP（1.4KB），内嵌成 data URI：
    * 面板与独立页都不联网取图，打到纸上也不出（@media print 已隐藏）。占位串由构建时替换。 */
-  const MP_SIG_QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAACQAQAAAADPPd8VAAAGIUlEQVR42p2WQWwcZxXHf/PtR7ypjHd2S6QWinccmx6QiCw7iAiQd6w6OEJBQkXlbIlIrjjlgLCFSHZEIsWBlJpbD0HxgUNVcTBSDpYS1WM3JSsau1YkpMpyydhrDCKpd7Je4tl45nscZtdxg0/9jn/Ne/O+9/7v//8s4fmj+MKQaBKpIZNRhMuCBxJSjn49Uo5fq1ZN0ZATRcgMAH4APCVCMUOoPVDnHCwn4ikIUYfUambcTMiuBEVESeZIzCefmDX+zEM3GPM9Rad1ET/9vQkWvH6UsXFxQQMZR5H1iUoSyP7pkLiYlurx4YVSX9WFBQ/FkLHj/ctk/UVUFAuXQYELgheEhBFRuZ3KFCnmFOAlXnKGam9vH9JuTgw+gcE865cGlz7Vap4GyHjM8fKnICnkMfl24vG3U3/6uu8+RlBZbeGB/9Q3yDqeYysWFYCrXAUO7hBEpSuBGGPKMlGWcsd6XCQuykL8cTy6dbHXlOSSRCVFiB+f4vaqD2CIUKrBb3AZSWsqseJqK2nqI++qd2U4slwcZ100XjZnvmzehg4X9y/rFhoXO74MLALrWRSKfsae8eEInSAmIweOXxZEROLl7fF/iezuiIiIBoh/SWbtJR6Zzmf88j9HsP8PtCTwv6VO3O+xwZuL+esPxiyZ5rGOKpk5xN2wgvBEqPBa4wAI0kZPh2fp/+EYMHzzRWCa5I/y4JER2RqX3fJ3bs3vid57yOx/o4y3ev2dh/P/+WnX/S4dQbRPk4AuQR+FM0n/JY6MYVsDPLKwDlurqzSbFy6c+bDUR9UZcEDhpbeMAcPHLQJo8D561f0nyilsc2iuJs3p5ukLXlJyq32NOgVUBJP46R3NdoigsjClz+AqFwoFm0Pr0lztaI4MVk4BMnyzu6v+e8Uk0U2v9cF2jdp5xRRZvR+UJ29r3lBO4IQAlvvVbT/WRBKJxKMh5Ko7JSlKUUXgASFEfBYIhIoUCiBGYYFNmx7QposC3lqiArB5knoj5USjVZdsE5oUyp4BXuoEsNs0ERH/la5nuZImS8kKjg00Tj6tz1jS5IoVf/SrIe58n43+gO52XS1pC8FGkljumZp/6pWMyM7gXvOGYu8PyaBlAzTcs5U7ylGw16ZETYKtsSc/bstjxo8PKOaXNIB2yFtjhZkXZpFE5J6IXy5dEint7ckNxR7c9NJSJHjyBG9fahtuq65wP/B8lBEp7ezJjfZoF2azv4vbo21Oc/5yZjhcYfNrPfWgy9HAZKhhhgxICKHGcu/1k1kAsHqOKaYPGYeGqxNXG5lhQNy/d3L/hAK8CBzQsC1IOtqzHjZksQZ6OGojnyb7678rsndLkKlo6m4Lqq7nH+cFIeJKC1pftx4jmimmRtvNs23yh9OXZgeJx8N3Nsn9qL5c72rP0V8Dth8ECG3I1YCyOHwVVHO6+VZyunL3TTm32ddwHRzCXESkR++8Zno3eta7i5JTWY9ruuUwqmCBffhaMdpP8nNgadburDvbCo854B+r12+HZhsEhUf2YJiF5g0UqPciL09B88J70JRrscSj5uK4bJQGB0tFUbvEsQfGXAdZXg5atG0vLQ6AOsoxDVNKnSNvvT4w47RFtGa2ymZipySlZirIkR6N3ZLpDYqmGEpKOTc1iQNupX/bo159WX0l71jO0efFvSQynxr+yKh88EHVHO/uLkpOscLMvkkD2BqfUFcy9IH1k3sEeC3DN7WayMSEyLzMYzKSiUbj0btijh8vSlFyynRyEZ/bqWIKoLFxdYWRPuDFTsthumWGUhPZLcvO9+TWPNFQJpS4fNeUN0qmJ1/MFxVDqTUb30AQUgtVFEsqAa7CGiiQnyaMmCwftLC0OYmXnH7z35vVXrdex9k3/LU1MEHYUjk0uNoBhQ325x8PrVweERUqyM/6qicp4KSG7wO8j1lOFXNRhW0VUQMW2M89akRElA5YTyoVKtJb6jtJvTCjVMhi7EKMIVmG2nlFQzzttnI5kLctsaLcrhXaMJnlF52xrzVeNmctzWbGvXhh5Wyjc3VLMYbNHKxef5/PHiwFuyhsxnDTfikrj4WmK+Pxze9atW9/wz7mNK7Fh5vhF4T+B6GHrkjpLx9zAAAAAElFTkSuQmCC';
+  const MP_SIG_QR = 'data:image/webp;base64,UklGRloFAABXRUJQVlA4TE0FAAAvj8AjAA8w//M///MfeLDs/p/bRlKpKQx7wi5Hm3O55RfY3smJNUEYHucdoq+b3YFwqTECxI287k3PsMe8bItozoFovsAakilA3ihRmKC/4FL9AFaRPekBIvoPwXHbSFIZEOCemT086fYf8MUpmUDIY8jVeg0FRwMe09zva3GaZZIkqwCXkSWZ1jibAx1WCdHXcpllUB4bAozPsd3KpVxhDZcYZCITLBbiVKYIlKMdLSvcwbnNpTvwtCC8Z6KsZeouuOIKLlpqDkE8TFyhceiHaaAwd3zi/tDjLapOSN4PmOdrvOWH9wIlK3aj8jjjumW2xMj4ga9FiWAwSOWNhh9oMcdr3cFI3miPo/ZouWwxH9PC9988GSiE5mNmDhD+i1fCrpJk5sDDxPBfrUOqysxKnbuQUmqsNPR8LMjMXHwgyqOTVCqYmYsKd/hcJE5o3IGnZIKEl6J8zeLA0WB8Lrdye6xX0HCJNc6AOKlLKfsMOIy47/t+GIYhcZZYZ6mFfZZkgtZyNABA/Ox4eQGsCwCw8H6/nALZuM1Bq0/WXO6e+Jn42RaA/l+eT9QOm03nmt8vARl2R8OYKlSbTsfvzy1Dy27zxBPizSUgdZ7nMe3+8SdcPiOBoyXW+n9n+xl4D5trvoaTIAhHEcXwejjvNA2H5GHSwwdPCI237uENlecU4xNVD5z7fnkYpgjotwTgccvcqbnEyAohfHMq7iFQdXyi4uAb3ve1CFWQFjEieOBzfuArYzQe46oV4ke+licqyE18wjlsek9gAQBSFRFFO7BNp6MbxoxYZeJaizoIf7nEJbYAAD3D/mzPwQFReoxVWaFAIA9c11zG5plLklB5djiMJVlAIDQnaqClrj+BhRU54sLS6WhLMMI4tqf11dq3fmjEcdsJfvbHLZcFxxPiA+fFG7Uin8Q7cK47fvkeMAXGURxXNdSmtmEcE/4h8ITcOt971mpmkx34HwUAo1Bqtp/twXu8IQhpTHHVMOXfamo0U/G9utGFaf4BPAE4Wt0F1GyGHTjQ0bX9XUiKY1DTfRjjGFWz+TJPAFWYBgCMH7RMmPd63NfOQ48lmaTIutwzjzDru5M3huby5KtPCAELVF5g98m+8R56diPD94liqumOr83JkeHwBnmViSeENqdLqlzRhPCXf6BZa2B2BvR4b9GQjaM4Ahhn5w3j8TBmVnzQjMLEJ723IHx/iSx7Q/0WsaEh/BdPa+6NCF5LlLWAIsSf7PUNvy76i7eW8l6WFopAXsUZPygPT2UajMY3CJUd5WFZSwsi0Ce7Q3sfAOLduvKsQBwBj/fOAdG/8vIgHY8RXzWxaWPFX/5yCcjjo3dXq2KN2RkmuC4gSnmyRKDyXBE89LgWpfAbTzAbmkbGBH8SEB+YplD3871qPHW38kjLVaGgJo0ncymuKJm6JMlrPL0NkQZGS/Oulv+zmgduAQXsrU3RLzGdZnJw4wahsrbJga1rkLVxnvgAFxcXuK8UYWdvf7ndAqsVsMe+ubkWkIMBgVA1t9u01iVZa27Ai1quoLCztyS2wFqj+CfO9vYm1QupAyVHEUXE/aFFKFfJ4ZCYvZEbgfx9inYP2NoAgMZm7y8vsmCg4hjU2P4Hp9Ms6Fp3ejPKrA5qBH/AZVgfW2AB+Xoa5Ihgz+Hc6KbuUEaoeJi4tkEzFFw8oKyZLxZYyEGY5oijnaxwl88XmMpu2B0iZpVMZCJKYxAORnWQtf2xBbDSusDsbG/OAJ7w9dG7r6eFytUfAJcRrvnaebmbujcYXQU8pnHo69deHaQBRRTZ5+1Y4ni1XK1Vvj/DF6YAAA==';
 
-  /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-11-27 前有效）。
+  /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-12-09 前有效）。
    * 到点后落款只留一句过期说明，不摆一张扫不进群的码；换码时改这两个常量随版本发出。
-   * 240×240 一位图（1.5KB）：模块约 3.3px，按原尺寸显示即可扫；缩到 176px 仍可被 zxing-cpp 解码。 */
-  const MP_SIG_WX_QR = 'data:image/png;base64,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';
-  const MP_SIG_WX_UNTIL = '2026-11-27';
+   * 228×228 二值图、无损 WebP（1.6KB，比 PNG 小 20%），CSS 按 240px 显示；zxing-cpp 实测缩到 176px 仍可解码。
+   * 两张码都用 WebP 是为了守住 client.js gzip 的 10KB 余量红线。 */
+  const MP_SIG_WX_QR = 'data:image/webp;base64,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';
+  const MP_SIG_WX_UNTIL = '2026-12-09';
 
   /* ── 共用小工具：只此一份 ────────────────────────────────────────
    *
@@ -44094,11 +44109,11 @@ h3.mp-env-adv-h{display:block}
         <button type="button" class="mp-sig-btn" data-mp-qr="qq" aria-expanded="false">腾讯频道 pd48189034 · 看二维码</button>
         ${wx
           ? '<button type="button" class="mp-sig-btn" data-mp-qr="wx" aria-expanded="false">微信群 · 看二维码</button>'
-          : `<span class="mp-sig-note">微信群二维码已过期（${MP_SIG_WX_UNTIL} 前有效），更新插件换新码</span>`}
+          : `<span class="mp-sig-note">微信群二维码已过期（${MP_SIG_WX_UNTIL} 前有效），长期入口是腾讯频道</span>`}
         <button type="button" class="mp-sig-btn" data-mp-chk>检查更新</button>
         <span class="mp-sig-msg" role="status" aria-live="polite"></span>
         <div class="mp-sig-qr" data-qr-for="qq"><img src="${MP_SIG_QR}" alt="腾讯频道「烛微命盘」二维码，频道号 pd48189034" width="132" height="132" loading="lazy"><span>微信或 QQ 扫一扫，加入频道；也可以在腾讯频道里直接搜 pd48189034。</span></div>
-        ${wx ? `<div class="mp-sig-qr" data-qr-for="wx"><img src="${MP_SIG_WX_QR}" alt="微信群「dsh-metaphysics」群二维码，${MP_SIG_WX_UNTIL} 前有效" width="240" height="240" loading="lazy"><span>微信扫一扫进群；群码 7 天有效，过期后更新插件换新码，长期入口仍是腾讯频道。</span></div>` : ''}
+        ${wx ? `<div class="mp-sig-qr" data-qr-for="wx"><img src="${MP_SIG_WX_QR}" alt="微信群「dsh-metaphysics」群二维码，${MP_SIG_WX_UNTIL} 前有效" width="240" height="240" loading="lazy"><span>微信扫一扫进群；群码 7 天有效，过期后走腾讯频道。</span></div>` : ''}
       </div>`;
   };
   /* 群码按本地日期判活：传日期字符串可复现任意一天，测试与排错都靠它。 */

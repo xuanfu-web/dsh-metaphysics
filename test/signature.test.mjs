@@ -15,6 +15,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const KIT_SRC = fs.readFileSync(path.join(root, 'src', 'panel-kit.js'), 'utf8');
 const COMPOSE_SRC = fs.readFileSync(path.join(root, 'src', 'compose.js'), 'utf8');
+// 群码有效期跟着源码常量走：换码只改 panel-kit.js，这里不用同步
+const WX_UNTIL = (/const MP_SIG_WX_UNTIL = '(\d{4}-\d{2}-\d{2})';/.exec(KIT_SRC) || [])[1] || '1970-01-01';
+const WX_LIVE_DAY = WX_UNTIL; // 有效期最后一天：固定在这一天渲染，测试不随日历翻红
 
 const CASES = [
   ['bazi', { system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male' }],
@@ -43,7 +46,7 @@ const renderAll = (ver) => {
       // folded 用 true —— 解读默认就是收起的，落款必须在这一状态下仍看得见。
       const html = C.composeResult({
         interpret: PP.resultWithInterpret('', it, { folded: true }),
-        sign: PP.signatureHTML('2026-11-20'),
+        sign: PP.signatureHTML(WX_LIVE_DAY),
       }, { system: args.system });
       return { tag, html };
     })
@@ -80,12 +83,12 @@ const { PP, win, items } = renderAll('0.85.0');
 
 // ── ② 二维码内嵌、默认收起（日期固定在有效期内，免得测试随日历翻红）──
 {
-  const html = PP.signatureHTML('2026-11-20');
-  eq('落款里有两个二维码（频道 + 微信群）', (html.match(/data:image\/png;base64,/g) || []).length, 2);
-  ok('二维码是内嵌 data URI（不指向任何服务器）', /<img src="data:image\/png;base64,/.test(html));
+  const html = PP.signatureHTML(WX_LIVE_DAY);
+  eq('落款里有两个二维码（频道 + 微信群）', (html.match(/data:image\/(?:png|webp);base64,/g) || []).length, 2);
+  ok('二维码是内嵌 data URI（不指向任何服务器）', /<img src="data:image\/(?:png|webp);base64,/.test(html));
   eq('报告里没有外链图片', (html.match(/<img[^>]+src="(?:https?:)?\/\//g) || []).length, 0);
   ok('频道码带可读名（含频道号）', /<img[^>]+alt="[^"]*pd48189034/.test(html));
-  ok('微信群码带可读名（含群名与有效期）', /<img[^>]+alt="[^"]*微信群[^"]*2026-11-27/.test(html));
+  ok('微信群码带可读名（含群名与有效期）', new RegExp(`<img[^>]+alt="[^"]*微信群[^"]*${WX_UNTIL}`).test(html));
   eq('频道码固定 132 尺寸', (html.match(/<img[^>]+width="132" height="132"/g) || []).length, 1);
   eq('微信群码按原尺寸 240 显示（模块密，不缩采样）', (html.match(/<img[^>]+width="240" height="240"/g) || []).length, 1);
   // 默认收起靠 CSS 与 class，不靠 hidden 属性 —— details 收起时 CSS 也要压住
@@ -97,23 +100,34 @@ const { PP, win, items } = renderAll('0.85.0');
   ok('群码显示尺寸单独放大', /\.mp-sig-qr\[data-qr-for="wx"\] img\{width:240px/.test(css));
   ok('打印媒体不出二维码', /@media print\{\.mp-sig-qr\{display:none!important\}\}/.test(css));
   // 体积：两张码合起来也不能把主包撑爆（0.84 起 gzip 上限 132KB）
-  const b64s = [...html.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map((m) => m[1].length);
+  const b64s = [...html.matchAll(/data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)/g)].map((m) => m[1].length);
   ok('两张二维码各自在预算内（base64 < 8KB）', b64s.length === 2 && b64s.every((n) => n > 1000 && n < 8192), b64s.join('+'));
   ok('两张二维码合计 base64 < 12KB', b64s.reduce((a, b) => a + b, 0) < 12288, String(b64s.reduce((a, b) => a + b, 0)));
+  // 0.87.5 起两张码都是无损 WebP：PNG 版新群码让 client.js gzip 余量掉到 10KB 红线以下
+  const riff = [...html.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g)]
+    .map((m) => Buffer.from(m[1].slice(0, 24), 'base64').toString('latin1'));
+  ok('两张码都是 WebP（RIFF…WEBP 头）', riff.length === 2 && riff.every((s) => s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP'), JSON.stringify(riff));
+  ok('没有遗留 PNG 版二维码', !html.includes('data:image/png;base64,'));
 }
 
 // ── ②b 群码有期限：过期就撤图，只留一行说明 ─────────────────────────
 {
-  ok('有效期最后一天仍算有效', PP.wxQrLive('2026-11-27') === true);
-  ok('过了有效期就失效', PP.wxQrLive('2026-11-28') === false);
-  ok('带时间的日期串按日期比较', PP.wxQrLive('2026-11-20T23:59:00') === true);
-  const dead = PP.signatureHTML('2026-11-28');
-  eq('过期后只剩频道码一张', (dead.match(/data:image\/png;base64,/g) || []).length, 1);
+  // 有效期跟着源码常量走：换码改日期后这里不用再改，断言也不会在过期日之后集体变红
+  const untilDay = WX_UNTIL;
+  const [uy, um, ud] = untilDay.split('-').map(Number);
+  const next = new Date(Date.UTC(uy, um - 1, ud + 1));
+  const deadDay = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}-${String(next.getUTCDate()).padStart(2, '0')}`;
+  ok('有效期最后一天仍算有效', PP.wxQrLive(untilDay) === true);
+  ok('过了有效期就失效', PP.wxQrLive(deadDay) === false);
+  ok('带时间的日期串按日期比较', PP.wxQrLive(`${untilDay}T23:59:00`) === true);
+  const dead = PP.signatureHTML(deadDay);
+  eq('过期后只剩频道码一张', (dead.match(/data:image\/(?:png|webp);base64,/g) || []).length, 1);
   ok('过期后没有微信按钮与微信行', !dead.includes('data-mp-qr="wx"') && !dead.includes('data-qr-for="wx"'));
-  ok('过期后写明原因与解决办法', /已过期（2026-11-27 前有效）/.test(dead));
-  ok('过期后频道入口与检查更新仍在', dead.includes('pd48189034') && dead.includes('data-mp-chk'));
+  ok('过期后写明原因与长期入口', new RegExp(`已过期（${untilDay} 前有效）`).test(dead) && dead.includes('pd48189034'));
+  ok('过期后不再写「更新插件换新码」（新版未必有新码，别让用户白更新）', !dead.includes('换新码'));
+  ok('过期后频道入口与检查更新仍在', dead.includes('data-mp-chk'));
   // 两个按钮各开各的行：键必须配对，否则微信按钮会去开频道那张
-  const live = PP.signatureHTML('2026-11-20');
+  const live = PP.signatureHTML(untilDay);
   for (const k of ['qq', 'wx']) ok(`按钮 ${k} 有配对的行`, live.includes(`data-mp-qr="${k}"`) && live.includes(`data-qr-for="${k}"`));
   ok('点击处理按按钮键找行', /querySelector\(`\.mp-sig-qr\[data-qr-for="\$\{q\.getAttribute\('data-mp-qr'\)\}"\]`\)/.test(KIT_SRC));
 }

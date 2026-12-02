@@ -32,6 +32,9 @@ const HE = { 子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '�
 const XING_SELF = ['辰', '午', '酉', '亥'];
 const XING = { 子: '卯', 卯: '子', 寅: '巳', 巳: '申', 申: '寅', 丑: '戌', 戌: '未', 未: '丑' };
 const P0_CAP = 5;
+/** 单次最多排多少个流年。full 档一年近两千字，出生早的人 past 能排到今年、几十万字，会撑爆模型上下文；
+ *  auto / past 超出时只留最近的这些年并写进 clipped，显式 YYYY-YYYY 超出由工具面报 E_INPUT。 */
+export const BAGUA_YEARS_MAX = 40;
 const P0_SHARE = 0.35;
 const P0_TYPES = ['冲', '刑', '自刑', '害', '破', '三合', '三会', '半合', '半会', '拱合', '拱会', '六合', '五合', '克'];
 const WHY_ENUM = ['本气', '透干', '用神', '忌神', '成局', '参与关系'];
@@ -710,6 +713,9 @@ export function buildYears(natal, natalArgs, opts = {}) {
     from = birth ? birth + 15 : now - 10;
   }
   if (!from || from > to) from = to;
+  // 跨度上限：只留最近的 BAGUA_YEARS_MAX 年，起点记进 clipped（渲染层据此写明「早于哪年未列」），不悄悄截断
+  const clippedFrom = to - from + 1 > BAGUA_YEARS_MAX ? from : null;
+  if (clippedFrom !== null) from = to - BAGUA_YEARS_MAX + 1;
   const items = [];
   const tierSum = { 高: 0, 中: 0, 低: 0 };
   let total = 0;
@@ -742,6 +748,7 @@ export function buildYears(natal, natalArgs, opts = {}) {
     topicFilter: summaryFilter,
     tiers: tierSum,
     focusTopics: focusTitles,
+    ...(clippedFrom !== null ? { clipped: { from: clippedFrom, max: BAGUA_YEARS_MAX } } : {}),
   };
 }
 

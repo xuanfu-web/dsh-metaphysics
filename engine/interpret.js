@@ -2137,7 +2137,9 @@ export function baguaSections(r) {
     const tf = b.years.topicFilter;
     // 注记只认 payload 的 `tf.note`（引擎唯一实现；100% 保留时会写「无筛除」），此处不重复拼串
     const filterNote = (tf && tf.note) || '';
-    lines.push(`【逐年总览】${b.years.from}–${b.years.to}（${b.years.items.length} 年，${b.years.mode}）${filterNote}`);
+    const clipNote = b.years.clipped
+      ? `；早于 ${b.years.from} 的年份未列（${b.years.clipped.from}–${b.years.from - 1}，单次最多 ${b.years.clipped.max} 年，要看早年请分段）` : '';
+    lines.push(`【逐年总览】${b.years.from}–${b.years.to}（${b.years.items.length} 年，${b.years.mode}）${filterNote}${clipNote}`);
     for (const y of b.years.items) {
       const main = y.blocks[0];
       const keys = (Array.isArray(y.p0Relations) && y.p0Relations.length ? y.p0Relations : (main ? [main.relation] : [])).slice(0, 3);
@@ -2146,6 +2148,10 @@ export function baguaSections(r) {
       const brief = eventBrief(evRow);
       lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${brief || '—'}｜${keys.join('、') || '—'}`);
     }
+    // brief 档（工具面缺省）逐年只给上面的总览表：分年取象一行近 200 字，几十个流年就是上万字
+    if (r.interpretTier === 'brief') {
+      lines.push('逐年取象｜brief 档只列总览；要看分年的人/事/时/地，把 detail 改成 lean 或 full');
+    } else {
     const detail = b.years.level === 'full' ? b.years.items : b.years.items.filter((y) => !y.fallback);
     for (const y of detail) {
       // v9：不再删关系，按「高→中→低」排列；每年先报本年侧重（只在问了议题时才有）
@@ -2166,6 +2172,7 @@ export function baguaSections(r) {
       if (y.organs && Array.isArray(y.organs.rows)) {
         for (const row of y.organs.rows) lines.push(`· ${y.year}｜脏腑｜${row.line}`);
       }
+    }
     }
   }
   // B2 画像与筛查（出身／学历／童年）：只排版 bagua-profile 已算好的判据，不重算

@@ -968,16 +968,21 @@ function castRow(props) {
       }, '把这张盘问进对话')) : null);
 }
 
-// 对话输入区入口开关（issue #3）。点一下即时装/卸，并把选择记进 localStorage，
-// 下次启动直接按这个来——不用改已安装的 client.js，也不用碰 profile 配置。
+// 对话输入区入口开关（issue #3）。点一下只把选择记进 localStorage，重启后生效——
+// 不用改已安装的 client.js，也不用碰 profile 配置。
+// profile 里显式写了 conversationSeats 时配置通道优先：开关按实际生效值显示并禁用，
+// 以前那种「面板显示开着、座位其实没装、怎么点都打不开」的状态不再出现。
 function SeatSwitch() {
-  const [on, setOn] = useState(() => conversationSeatsEnabled(seatConfigOf()));
+  const locked = !!COMPOSER.seatLocked;
+  const [on, setOn] = useState(() => (locked
+    ? COMPOSER.conversationSeats !== false
+    : conversationSeatsEnabled(seatConfigOf())));
   const toggle = () => {
     setOn(!on);
     try { window.localStorage.setItem('metaphysics.conversationSeats', on ? 'off' : 'on'); } catch (e) { /* 存储被禁用 */ }
   };
-  return h('label', { className: 'mp-chk', title: '关「命理·问」，重启生效' },
-    h('input', { type: 'checkbox', checked: on, onChange: toggle }),
+  return h('label', { className: 'mp-chk', title: locked ? '由宿主 profile 配置指定，要改请改 profile' : '关「命理·问」，重启生效' },
+    h('input', { type: 'checkbox', checked: on, disabled: locked, onChange: toggle }),
     on ? ' 入口开关' : ' 关');
 }
 
@@ -3154,9 +3159,16 @@ function watchOnBrand() {
  * 任何一处置成「关」都返回该配置对象，交给 conversationSeatsEnabled 判。
  */
 function seatConfigOf(ctx, config) {
-  const c = [config, ctx && ctx.config]
-    .find((x) => x && typeof x === 'object' && 'conversationSeats' in x);
-  if (c) return c;
+  const hasKey = (x) => {
+    try { return !!(x && typeof x === 'object' && 'conversationSeats' in x); } catch (e) { return false; }
+  };
+  const c = [config, ctx && ctx.config, ctx && ctx.options && ctx.options.config,
+    ctx && ctx.plugin && ctx.plugin.config, ctx && ctx.scope && ctx.scope.config].find(hasKey);
+  if (c) {
+    // profile 显式指定：记下来，面板开关据此禁用（配置通道优先，面板点了也不会生效）
+    COMPOSER.seatLocked = true;
+    return c;
+  }
   try {
     const raw = localStorage.getItem('metaphysics.conversationSeats');
     if (raw) return { conversationSeats: raw };
@@ -3311,7 +3323,7 @@ function safeApply(ctx, config) {  try {
   // 对话输入区座位开关（issue #3）。三条通道任一置「关」就不装这两个座位：
   //   ① apply(ctx, config) 第二参 / ctx.config / ctx.options.config（宿主版本不同，见 seatConfigOf）
   //   ② localStorage['metaphysics.conversationSeats']（面板开关写这里，升级不丢）
-  //   ③ 面板里点一下，走 COMPOSER.setConversationSeats 即时装/卸
+  //   ③ 面板里点一下只写 localStorage（同 ②），重启后生效；profile 显式指定时开关禁用
   const conversationSeatsOn = conversationSeatsEnabled(seatConfigOf(ctx, config));
   COMPOSER.conversationSeats = conversationSeatsOn;
 

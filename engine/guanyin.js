@@ -158,6 +158,13 @@ export function buildGuanyin(input = {}) {
     throw fail('E_INPUT', `观音灵签的 seed 要留空或给十进制数字（整数、小数、数字串都可），收到「${String(input.seed).slice(0, 24)}」`);
   }
   let no;
+  // except 给了就得是合法签号：以前 101 之类被 drawNo 静默忽略，模型以为避开了上一支其实没有
+  if (input.except !== undefined && input.except !== null && input.except !== '') {
+    const e = Number(input.except);
+    if (!Number.isInteger(e) || e < 1 || e > GUANYIN_TOTAL) {
+      throw fail('E_INPUT', `观音灵签的 except（要避开的上一签）要是 1–${GUANYIN_TOTAL} 的整数，收到「${String(input.except).slice(0, 24)}」`);
+    }
+  }
   if (asked !== undefined && asked !== null && asked !== '') {
     const n = Number(asked);
     if (!Number.isInteger(n) || n < 1 || n > GUANYIN_TOTAL) {

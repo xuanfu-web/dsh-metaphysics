@@ -82,3 +82,37 @@ ok('面板开关写同一个键', appSrc.includes("'metaphysics.conversationSeat
 // apply 必须把 profile 里的 config 透下去，否则开关收不到
 ok('apply 接收并透传 config',
   /apply\(ctx, config\)/.test(appSrc) && /safeApply\(ctx, config\)/.test(appSrc));
+
+// ── profile 配置挂在 ctx 上的其它常见位置也要认（宿主版本不同）────────
+function runWithCtx(ctxExtra, config) {
+  const mod = loadModule();
+  const registered = [];
+  const ctx = {
+    slots: { register: (opts) => { registered.push(opts); return () => {}; } },
+    effect: (fn) => { const d = fn(); return typeof d === 'function' ? d : () => {}; },
+    ...ctxExtra,
+  };
+  mod.apply(ctx, config);
+  return registered;
+}
+for (const [label, extra] of [
+  ['ctx.config', { config: { conversationSeats: false } }],
+  ['ctx.options.config', { options: { config: { conversationSeats: 'off' } } }],
+  ['ctx.plugin.config', { plugin: { config: { conversationSeats: false } } }],
+  ['ctx.scope.config', { scope: { config: { conversationSeats: 0 } } }],
+]) {
+  const r = runWithCtx(extra, undefined);
+  ok(`profile 写在 ${label} 时只注册两个槽`, r.length === 2, JSON.stringify(namesOf(r)));
+}
+ok('ctx.options.config 里没有这个键时仍按默认（四个槽）',
+  runWithCtx({ options: { config: { other: 1 } } }, undefined).length === 4);
+ok('ctx 上挂着会抛错的取值器也不影响启动',
+  runWithCtx(Object.defineProperty({}, 'config', { get() { throw new Error('boom'); } }), undefined).length === 4);
+
+// ── 面板开关：显示的必须是「实际生效值」，profile 指定时禁用 ────────
+ok('profile 显式指定时记下 seatLocked', appSrc.includes('COMPOSER.seatLocked = true;'));
+ok('SeatSwitch 在 profile 指定时禁用并按生效值显示',
+  /const locked = !!COMPOSER\.seatLocked;/.test(appSrc)
+  && /locked\s*\?\s*COMPOSER\.conversationSeats !== false/.test(appSrc)
+  && /checked: on, disabled: locked, onChange: toggle/.test(appSrc));
+ok('注释里不再提不存在的 setConversationSeats', !appSrc.includes('setConversationSeats'));

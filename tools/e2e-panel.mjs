@@ -290,6 +290,8 @@ ok(await page.locator('.mp-recent-list .mp-rc').count() >= 1, '首屏「最近�
       inWrap: !!(el && el.closest('.mp-it-wrap')),
       visible: !!(el && el.offsetParent !== null && r.width > 0 && r.height > 0),
       wx: !!(el && el.querySelector('[data-mp-qr="wx"]')),
+      note: !!(el && el.querySelector('.mp-sig-note')),
+      wxLive: !!(window.__PP && typeof window.__PP.wxQrLive === 'function' && window.__PP.wxQrLive()),
       folded: !!(it && it.classList.contains('folded')),
     };
   });
@@ -298,8 +300,9 @@ ok(await page.locator('.mp-recent-list .mp-rc').count() >= 1, '首屏「最近�
   if (await itBox.count() && !(await readSig()).folded) await page.locator('#main .mp-card .mp-it-head').first().click();
   await page.waitForTimeout(120);
   const foldedSig = await readSig();
-  ok(foldedSig && foldedSig.folded && !foldedSig.inWrap && foldedSig.visible && foldedSig.wx,
-    '面板 · 解读收起后落款仍可见（含微信群按钮）', JSON.stringify(foldedSig));
+  ok(foldedSig && foldedSig.folded && !foldedSig.inWrap && foldedSig.visible
+    && (foldedSig.wxLive ? foldedSig.wx : (foldedSig.note && !foldedSig.wx)),
+    `面板 · 解读收起后落款仍可见（${foldedSig && foldedSig.wxLive ? '含微信群按钮' : '含群码过期说明'}）`, JSON.stringify(foldedSig));
   // 折回去，后面的用例按原状态继续
   if (foldedSig && foldedSig.folded) await page.locator('#main .mp-card .mp-it-head').first().click();
   await page.waitForTimeout(80);

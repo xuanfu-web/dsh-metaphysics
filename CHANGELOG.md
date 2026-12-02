@@ -1,3 +1,16 @@
+## 0.87.5（2026-12-02）
+
+0.87.4 复查后的集中修复（复查报告：npm latest 仍是 0.87.3，0.87.4 只推到了 main 没发版；e2e 自 11-27 起变红；卦象层参数静默降级、输出无上限；入口开关显示与实际不一致；断言基线陈旧）。
+
+- **微信群二维码续期**：换成新码（**2026-12-09 前有效**），240×240 一位图 2001 B，zxing-cpp 解出 `https://weixin.qq.com/g/AwYAAH6RIXo…`；实测缩到 200px 仍可解码、176px 起解不出，所以显示尺寸保持 240。过期说明不再写「更新插件换新码」——新版未必带新码，不让人白更新；改为「长期入口是腾讯频道 pd48189034」。
+- **e2e 落款断言不再写死「必有微信群按钮」**：`tools/e2e-dom.mjs` 与 `tools/e2e-panel.mjs` 改为按 `pp.wxQrLive()` 判定——码有效时断言「有按钮」，过期时断言「有过期说明、没有图」。群码 7 天一换，以前每到过期日 18 条断言集体变红，而发版流程不跑 e2e，红着也能发。`test/signature.test.mjs` 的有效期断言同步改成跟着源码常量走（换码只改 `panel-kit.js`）。
+- **卦象层参数严格校验**：`baguaCard` 只认 `off / lite / full`、`baguaWindow` 只认 1–3 的整数、`baguaYears` 只认 `auto / past / YYYY-YYYY`（起止不倒置、在 1600–2400 内、单次不超过 40 年），非法值一律 `E_INPUT` 并点明是哪个参数。以前 `'FULL'` 静默按 lite、`'garbage'` 静默按 auto、`'2050-2000'` 当成单年、`'0000-9999'` 让整个卦象层悄悄消失。灵签 `except` 同理：以前 101 之类被静默忽略，现在报 `E_INPUT`。
+- **卦象层输出封顶**：流年序列一次最多 40 年。`past` / `auto` 跨度超出时只保留最近的 40 年，并在总览标题里写明「早于 X 的年份未列（…，单次最多 40 年）」；显式 `YYYY-YYYY` 超出直接 `E_INPUT` 并提示分段。`detail: "brief"`（工具面缺省）下逐年只给总览表，不再逐年展开分年取象（要看改 `lean` / `full`）。此前 1930 年生人 `full + past` 会返回约 62 万字。
+- **入口开关按实际生效值显示**：`seatConfigOf()` 补齐注释里写了却没探测的 `ctx.options.config / ctx.plugin.config / ctx.scope.config`；profile 显式写了 `conversationSeats` 时，面板开关按生效值显示并禁用（提示去改 profile），不再出现「面板显示开着、座位其实没装、怎么点都打不开」。注释里不存在的 `setConversationSeats` 已删。
+- **断言基线刷新**：`test/assertion-baseline.json` 230 文件 / 17,161 → 233 文件 / 21,696（`bagua-events`、`conversation-seats` 与本次新增的 `bagua-param-guard` 69 条都进了基线）。
+- **入口包体积**：新群码比旧码密（PNG 2.0KB vs 1.6KB），`client.js` gzip 余量一度掉到 9.5KB（红线 ≥10KB）。两张落款二维码改存无损 WebP（群码 228×228 / 1672 B，频道码 1378 B），zxing-cpp 复核两码均能解出、群码缩到 160px 仍可解；`client.js` gzip 124,883 B，余量 10,285 B。
+- **验证**：全闸 233 文件 / 21,696 断言；`e2e-panel` 189 / 0（此前 1 败）；`e2e-dom` 200 / 0（此前 17 败）。
+
 ## 0.87.4（2026-12-02）
 
 - **对话输入区入口可关（issue #3 续）**：0.87.1 只认 `apply(ctx, config)` 的第二参，但 DSH 宿主的客户端插件入口统一是 `apply(ctx)` 单参（`dsh-cordis-client-runtime` 的 `lib/client.js` 里几十处都这样），profile 里的 `conversationSeats: false` 到不了插件。现在 `seatConfigOf()` 依次找 `apply` 第二参、`ctx.config`，再退到 `localStorage['metaphysics.conversationSeats']`——面板里新加的「入口开关」就写这个键，所以配置通道不通也能关。

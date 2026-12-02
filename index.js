@@ -4,11 +4,12 @@
  */
 import { compute, renderText, interpret, traceMarkdown, geocodeAddress, caliberCompare, resolveHandle, pruneForeignKeys, ownedKeys, normalizeLongitudes } from './engine/index.js';
 import { buildBaguaCards, baguaTraceLayer } from './engine/bagua-card.js';
-import { buildYears, buildDayunSections } from './engine/bagua-year.js';
+import { buildYears, buildDayunSections, BAGUA_YEARS_MAX } from './engine/bagua-year.js';
 import { buildOrigin, buildEducation, screenChildhood, buildCareerLine } from './engine/bagua-profile.js';
 import { buildEvents } from './engine/bagua-events.js';
 import { TOPIC_KEYS, KIN_STAR } from './engine/bagua-topics.js';
 import { createLru } from './engine/lru.js';
+import { MIN_YEAR, MAX_YEAR } from './engine/validate.js';
 import { cacheMetrics } from './engine/calendar.js';
 import { parseRevision, displayValue } from './engine/revise.js';
 import fs from 'node:fs';
@@ -150,7 +151,7 @@ const OPTION_HINTS = {
   except: '仅 guanyin：上一签的签号，重摇时避开它，免得连着摇回同一支',
   baguaCard: '仅 bazi：off/lite/full，默认 off',
   baguaTopics: '仅 bazi：议题 key',
-  baguaYears: '仅 bazi：auto/past/YYYY-YYYY',
+  baguaYears: `仅 bazi：auto/past/YYYY-YYYY（≤${BAGUA_YEARS_MAX} 年）`,
   baguaWindow: '仅 bazi：应期月窗口 1–3',
   baguaKin: '仅 bazi：六亲 1–2 位',
   baguaStudyUntil: '仅 bazi：最后一年在学（如 2015），按它切学业/在职轨',
@@ -594,6 +595,37 @@ export function apply(ctx) {
       if (!['auto', 'study', 'work'].includes(next.baguaMode)) {
         throw bad(`baguaMode 只接受 auto / study / work，收到「${String(next.baguaMode).slice(0, 12)}」`);
       }
+    }
+    // 卦象层其余参数同样严格校验（以前非法值静默降级：'FULL' 按 lite、乱填年份按 auto、
+    // '0000-9999' 让整层悄悄消失，模型无从察觉）。空串/null 按「没给」处理，与 schema 缺省一致。
+    if (next.baguaCard !== undefined && next.baguaCard !== null && next.baguaCard !== '') {
+      if (!['off', 'lite', 'full'].includes(next.baguaCard)) {
+        throw bad(`baguaCard 只接受 off / lite / full，收到「${String(next.baguaCard).slice(0, 12)}」`);
+      }
+    }
+    if (next.baguaWindow !== undefined && next.baguaWindow !== null && next.baguaWindow !== '') {
+      const w = Number(next.baguaWindow);
+      if (!Number.isInteger(w) || w < 1 || w > 3) {
+        throw bad(`baguaWindow 只接受 1 / 2 / 3 的整数（应期月窗口），收到「${String(next.baguaWindow).slice(0, 12)}」`);
+      }
+      next.baguaWindow = w;
+    }
+    if (next.baguaYears !== undefined && next.baguaYears !== null && next.baguaYears !== '') {
+      const y = String(next.baguaYears).trim();
+      const m = /^(\d{4})-(\d{4})$/.exec(y);
+      if (y !== 'auto' && y !== 'past' && !m) {
+        throw bad(`baguaYears 只接受 auto / past / YYYY-YYYY（如 2020-2030），收到「${String(next.baguaYears).slice(0, 12)}」`);
+      }
+      if (m) {
+        const a = Number(m[1]);
+        const b = Number(m[2]);
+        if (b < a) throw bad(`baguaYears 起止倒置：收到「${y}」，应写作 ${m[2]}-${m[1]}`);
+        if (a < MIN_YEAR || b > MAX_YEAR) throw bad(`baguaYears 超出可计算范围（${MIN_YEAR}–${MAX_YEAR}）：收到「${y}」`);
+        if (b - a + 1 > BAGUA_YEARS_MAX) {
+          throw bad(`baguaYears 一次最多 ${BAGUA_YEARS_MAX} 年（收到 ${b - a + 1} 年）：请分段，如 ${a}-${a + BAGUA_YEARS_MAX - 1}`);
+        }
+      }
+      next.baguaYears = y;
     }
     const out = compute(next);
     if (revision) out.revision = revision;
@@ -1076,7 +1108,7 @@ export function apply(ctx) {
         },
         baguaYears: {
           type: 'string',
-          description: '仅 bazi：auto（中考年起）/ past（出生年起）/ YYYY-YYYY',
+          description: `仅 bazi：auto（中考年起）/ past（出生年起，只留最近 ${BAGUA_YEARS_MAX} 年）/ YYYY-YYYY（单次最多 ${BAGUA_YEARS_MAX} 年，更长的分段查）`,
         },
         baguaStudyUntil: {
           type: 'integer',

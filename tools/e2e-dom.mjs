@@ -258,11 +258,15 @@ for (const t of TABS) {
       inWrap: !!(el && el.closest('.mp-it-wrap')),
       visible: !!(el && el.offsetParent !== null && r.width > 0 && r.height > 0),
       wx: !!(el && el.querySelector('[data-mp-qr="wx"]')),
+      note: !!(el && el.querySelector('.mp-sig-note')),
+      // 群码 7 天一换，过期后按设计撤图：断言跟着「今天码是否有效」走，而不是写死「必有按钮」
+      wxLive: !!(window.__PP && typeof window.__PP.wxQrLive === 'function' && window.__PP.wxQrLive()),
     };
   });
   ok(sigState && sigState.n === 1, `${t.name} · 报告只有一处落款`, JSON.stringify(sigState));
-  ok(sigState && !sigState.inWrap && sigState.visible && sigState.wx,
-    `${t.name} · 落款默认可见（不在折叠容器里，带微信群按钮）`, JSON.stringify(sigState));
+  ok(sigState && !sigState.inWrap && sigState.visible
+    && (sigState.wxLive ? sigState.wx : (sigState.note && !sigState.wx)),
+    `${t.name} · 落款默认可见（不在折叠容器里，${sigState && sigState.wxLive ? '带微信群按钮' : '群码过期说明'}）`, JSON.stringify(sigState));
 
   const dirty = await page.evaluate(() => {
     const out = document.getElementById('out');

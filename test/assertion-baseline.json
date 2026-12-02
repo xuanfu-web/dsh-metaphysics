@@ -1,6 +1,6 @@
 {
   "note": "各测试文件的 PASS 条数基线；少于基线即失败。更新请跑 node tools/check-assertions.mjs --update 并在提交信息里说明理由。",
-  "total": 17161,
+  "total": 21696,
   "files": {
     "a11y-semantic.test.mjs": {
       "pass": 26,
@@ -54,6 +54,10 @@
       "pass": 228,
       "fail": 0
     },
+    "bagua-events.test.mjs": {
+      "pass": 2584,
+      "fail": 0
+    },
     "bagua-foundation.test.mjs": {
       "pass": 173,
       "fail": 0
@@ -62,16 +66,20 @@
       "pass": 23,
       "fail": 0
     },
+    "bagua-param-guard.test.mjs": {
+      "pass": 69,
+      "fail": 0
+    },
     "bagua-profile.test.mjs": {
-      "pass": 145,
+      "pass": 213,
       "fail": 0
     },
     "bagua-report.test.mjs": {
-      "pass": 36,
+      "pass": 40,
       "fail": 0
     },
     "bagua-topic-filter.test.mjs": {
-      "pass": 78,
+      "pass": 1719,
       "fail": 0
     },
     "bagua-topics.test.mjs": {
@@ -79,7 +87,7 @@
       "fail": 0
     },
     "bagua-year-qc.test.mjs": {
-      "pass": 1815,
+      "pass": 1925,
       "fail": 0
     },
     "bagua-year.test.mjs": {
@@ -244,6 +252,10 @@
     },
     "contract.test.mjs": {
       "pass": 21,
+      "fail": 0
+    },
+    "conversation-seats.test.mjs": {
+      "pass": 56,
       "fail": 0
     },
     "convert-ui.test.mjs": {
@@ -719,7 +731,7 @@
       "fail": 0
     },
     "signature.test.mjs": {
-      "pass": 104,
+      "pass": 107,
       "fail": 0
     },
     "smoke-all.test.mjs": {
