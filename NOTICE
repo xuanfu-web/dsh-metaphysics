@@ -1,0 +1,41 @@
+dsh-metaphysics（烛微命盘）— 上游与改动说明
+========================================
+
+本仓库是上游项目的 fork / 二次开发版本，**上游版权与许可完整保留**。
+
+上游项目
+--------
+  名称      dsh-metaphysics（烛微命盘）
+  仓库      https://github.com/xuanfu-web/dsh-metaphysics
+  基线版本  0.86.4
+  基线提交  af747ec（2026-11-22）
+  许可      MIT（见 LICENSE；版权行 “Copyright (c) 2026 dsh-metaphysics contributors” 原样保留）
+
+本仓库追加的内容（0.87.0）
+--------------------------
+  * 先后天八卦取象层（B0–B5）：四柱四卦、因行、六亲、出身/学历/童年画像、四章报告；
+    `baguaCard: off|lite|full` 默认 off，off 时结果与上游逐字节一致。
+  * 逐年议题＝分档不筛除（高＝P0／中＝有分量或命中问项／低＝其余），注记如实；
+  * 逐年事件层：财拆「进/出」，工作与学业双轨（`baguaStudyUntil` / `baguaMode` 可锚定），
+    婚/健康/家分档；后果一律引用取象层的「果」，每格可追溯到关系/柱位/卦/分/档；
+  * 事业线（逐年 进·守·退）与「事件层依据」附录；
+  * 对拍校准：以真实履历（2015–2022 换动）校准判据，命中 7/8，误报 1 例已记录不改。
+
+未改动的部分
+------------
+  上游的排盘算法、体系口径、文案与公开对拍报告（docs/verification.html）均保持不变；
+  本仓库的版本号与 CHANGELOG 独立记录，不与上游版本混淆。
+
+上游同步方式
+------------
+  本仓库保留旧 remote 名为 `upstream`：
+
+      git fetch upstream
+      git merge upstream/main        # 或 git rebase upstream/main
+
+  合并上游新版本时，注意 `engine/bagua-*.js`、`engine/interpret.js` 与
+  `tools/build-client.mjs` 的 ORDER 表可能需要人工合并。
+
+许可
+----
+  MIT。二次开发部分同样以 MIT 发布；分发时请保留本 NOTICE 与上游 LICENSE。

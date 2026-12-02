@@ -141,5 +141,6 @@
   "meta": {
     "title": "烛微命盘",
     "description": "二十四套命理排盘与速查，本地计算，每一步都能展开核对。"
-  }
+  },
+  "forkOf": "https://github.com/xuanfu-web/dsh-metaphysics"
 }
