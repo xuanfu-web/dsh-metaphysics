@@ -507,7 +507,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
 <div class="wrap">
   <header>
     <div class="brand-row">
-      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.86.4</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
+      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.87.1</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
       <div class="view-switch">
         <span class="hint">熟练了可以换回平铺</span>
         <span class="seg" role="group" aria-label="首屏样式">
@@ -997,7 +997,7 @@ const NUMERIC_KEYS = [
   'num1', 'num2', 'num3', 'upper', 'lower', 'changing',
   'count', 'toAge', 'fortuneYear', 'period', 'limit',
   'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree',
-  'year', 'month', 'day', 'no', 'except', 'baguaWindow',
+  'year', 'month', 'day', 'no', 'except', 'baguaWindow', 'baguaStudyUntil',
 ];
 
 /** 数值数组：逐项转，任一项不是数字就整组不动，交给原有校验报错 */
@@ -31896,17 +31896,26 @@ function baguaSections(r) {
     for (const y of b.years.items) {
       const main = y.blocks[0];
       const keys = (Array.isArray(y.p0Relations) && y.p0Relations.length ? y.p0Relations : (main ? [main.relation] : [])).slice(0, 3);
-      lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${String(y.conclusion).split('。')[0]}｜${keys.join('、') || '—'}`);
+      // 总览第四列改成「本年最重一件事」：取事件层里把握最高的 1–2 件；取象原句仍在下方结论里
+      const evRow = ((b.events && b.events.rows) || []).find((x) => x.year === y.year);
+      const brief = eventBrief(evRow);
+      lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${brief || '—'}｜${keys.join('、') || '—'}`);
     }
     const detail = b.years.level === 'full' ? b.years.items : b.years.items.filter((y) => !y.fallback);
     for (const y of detail) {
-      for (const blk of (b.years.level === 'full' ? y.blocks : y.blocks.slice(0, 1))) {
+      // v9：不再删关系，按「高→中→低」排列；每年先报本年侧重（只在问了议题时才有）
+      const focus = Array.isArray(y.focusTopics) && y.focusTopics.length
+        ? `｜本年侧重：${y.focusTopics.map((x) => `${x.title}${x.count}`).join('、')}` : '';
+      const tierTxt = y.tiers ? `高${y.tiers.高}/中${y.tiers.中}/低${y.tiers.低}` : '';
+      const chosenBlocks = b.years.level === 'full' ? y.blocks : y.blocks.slice(0, 1);
+      if (chosenBlocks.length) lines.push(`· ${y.year} 分档｜${tierTxt}${focus}`);
+      for (const blk of chosenBlocks) {
         const whenTxt = (y.columns && y.columns.when && y.columns.when.text) || '未能定位';
         const whereTxt = (blk.where && blk.where.text) || (y.columns && y.columns.where && y.columns.where.text) || '未能定位';
-        lines.push(`· ${y.year}｜${blk.relation}｜人｜${blk.who}｜事｜${blk.what}｜果｜${blk.result}｜时｜${whenTxt}｜地｜${whereTxt}`);
+        const tier = blk.tier ? `[${blk.tier}]` : '';
+        lines.push(`· ${y.year}｜${tier}${blk.relation}｜人｜${blk.who}｜事｜${blk.what}｜果｜${blk.result}｜时｜${whenTxt}｜地｜${whereTxt}`);
       }
-      // D12：P2＝单纯生克只给一行计数，不展开成关系块（v7 §3.6）
-      // 不用「· 年｜」前缀：那会与 P0 四栏块的文本格式撞车（QC 按该前缀切块）
+      // 单纯生克仍按 v7 §3.6 只计数（已归「低」档，不逐条展开）
       if (y.p2Count > 0) lines.push(`　　${y.year} 另有单纯生克 ${y.p2Count} 条（只计数，不展开）`);
       // 健康议题：每年附 5 行脏腑类象，**每行**带非医学诊断标注（决策 3「逐行」）
       if (y.organs && Array.isArray(y.organs.rows)) {
@@ -31927,11 +31936,53 @@ function baguaSections(r) {
       : `${x.year} ${x.stage === 'middle' ? '中考' : '高考'} ${x.rating || '—'}${x.tier === '降一档' ? '·降一档' : ''}`)).join('｜');
     lines.push(`【学历】区间：${e.range}（置信度 ${e.confidence}）｜依据：${(e.basis || []).join('；')}${exams ? `｜考运：${exams}` : ''}`);
   }
-  if (b.childhood && Array.isArray(b.childhood.background) && b.childhood.background.length) {
-    const c = b.childhood;
+  if (b.childhood && Array.isArray(b.childhood.background) && b.childhood.background.length) {    const c = b.childhood;
     const hit = (c.expanded || []).map((x) => `${x.year}${x.gz}（${x.rating}）`).join('、');
     const bg = c.background.map((x) => `${x.label}：${x.text}`).join('；');
     lines.push(`【童年】${c.range ? `${c.range.from}–${c.range.to}｜` : ''}${c.hit ? `命中 ${c.expanded.length} 年：${hit}` : '未命中重大象，压成背景'}｜${bg}`);
+  }
+  // v10 事业线：当前／过去／未来各年「进·守·退」＋关键关系；边界写在行尾（命盘推不出公司职位）
+  if (b.careerLine && Array.isArray(b.careerLine.rows) && b.careerLine.rows.length) {
+    const cl = b.careerLine;
+    const fmt = (r) => `${r.year}${r.gz}·${r.rating}·${r.motion}${r.keyRelations.length ? `（${r.keyRelations.join('、')}）` : ''}`;
+    const cur = cl.current ? fmt(cl.current) : '—';
+    const past = cl.past.slice(-5).map(fmt).join('；') || '—';
+    const future = cl.future.slice(0, 5).map(fmt).join('；') || '—';
+    lines.push(`【事业线】当前 ${cur}｜过去 ${past}｜未来 ${future}｜${cl.note}`);
+  }
+  // v11 事件层：逐年落到「哪一类事 + 往哪走 + 多大把握 + 几月」，与逐年总览分开列
+  if (b.events && Array.isArray(b.events.rows) && b.events.rows.length) {
+    lines.push('【事件层】');
+    const sc = b.events.school;
+    if (sc) lines.push(`学业判定｜印${sc.yin} 财${sc.cai} 官杀${sc.guan} 比劫${sc.bijie}｜早入社会倾向：${sc.early}${sc.basis.length ? `｜${sc.basis[0]}` : ''}`);
+    for (const e of b.events.rows) {
+      // 默认值（维持/平稳/学业平稳/—）一律显示为「—」：空白本身就是「这一年没大事」的信息
+      // 默认值只在渲染层判定（不 import bagua-events：那是 host-only 模块，进了浏览器分块会破 ORDER）
+      const DEFAULTISH = { has: (t) => ['维持/平稳', '学业平稳', '—'].includes(t) };
+      // 三个维度分开写，避免「中」既是量级又是把握：类型｜方向·量级·把握
+      const DIR = { 出: '支出', 进: '进账', '出（换资产）': '支出换资产', '出(换资产)': '支出换资产' };
+      const SCALE = { 大: '大额', 中: '中额', 小: '小额' };
+      const dirOf = (d) => (d.dir ? (DIR[d.dir] || String(d.dir).replace(/[（）()]/g, '')) : '');
+      const scaleOf = (d) => (d.scale ? (SCALE[d.scale] || d.scale) : '');
+      const cell = (d, withScale) => {
+        if (!d || !d.type || DEFAULTISH.has(d.type)) return '—';
+        const bits = [dirOf(d)];
+        if (withScale) bits.push(scaleOf(d));
+        const head = bits.filter(Boolean).join('·');
+        const detail = d.detail ? `（${d.detail}）` : '';
+        const effect = d.effect ? `→${d.effect}` : '';
+        return `${d.type}${detail}${effect}｜${head ? `${head}·` : ''}把握${d.prob}`;
+      };
+      const rawMain = e.primary || (e.track === 'study' ? e.study : e.work);
+      const main = (!rawMain || DEFAULTISH.has(rawMain.type)) ? '—' : `${rawMain.type}｜把握${rawMain.prob}`;
+      const mainLabel = e.track === 'study' ? '学业' : '工作';
+      const months = Array.isArray(e.months) && e.months.length ? e.months.join('、') : '未取';
+      const money = `财 进:${cell(e.wealthIn, false)} / 出:${cell(e.wealthOut, true)}`;
+      lines.push(`${e.year} ${e.gz}｜${money}｜${mainLabel} ${main}`
+        + `｜婚 ${cell(e.marriage, false)}｜健康 ${cell(e.health, false)}｜家 ${cell(e.family, false)}`
+        + `｜应期 ${months}${e.alt ? `｜另一轨：${e.alt.label}→${e.alt.type}` : ''}`);
+    }
+    if (b.events.note) lines.push(`事件层注｜${b.events.note}`);
   }
   if (Array.isArray(b.notes) && b.notes.length) lines.push(b.notes[0]);
   return lines.length ? [{ key: 'bagua', label: '卦象层（先后天）', text: lines.join('\n') }] : [];
@@ -31983,6 +32034,22 @@ function interpret(r, opts) {
 }
 
 
+/** 事件层 → 总览一句话（年表第四列）：按「婚 → 学业/工作 → 财出 → 财进 → 健康 → 家」取最重的两件 */
+function eventBrief(e) {
+  if (!e) return '';
+  const cand = [];
+  const push = (rank, label, cell, extra) => {
+    if (!cell || !cell.type || cell.type === '—' || /维持|平稳/.test(cell.type)) return;
+    cand.push({ rank, label, text: `${label}：${cell.type}${extra ? `（${extra}）` : ''}`, w: cell.prob === '高' ? 0 : cell.prob === '中' ? 1 : 2 });
+  };
+  push(0, '婚', e.marriage);
+  push(1, e.track === 'study' ? '学业' : '工作', e.primary);
+  push(2, '财出', e.wealthOut, e.wealthOut && e.wealthOut.scale ? { 大: '大额', 中: '中额', 小: '小额' }[e.wealthOut.scale] : '');
+  push(3, '财进', e.wealthIn);
+  push(4, '健康', e.health);
+  push(5, '家', e.family);
+  return cand.sort((a, b) => a.w - b.w || a.rank - b.rank).slice(0, 2).map((x) => x.text).join(' ');
+}
 return { DIMENSIONS, MODULE_TYPE, SYSTEM_LABEL, DIRECTIONS, DIRECTION_DEFAULT, dirOf, hexInfo, baguaSections, interpret };
 })();
 
@@ -38196,7 +38263,7 @@ return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, D
 })();
 
 window.Engine = __mods.index;
-window.__MP_VER = "0.86.4";
+window.__MP_VER = "0.87.1";
 </script>
 <script>
 // 两个 UI 共用的表单规则：宿主面板（src/app.js）与独立页（src/web-ui.js）。

@@ -1,9 +1,8 @@
 # 烛微命盘 · dsh-metaphysics
 
 
-> **本仓库是 fork（二次开发）**：基于上游 [`xuanfu-web/dsh-metaphysics`](https://github.com/xuanfu-web/dsh-metaphysics) **0.86.4**（基线 commit `af747ec`），
-> 追加「先后天八卦取象层」与「逐年事件层」，版本线 **0.87.0**；上游版权与 MIT 许可原样保留，详见 [`NOTICE`](NOTICE)。
-> 上游同步：`git fetch upstream && git merge upstream/main`（旧 remote 已改名为 `upstream`）。
+> **版本线**：0.86.4（`af747ec`）→ **0.87.0** 先后天八卦取象层与逐年事件层 → **0.87.1** 对话输入区座位开关。
+> 本仓库为烛微命盘自有代码，MIT 许可，来源与贡献记录见 [`NOTICE`](NOTICE)。
 [![公开对拍：0 处不符｜128 例 · 6 剔除 · 127 未核 · 312 紫微 · 20 奇门 · 12 交运 · 18 八字 · 117 真实](docs/assets/verification-badge.svg)](docs/verification.html)
 
 Chinese metaphysics (玄学 / xuanxue) for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): BaZi (Four Pillars), Zi Wei Dou Shu, LiuYao, MeiHua YiShu, Da Liu Ren, Qi Men Dun Jia, relationship compatibility, Tarot, plus quick-reference tools — almanac, date selection, bone-weight fortune, Xiao Liu Ren, a daily fortune slip, a 100-lot Guanyin oracle, horoscope, numerology, an MBTI-style 16-type questionnaire, constitution questionnaire, life-curve, five-yun-six-qi, Tai Yi, feng shui and name analysis.

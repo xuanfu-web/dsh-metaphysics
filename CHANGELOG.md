@@ -1,4 +1,10 @@
-## 0.87.0（未发布 · 本地 fork）
+## 0.87.1（2026-12-02）
+
+- **对话输入区座位开关（issue #3）**：新增插件配置项 `conversationSeats`，默认 `true`。置 `false` 时不再注册 `conversation.input.right`（`metaphysics-ask`）与 `conversation.composer.dock`（`metaphysics-dock`），**补注册轮询也一并关掉**（否则 20 次 × 700ms 的补偿会把座位重新塞回去，开关等于没用）；`sidebar.panellist` 与 `main` 照常注册，主面板功能不变。认得的「关」：`false / 0 / 'false' / 'off' / 'no' / 'none' / 'hidden'`；没写或写 `null` 按开处理，与旧版本行为一致。`apply(ctx)` 改为 `apply(ctx, config)` 把 profile 里的配置透下来。
+- **STORE 提交整改**：`description` 收进 2000 字以内（实测 2335 → 1599），补 `dsh.compatibility.dshReleases`（逐版本，精确版本号）与 `dshOperations`（install / start / uninstall 实测通过），`engines.dsh` 收窄为 `>=0.2.2-alpha.2 <0.3.0`，新增 `docs/store-evidence.md` 记录实测环境与命令输出。对应 DSH STORE 的 `AUTOMATIC_POLICY_REJECTED`。
+- **来源说明纠正**：`package.json` 去掉自指的 `forkOf`，`NOTICE` 与 README 改为如实记录版本线与贡献来源（0.87.0 由社区贡献者提交），不再宣称本仓库是自身的 fork。
+
+## 0.87.0（2026-12-02）
 
 - **八字「卦象层」（先后天取象，默认关闭）**：新增 `baguaCard: off|lite|full`、`baguaTopics`、`baguaYears`、`baguaWindow`、`baguaKin` 五个开关。开启后按「四柱四卦 + 十神 + 干支 + 24 山气位 + 刑冲合害」装配七槽事件卡（人/事/时/地/法/果/据），再往下逐年铺开：大运段总述 → 逐年总览表（年｜干支｜评级｜一句话结论｜关键关系，5 列）→ P0 细节块（人/事/果/时/地）；只取象、不改旺衰/格局/用神/吉凶；`off` 时结果、句柄、影子盘与改动前逐字节一致。
 - **流年图层**：`baguaYears` 取 `auto`（童年未命中则中考年起）/ `past`（出生年起）/ `YYYY-YYYY`；`baguaWindow` 定每年应期月线索条数（1–3，默认 2）。lite 只展开有判据命中的年份，full 全展开。

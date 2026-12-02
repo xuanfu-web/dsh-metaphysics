@@ -3111,8 +3111,35 @@ function watchOnBrand() {
   } catch (e) { /* 没有 MutationObserver 就只在首次与系统偏好变化时同步 */ }
 }
 
+/**
+ * 对话输入区座位开关（issue #3）。
+ *
+ * 默认开：`conversation.input.right`（问进对话的桥）与 `conversation.composer.dock`
+ * （安静探针座）会常驻在输入框旁边。只想用左侧「烛微命盘」入口的人，可以在
+ * profile 的插件配置里关掉：
+ *
+ *     - id: metaphysics
+ *       config:
+ *         conversationSeats: false
+ *
+ * 关掉后这两个槽位不注册，`sidebar.panellist` 与 `main` 照常注册，主面板一切不变；
+ * 「补注册」轮询也一并关掉——不然 20 次 × 700ms 的补偿会把座位重新塞回去，
+ * 等于开关失效。
+ *
+ * 认得的「关」：false / 0 / 'false' / 'off' / 'no' / 'none' / 'hidden'。
+ * 没写这个键、或写了 null，都按「开」处理，与旧版本行为一致。
+ */
+function conversationSeatsEnabled(config) {
+  if (!config || typeof config !== 'object') return true;
+  const raw = config.conversationSeats;
+  if (raw === undefined || raw === null) return true;
+  if (raw === false || raw === 0) return false;
+  const s = String(raw).trim().toLowerCase();
+  return !(s === 'false' || s === '0' || s === 'off' || s === 'no' || s === 'none' || s === 'hidden');
+}
+
 // 客户端插件绝不能因为自身异常拖垮应用启动：注册失败只记日志。
-function safeApply(ctx) {  try {
+function safeApply(ctx, config) {  try {
     const dispose = injectStyle(CSS + (PP && PP.CSS ? PP.CSS : ''));
     if (typeof ctx.effect === 'function' && typeof dispose === 'function') ctx.effect(() => dispose);
   } catch (e) {
@@ -3246,6 +3273,12 @@ function safeApply(ctx) {  try {
     if (typeof dispose === 'function') COMPOSER.seatDisposers.push(dispose);
   };
 
+  // 对话输入区座位开关（issue #3）：置 false 时到此收尾——侧栏与主面板上面已注册完，
+  // 下面两个座位连同补注册轮询整段不执行，关得干净、升版本也不用再改回去。
+  const conversationSeatsOn = conversationSeatsEnabled(config);
+  COMPOSER.conversationSeats = conversationSeatsOn;
+  if (!conversationSeatsOn) return;
+
   sessionSeat('conversation.input.right', () => tryReg(
     { name: 'conversation.input.right', id: 'metaphysics-ask', order: 40 },
     ComposerBridge,
@@ -3298,9 +3331,9 @@ function safeApply(ctx) {  try {
 
 return {
   inject: ['slots'],
-  apply(ctx) {
+  apply(ctx, config) {
     try {
-      safeApply(ctx);
+      safeApply(ctx, config);
     } catch (e) {
       console.error('[metaphysics] apply 异常', e);
     }
