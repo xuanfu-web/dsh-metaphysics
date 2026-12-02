@@ -1,0 +1,215 @@
+[
+  {
+    "id": "A",
+    "args": {
+      "system": "bazi",
+      "datetime": "1990-05-12T14:30",
+      "gender": "male",
+      "address": "河北石家庄"
+    },
+    "pillars": {
+      "year": "庚午",
+      "month": "辛巳",
+      "day": "丁丑",
+      "hour": "丁未"
+    },
+    "dayMaster": {
+      "stem": "丁",
+      "element": "火",
+      "yinYang": "阴"
+    },
+    "strengthLevel": "身强",
+    "relations": {
+      "stems": [
+        "丁克庚",
+        "丁克辛"
+      ],
+      "branches": [
+        "巳午未三会火",
+        "午未合土",
+        "巳丑拱合金",
+        "丑未相冲",
+        "午丑相害",
+        "丑未相刑"
+      ],
+      "anhe": [
+        "辛巳干支暗合"
+      ],
+      "anheNote": "暗合只作取象与风水参考，不参与旺衰与格局；只出现一对时按课里可忽略",
+      "hehua": {
+        "items": [],
+        "transformed": [],
+        "text": "四柱天干未见五合。",
+        "method": "问真《基础知识·干支中》：五合是否真化看四条件——天干紧挨、被化天干无同类帮扶、月令有引化物、引化物不被克；隔合、遥合、争合、妒合一律不化",
+        "boundary": "只作只读标注：不改旺衰分、不改五行权重、不改喜忌。争合＝两阳干争一阴干，妒合＝两阴干争一阳干，问真说这两者「实际指的就是合绊」，故判不化。",
+        "notes": [
+          "反化（甲己化木、乙庚化木、丙辛化火或金、丁壬化火或水、戊癸化土或水）是近代易人的演绎，诸家分歧大，本插件不做。",
+          "日元参与合化时，即使化成功仍以原五行论：问真说「五行的本质属性不会转变，只不过表现形式可能会发生变化」。",
+          "天干五合未必以日元为主——年月干合化成功同样算数（问真所举己酉造就是年月干合）。"
+        ]
+      }
+    },
+    "tenGods": {
+      "year": "正财",
+      "month": "偏财",
+      "day": "比肩",
+      "hour": "比肩"
+    }
+  },
+  {
+    "id": "B",
+    "args": {
+      "system": "bazi",
+      "datetime": "1988-09-09T08:00",
+      "gender": "female",
+      "address": "四川成都"
+    },
+    "pillars": {
+      "year": "戊辰",
+      "month": "辛酉",
+      "day": "丁卯",
+      "hour": "癸卯"
+    },
+    "dayMaster": {
+      "stem": "丁",
+      "element": "火",
+      "yinYang": "阴"
+    },
+    "strengthLevel": "偏弱",
+    "relations": {
+      "stems": [
+        "戊癸合（化火待定）",
+        "丁癸相冲",
+        "丁克辛"
+      ],
+      "branches": [
+        "辰酉合金",
+        "辰卯半会木",
+        "酉卯相冲",
+        "辰卯相害"
+      ],
+      "anhe": [
+        "戊辰自合"
+      ],
+      "anheNote": "暗合只作取象与风水参考，不参与旺衰与格局；只出现一对时按课里可忽略",
+      "hehua": {
+        "items": [
+          {
+            "pair": "戊癸",
+            "huaElement": "火",
+            "positions": "year-hour",
+            "positionText": "年干戊与时干癸",
+            "closeness": "遥合",
+            "distance": 2,
+            "yinStem": "癸",
+            "yangStem": "戊",
+            "conflict": null,
+            "conflictStem": null,
+            "conditions": {
+              "adjacent": false,
+              "noConflict": true,
+              "unrescued": true,
+              "monthLead": false,
+              "leadUnchecked": true
+            },
+            "status": "遥合不化",
+            "ok": false,
+            "dayMasterInvolved": false,
+            "evidence": "年干戊与时干癸成戊癸合，但相隔两位（遥合）；月令酉（金）不是化神火，只作合绊，不论化。"
+          }
+        ],
+        "transformed": [],
+        "text": "【遥合不化】年干戊与时干癸成戊癸合，但相隔两位（遥合）；月令酉（金）不是化神火，只作合绊，不论化。",
+        "method": "问真《基础知识·干支中》：五合是否真化看四条件——天干紧挨、被化天干无同类帮扶、月令有引化物、引化物不被克；隔合、遥合、争合、妒合一律不化",
+        "boundary": "只作只读标注：不改旺衰分、不改五行权重、不改喜忌。争合＝两阳干争一阴干，妒合＝两阴干争一阳干，问真说这两者「实际指的就是合绊」，故判不化。",
+        "notes": [
+          "反化（甲己化木、乙庚化木、丙辛化火或金、丁壬化火或水、戊癸化土或水）是近代易人的演绎，诸家分歧大，本插件不做。",
+          "日元参与合化时，即使化成功仍以原五行论：问真说「五行的本质属性不会转变，只不过表现形式可能会发生变化」。",
+          "天干五合未必以日元为主——年月干合化成功同样算数（问真所举己酉造就是年月干合）。"
+        ]
+      }
+    },
+    "tenGods": {
+      "year": "伤官",
+      "month": "偏财",
+      "day": "比肩",
+      "hour": "七杀"
+    }
+  },
+  {
+    "id": "C",
+    "args": {
+      "system": "bazi",
+      "datetime": "1993-02-17T05:00",
+      "gender": "male",
+      "address": "广东广州",
+      "hourUnknown": true
+    },
+    "pillars": {
+      "year": "癸酉",
+      "month": "甲寅",
+      "day": "己巳"
+    },
+    "dayMaster": {
+      "stem": "己",
+      "element": "土",
+      "yinYang": "阴"
+    },
+    "strengthLevel": "偏弱",
+    "relations": {
+      "stems": [
+        "甲己合（化土待定）",
+        "己克癸"
+      ],
+      "branches": [
+        "酉巳半合金",
+        "寅巳相害",
+        "寅巳相刑"
+      ],
+      "anhe": [],
+      "anheNote": "暗合只作取象与风水参考，不参与旺衰与格局；只出现一对时按课里可忽略",
+      "hehua": {
+        "items": [
+          {
+            "pair": "甲己",
+            "huaElement": "土",
+            "positions": "month-day",
+            "positionText": "月干甲与日干己",
+            "closeness": "紧挨",
+            "distance": 0,
+            "yinStem": "己",
+            "yangStem": "甲",
+            "conflict": null,
+            "conflictStem": null,
+            "conditions": {
+              "adjacent": true,
+              "noConflict": true,
+              "unrescued": true,
+              "monthLead": false,
+              "leadUnchecked": false
+            },
+            "status": "合绊不化",
+            "ok": false,
+            "dayMasterInvolved": true,
+            "evidence": "月干甲与日干己成甲己合，但月令寅（木）不是化神土；引化物土被木克：月支寅本气木，只作合绊，不论化。"
+          }
+        ],
+        "transformed": [],
+        "text": "【合绊不化】月干甲与日干己成甲己合，但月令寅（木）不是化神土；引化物土被木克：月支寅本气木，只作合绊，不论化。\n（时柱暂缺：只判了年月日三干，日干与时干那一组无从判起）",
+        "method": "问真《基础知识·干支中》：五合是否真化看四条件——天干紧挨、被化天干无同类帮扶、月令有引化物、引化物不被克；隔合、遥合、争合、妒合一律不化",
+        "boundary": "只作只读标注：不改旺衰分、不改五行权重、不改喜忌。争合＝两阳干争一阴干，妒合＝两阴干争一阳干，问真说这两者「实际指的就是合绊」，故判不化。",
+        "notes": [
+          "反化（甲己化木、乙庚化木、丙辛化火或金、丁壬化火或水、戊癸化土或水）是近代易人的演绎，诸家分歧大，本插件不做。",
+          "日元参与合化时，即使化成功仍以原五行论：问真说「五行的本质属性不会转变，只不过表现形式可能会发生变化」。",
+          "天干五合未必以日元为主——年月干合化成功同样算数（问真所举己酉造就是年月干合）。"
+        ],
+        "placeholderHour": true
+      }
+    },
+    "tenGods": {
+      "year": "偏财",
+      "month": "正官",
+      "day": "比肩"
+    }
+  }
+]

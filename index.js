@@ -2,7 +2,12 @@
  * Host 半：把排盘引擎注册成一个模型可调用的工具。
  * 纯计算；唯一的网络行为是按需把地址解析成经度（失败即退回内置坐标表）。
  */
-import { compute, renderText, geocodeAddress, caliberCompare, resolveHandle, pruneForeignKeys, ownedKeys, normalizeLongitudes } from './engine/index.js';
+import { compute, renderText, interpret, traceMarkdown, geocodeAddress, caliberCompare, resolveHandle, pruneForeignKeys, ownedKeys, normalizeLongitudes } from './engine/index.js';
+import { buildBaguaCards, baguaTraceLayer } from './engine/bagua-card.js';
+import { buildYears, buildDayunSections } from './engine/bagua-year.js';
+import { buildOrigin, buildEducation, screenChildhood, buildCareerLine } from './engine/bagua-profile.js';
+import { buildEvents } from './engine/bagua-events.js';
+import { TOPIC_KEYS, KIN_STAR } from './engine/bagua-topics.js';
 import { createLru } from './engine/lru.js';
 import { cacheMetrics } from './engine/calendar.js';
 import { parseRevision, displayValue } from './engine/revise.js';
@@ -38,6 +43,7 @@ const DESCRIPTION = [
   '追问同一张盘：结果里有 handle，下次传 handle + 增量即可（例如 { handle, asOf: 2030 }、{ handle, withInterpret: true, question: "何时换工作" }、{ handle, system: "ziwei" } 看同一时间另一套盘），不必让用户重报出生信息；句柄带校验位，截断或改字会报 E_HANDLE。',
   '出生时刻未知时不要编一个钟点：传 hourUnknown: true——八字只排年/月/日三柱（时柱暂缺，摘要首行提示），趋势按日降级，紫微与合盘会直接以 HOUR_UNKNOWN 阻断并给出补时刻的引导。',
   '结果可复现：tarot / liuyao / guanyin 传 seed，紫微 / 八字 / 塔罗传 asOf；输出摘要会写明晚子时与真太阳时实际采用的口径。需要回放或对拍时传 shadow: true，结果带影子盘 ID（同参数同 ID；baseId 不含版本，可跨版本比对字段变化）。要看结论是怎么推出来的，传 trace: true：六爻给纳甲→六亲→世应→伏神→旺衰，八字给旺衰分值与格局取用，紫微给格局命中条件，奇门与大六壬给盘面层与取用层；同时回传 traceText（同一份层的 Markdown，可直接贴进对话或文档）。',
+  '八字可加卦象层取象卡（baguaCard，默认 off；只取象不改判）。',
   '结果用于传统文化与娱乐参考，不得用于医疗、投资、法律、生死等确定性断言。',
 ].join('');
 
@@ -71,7 +77,8 @@ const OPTION_KEYS = [
   'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree',
   'fortuneDate', 'fortuneTime', 'surname', 'givenName', 'limit',
   'charElements', 'strokeOverrides', 'surnameStrokes', 'year', 'month', 'day',
-  'answers', 'no', 'except',
+  'answers', 'no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin',
+  'baguaStudyUntil', 'baguaMode',
 ];
 
 /** options 每个键的短说明：点名体系 + 取值范围；完整口径（为什么/边界）在 help 里 */
@@ -98,7 +105,7 @@ const OPTION_HINTS = {
   lower: '仅 meihua 数字起卦：定下卦的数',
   changing: '仅 meihua 数字起卦：手动指定动爻 1–6',
   count: '仅 tarot：牌数 1 / 3 / 5，默认 3；给了 spread 时以 spread 为准',
-  spread: '仅 tarot：牌阵 one 单张 / three 过去现在未来 / five 五张局势 / celtic 凯尔特十字(10) / either 二选一(5) / relation 关系阵(7) / timeflow 时间流(3)',
+  spread: '仅 tarot：牌阵 one/three/five/celtic(10)/either(5)/relation(7)/timeflow(3)',
   leapMonth: '仅 ziwei：闰月口径 split / next / prev',
   leapAsNext: '仅 ziwei：旧写法，true 等同 leapMonth=next',
   brightnessSchool: '仅 ziwei：十四主星亮度流派 default/QS/XD1/ZZ/XD2',
@@ -141,6 +148,13 @@ const OPTION_HINTS = {
   answers: '仅 mbti / constitution：按题目顺序的 1–5 分（mbti 24 题、体质 45 题），跳过传 null',
   no: '仅 guanyin：指定签号 1–100；省略则随机摇一签',
   except: '仅 guanyin：上一签的签号，重摇时避开它，免得连着摇回同一支',
+  baguaCard: '仅 bazi：off/lite/full，默认 off',
+  baguaTopics: '仅 bazi：议题 key',
+  baguaYears: '仅 bazi：auto/past/YYYY-YYYY',
+  baguaWindow: '仅 bazi：应期月窗口 1–3',
+  baguaKin: '仅 bazi：六亲 1–2 位',
+  baguaStudyUntil: '仅 bazi：最后一年在学（如 2015），按它切学业/在职轨',
+  baguaMode: '仅 bazi：auto/study/work，强制轨',
 };
 
 const BIRTH_KEYS = ['datetime', 'gender', 'address', 'geocode', 'longitude', 'trueSolar', 'lateZi', 'dst', 'asOf', 'shadow'];
@@ -148,7 +162,7 @@ const READ_KEYS = ['withInterpret', 'detail', 'ask', 'question', 'direction', 's
 
 /** 每个体系实际会读的参数：help 按这张表展开，避免「有这个键但该体系不看」 */
 const SYSTEM_PARAMS = {
-  bazi: [...BIRTH_KEYS, 'hourUnknown', 'verifyPast', 'rectify', 'events', 'rectifyHours', 'cross', 'diff', 'trace', ...READ_KEYS],
+  bazi: [...BIRTH_KEYS, 'hourUnknown', 'verifyPast', 'rectify', 'events', 'rectifyHours', 'cross', 'diff', 'trace', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin', 'baguaStudyUntil', 'baguaMode', ...READ_KEYS],
   ziwei: [...BIRTH_KEYS, 'leapMonth', 'leapAsNext', 'brightnessSchool', 'gengYearSihua', 'tianmaSchool', 'tiankongSchool', 'jiekongSchool', 'kuiyueSchool', 'tianshiTianshang', 'changshengSchool', 'lateZishi', 'shenzhuSchool', 'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua', 'sihuaVariant', 'jieluSchool', 'suipoSchool', 'cross', 'diff', 'trace', ...READ_KEYS],
   liuyao: ['datetime', 'lines', 'seed', 'dst', 'trace', ...READ_KEYS],
   tarot: ['spread', 'count', 'seed', ...READ_KEYS],
@@ -548,12 +562,97 @@ export function apply(ctx) {
     if (next.withInterpret === true && (next.detail === undefined || next.detail === null || next.detail === '')) {
       next.detail = 'brief';
     }
+    if (Array.isArray(next.baguaTopics)) {
+      const badT = next.baguaTopics.filter((k) => !TOPIC_KEYS.includes(k));
+      if (badT.length) {
+        throw bad(`baguaTopics[] 只能是 ${TOPIC_KEYS.join(' / ')}，收到「${String(badT[0]).slice(0, 24)}」`);
+      }
+    }
+    // 六亲（B3-G4）：只收 1–2 位、且必须在 KIN_STAR 里；超 2 或非法一律 E_INPUT，不静默截断
+    if (next.baguaKin !== undefined && next.baguaKin !== null) {
+      if (!Array.isArray(next.baguaKin)) {
+        throw bad('baguaKin 只接受数组（1–2 位六亲 key）');
+      }
+      const kinKeys = Object.keys(KIN_STAR);
+      const badK = next.baguaKin.filter((k) => !kinKeys.includes(String(k)));
+      if (badK.length) {
+        throw bad(`baguaKin[] 只能是 ${kinKeys.join(' / ')}，收到「${String(badK[0]).slice(0, 24)}」`);
+      }
+      if (next.baguaKin.length < 1 || next.baguaKin.length > 2) {
+        throw bad(`baguaKin 只能取 1–2 位（收到 ${next.baguaKin.length} 位）`);
+      }
+    }
+    // 学业/在职锚点（v18）：给了就按它切轨，不靠年龄猜
+    if (next.baguaStudyUntil !== undefined && next.baguaStudyUntil !== null) {
+      const y = Number(next.baguaStudyUntil);
+      if (!Number.isInteger(y) || y < 1900 || y > 2100) {
+        throw bad(`baguaStudyUntil 只接受四位年份（如 2015），收到「${String(next.baguaStudyUntil).slice(0, 12)}」`);
+      }
+      next.baguaStudyUntil = y;
+    }
+    if (next.baguaMode !== undefined && next.baguaMode !== null) {
+      if (!['auto', 'study', 'work'].includes(next.baguaMode)) {
+        throw bad(`baguaMode 只接受 auto / study / work，收到「${String(next.baguaMode).slice(0, 12)}」`);
+      }
+    }
     const out = compute(next);
     if (revision) out.revision = revision;
     // 显式要求时才做口径对照：每次要额外排 2–3 张盘，默认不付这笔开销
     if (next.diff === true) {
       const cmp = caliberCompare(next);
       if (cmp.switches.length) out.caliber = cmp;
+    }
+    // 卦象层（默认 off）：Host 侧装配后挂到结果上；引擎只负责排版与渲染。
+    // 词表与装配器都是 Host-only，浏览器分块里没有它们。
+    if (next.system === 'bazi' && next.baguaCard && next.baguaCard !== 'off') {
+      try {
+        const payload = buildBaguaCards(out, {
+          level: next.baguaCard === 'full' ? 'full' : 'lite',
+          topics: Array.isArray(next.baguaTopics) ? next.baguaTopics : [],
+          kin: Array.isArray(next.baguaKin) ? next.baguaKin : [],
+        });
+        if (payload) {
+          payload.dayunSections = buildDayunSections(out);
+          payload.years = buildYears(out, next, {
+            years: next.baguaYears === undefined ? 'auto' : next.baguaYears,
+            window: next.baguaWindow === undefined ? 2 : next.baguaWindow,
+            level: next.baguaCard === 'full' ? 'full' : 'lite',
+            topics: Array.isArray(next.baguaTopics) ? next.baguaTopics : [],
+            nowYear: now.getFullYear(),
+          });
+          // B2：画像与筛查（出身/学历/童年）——只读既有判定，判据写死在 bagua-profile
+          payload.origin = buildOrigin(out);
+          payload.education = buildEducation(out);
+          payload.childhood = screenChildhood(out, { natalArgs: next });
+          // v10：事业线（当前／过去／未来各年在进/守/退与关键关系），边界写在 note 里
+          payload.events = buildEvents(out, next, {
+            from: payload.years.from,
+            to: payload.years.to,
+            ...(Number.isInteger(next.baguaStudyUntil) ? { studyUntil: next.baguaStudyUntil } : {}),
+            ...(next.baguaMode ? { mode: next.baguaMode } : {}),
+          });
+          payload.careerLine = buildCareerLine(out, {
+            natalArgs: next,
+            from: payload.years.from,
+            to: payload.years.to,
+            nowYear: now.getFullYear(),
+          });
+          out.bagua = payload;
+          if (out.interpret) {
+            out.interpret = interpret(out, {
+              question: typeof next.question === 'string' ? next.question : '',
+              direction: typeof next.direction === 'string' ? next.direction : 'general',
+            });
+          }
+          const layer = baguaTraceLayer(payload);
+          if (layer) {
+            out.trace = Array.isArray(out.trace) ? [...out.trace, layer] : [layer];
+            out.traceText = traceMarkdown(out.trace, { system: out.system });
+          }
+        }
+      } catch (e) {
+        out.baguaError = String((e && e.message) || e);
+      }
     }
     return out;
   }
@@ -574,7 +673,7 @@ export function apply(ctx) {
         system: {
           type: 'string',
           enum: SYSTEM_ENUM,
-          description: 'bazi = 四柱八字（调候与用神）；ziwei = 紫微斗数；liuyao = 六爻（纳甲/用神/旺衰）；tarot = 塔罗；meihua = 梅花易数；daliuren = 大六壬；hepan = 合盘，需 partner；qimen = 奇门遁甲（时家转盘）；almanac = 黄历（宜忌/冲煞/建除/节气）；zeri = 择日（区间/候选日打分；宜忌依《协纪辨方书》轻重）；chenggu = 袁天罡称骨（骨重、称骨歌、白话）；xiaoliuren = 小六壬（时间/报数）；qian = 每日福签（一天一签）；guanyin = 观音灵签（百支，一问一签，可重摇）；star = 星座当日基调；numerology = 生命数字；mbti = 十六型人格（24 题：给 answers 出类型，否则返回题目）；constitution = 中医体质（九种各 5 题：给 answers 出主次，否则返回题目）；wuyunliuqi = 五运六气（大寒界；中运、司天在泉、客气六步）；taiyi = 太乙神数（积年；落宫、八门、文昌）；trend = 人生 K 线（大运/流年走势）；fengshui = 风水（八宅/飞星/门主灶/玄空，action 三选一）；name = 起名（391 字库五行；未收录字传 charElements）；convert = 公农历互转（solar2lunar/lunar2solar）。',
+          description: 'bazi = 四柱八字；ziwei = 紫微斗数；liuyao = 六爻；tarot = 塔罗；meihua = 梅花；daliuren = 大六壬；hepan = 合盘（需 partner）；qimen = 奇门遁甲；almanac = 黄历；zeri = 择日；chenggu = 称骨；xiaoliuren = 小六壬；qian = 每日福签；guanyin = 观音灵签；star = 星座；numerology = 生命数字；mbti = 十六型人格；constitution = 中医体质；wuyunliuqi = 五运六气；taiyi = 太乙神数；trend = 人生 K 线；fengshui = 风水（八宅/飞星/门主灶/玄空下卦）；name = 起名；convert = 公农历互转。',
         },
         datetime: {
           type: 'string',
@@ -664,7 +763,7 @@ export function apply(ctx) {
           type: 'string',
           enum: ['solar2lunar', 'lunar2solar', 'time', 'number'],
           description:
-            '取值按体系分三组。convert：solar2lunar / lunar2solar；meihua：time / number；xiaoliuren：time / number。meihua 与 xiaoliuren 可省：给了 upper / lower 或 num1–3 就按数字起卦，只给 datetime 就按时间起卦；两组都给又不写 mode 会报 E_INPUT（两组不能同时生效）。',
+            '取值按体系：convert solar2lunar/lunar2solar；meihua、xiaoliuren 取 time/number（给 upper/lower 或 num1–3 即按数字，只给 datetime 即按时间；两组同给报 E_INPUT）。',
         },
         lunarYear: { type: 'integer', description: '仅 convert 的 lunar2solar：农历年份，如 2026。' },
         lunarMonth: { type: 'integer', description: '仅 convert 的 lunar2solar：农历月份 1–12。' },
@@ -729,7 +828,7 @@ export function apply(ctx) {
         detail: {
           type: 'string',
           enum: ['brief', 'lean', 'full'],
-          description: '解析档位（仅 withInterpret）：缺省 brief＝结论＋所问方向＋说人话＋一页读懂＋聚焦维度＋较短分节＋三张表（表最多 8 行；长论述与规则出处折成指针，不按体积截断）/ lean＝brief 的全表行外加名词解释、但不展开长论述与规则原文 / full＝全论述与规则原文。能力边界与免责声明三档都带。',
+          description: '解析档位（仅 withInterpret）：brief＝结论+说人话+一页读懂+短分节（默认）/ lean＝加名词解释与全表行 / full＝全论述与原文；三档都带能力边界与免责声明。',
         },
         asOf: {
           type: 'string',
@@ -792,7 +891,7 @@ export function apply(ctx) {
         spread: {
           type: 'string',
           enum: ['one', 'three', 'five', 'celtic', 'either', 'relation', 'timeflow'],
-          description: '塔罗牌阵（按问法选，张数由牌阵决定）：one 单张指引｜three 过去现在未来｜five 五张局势｜celtic 凯尔特十字 10 张｜either 二选一 5 张（A 的发展/结果、B 的发展/结果）｜relation 关系阵 7 张（你/对方/现状/双方期待/阻碍/走向）｜timeflow 时间流 3 张（眼下/这阵子/往后）。不给则按 count。',
+          description: '塔罗牌阵：one 单张｜three 过去现在未来｜five 五张｜celtic 凯尔特十字｜either 二选一｜relation 关系阵｜timeflow 时间流。不给则按 count。',
         },
         leapMonth: {
           type: 'string',
@@ -965,6 +1064,39 @@ export function apply(ctx) {
           maximum: 100,
           description: '仅 guanyin：上一签的签号，重摇时避开它，免得连着摇回同一支。',
         },
+        baguaCard: {
+          type: 'string',
+          enum: ['off', 'lite', 'full'],
+          description: '仅 bazi：卦象层 off/lite/full，默认 off',
+        },
+        baguaTopics: {
+          type: 'array',
+          items: { type: 'string' },
+          description: '仅 bazi：议题 key（origin/family/career/wealth/marriage/health/move/lawsuit/kin）',
+        },
+        baguaYears: {
+          type: 'string',
+          description: '仅 bazi：auto（中考年起）/ past（出生年起）/ YYYY-YYYY',
+        },
+        baguaStudyUntil: {
+          type: 'integer',
+          description: '仅 bazi：最后一年在学，如 2015',
+        },
+        baguaMode: {
+          type: 'string',
+          enum: ['auto', 'study', 'work'],
+          description: '仅 bazi：auto/study/work',
+        },
+        baguaWindow: {
+          type: 'integer',
+          enum: [1, 2, 3],
+          description: '仅 bazi：应期月窗口 1–3',
+        },
+        baguaKin: {
+          type: 'array',
+          items: { type: 'string' },
+          description: '仅 bazi：六亲取象 1–2 位（father/mother/sibling/spouse/child）；省略则按议题推断。',
+        },
   };
 
   const definition = {
@@ -991,7 +1123,10 @@ export function apply(ctx) {
         // 统一错误面：带错误码的入参错误直接透传文案，内部异常也带上码，避免堆栈式消息直出给模型
         const code = (e && e.code) || 'E_INTERNAL';
         const message = (e && e.message) || String(e);
-        throw new Error(`[${code}] ${message}`);
+        const wrapped = new Error(`[${code}] ${message}`);
+        // 文案带码是给模型看的；code 字段留给调用方与测试判定，别在边界上丢掉
+        wrapped.code = code;
+        throw wrapped;
       }
     },
   };

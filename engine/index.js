@@ -15,7 +15,7 @@ import { randomOf, isSeed } from './random.js';
 import { encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys } from './handle.js';
 import { askLink, parseAskLink, formOf, restNote, askPackages } from './bridge.js';
 import { parseRevision, displayValue } from './revise.js';
-import { interpret, DIRECTIONS, DIRECTION_DEFAULT } from './interpret.js';
+import { interpret, DIRECTIONS, DIRECTION_DEFAULT, baguaSections } from './interpret.js';
 import { followup, askPrompt } from './followup.js';
 import { crossCheck, crossText, crossSection } from './crosscheck.js';
 import { pastSignals, verifyFit } from './verify.js';
@@ -36,6 +36,7 @@ import { buildConvert } from './convert.js';
 import { classicsFor, classicsText, suiyunClassicOf, classicOf, CLASSIC_BOOKS } from './classics.js';
 import { diffObjects, summarize, sortDiffs, labelOf, rootOf, categoryOf, formatValue, CALIBER_SWITCHES, viewRows } from './diff.js';
 import { canonicalJson, fingerprintOf, GENDER_NEUTRAL } from './fingerprint.js';
+import { BAGUA_VERSION } from './bagua-version.js';
 import { buildTrend } from './trend.js';
 import { buildMarriage } from './marriage.js';
 import { buildFacets } from './facets.js';
@@ -545,6 +546,8 @@ function jsonSafe(value) {
 const SHADOW_IGNORE = new Set([
   'shadow', 'shadowVersion', 'diff', 'trace', 'traceError', 'withInterpret', 'detail', 'cross', 'verifyPast', 'rectify', 'events',
   'geocode', 'ask', 'followup', 'caliber', 'seed', 'asOf', 'handle', 'revise', 'geo', 'longitudeFromGeo',
+  // 卦象层四个开关由 baguaPrintOf 归一后整体并入（off 时一律不进指纹）
+  'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow',
 ]);
 
 // 性别不进「与性别无关」的体系指纹（白名单与实测依据见 fingerprint.js 的 GENDER_NEUTRAL）。
@@ -582,9 +585,28 @@ function qimenLateMode(args) {
   return 'same-day';
 }
 
+/** 卦象层进指纹的那五个键（顺序固定、默认值写死，保证同参数同 ID） */
+function baguaPrintOf(args) {
+  const card = args && args.baguaCard;
+  if (!card || card === 'off') return null;
+  const topics = Array.isArray(args.baguaTopics) ? args.baguaTopics.map((x) => String(x)).sort() : [];
+  return {
+    card: String(card),
+    topics,
+    years: args.baguaYears === undefined || args.baguaYears === null || args.baguaYears === '' ? 'auto' : String(args.baguaYears),
+    window: args.baguaWindow === undefined || args.baguaWindow === null ? 2 : Number(args.baguaWindow),
+    version: BAGUA_VERSION,
+  };
+}
+
 function shadowParams(args, result) {
   const system = String((result && result.system) || args.system || '');
   const input = result && result.input && typeof result.input === 'object' ? result.input : null;
+  // 卦象层开关进指纹（B3-G1）：开启时并入 bagua:{card,topics,years,window,version}；
+  // off/未传 → 不并入，旧 baseId 一字不变（v7 §5-28 的 off 零回归前提）。
+  // 只在 bazi 分支并：baguaCard 是 bazi 专有参数，紫微盘传了也不产卦象层，
+  // 若无条件并进去，同一张紫微盘会因一个无效果的参数得到两个 baseId（缓存与跨版本对拍分叉）。
+  const bagua = system === 'bazi' ? baguaPrintOf(args) : null;
   if (system === 'bazi' && input) {
     return {
       civil: input.civil,
@@ -593,6 +615,7 @@ function shadowParams(args, result) {
       lateZi: bool(input.lateZi, true),
       trueSolar: bool(input.trueSolar, true),
       dst: !!(input.dst && input.dst.applied),
+      ...(bagua ? { bagua } : {}),
     };
   }
   if (system === 'ziwei' && input) {
@@ -605,6 +628,7 @@ function shadowParams(args, result) {
       schools: input.schools || ZIWEI_SCHOOL_DEFAULTS,
       trueSolar: bool(input.trueSolar, true),
       dst: !!(input.dst && input.dst.applied),
+      ...(bagua ? { bagua } : {}),
     };
   }
   if (system === 'qimen') {
@@ -660,6 +684,8 @@ function shadowParams(args, result) {
   if (system === 'liuyao' && result && result.cast && Array.isArray(result.cast.lines)) {
     params.cast = result.cast.lines.join('');
   }
+  // 无盘面可依的路径（未传 result）也走同一份归一：off 不进指纹，开启则整体并入
+  if (bagua) Object.defineProperty(params, 'bagua', { value: bagua, enumerable: true, writable: true, configurable: true });
   return params;
 }
 
@@ -2317,6 +2343,9 @@ export function renderText(result) {
   // 婚姻与六面排在文本盘面之后、技术信息之前：这一段是给不看网页的人的
   const lifePart = lifeText(result);
   if (lifePart) parts.push(lifePart);
+  // 卦象层（Host 注入的 r.bagua）：只排版，不重算
+  const baguaSec = baguaSections(result);
+  if (baguaSec.length) parts.push('【卦象层·先后天】' + NL + '　' + baguaSec[0].text.split(NL).join(NL + '　'));
   if (result.shadow && result.shadow.id) {
     const s = result.shadow;
     parts.push(`【影子盘】${s.id}（同参数同 ID；版本 ${s.version}）`

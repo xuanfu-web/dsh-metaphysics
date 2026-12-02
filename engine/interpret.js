@@ -2081,6 +2081,158 @@ function shortErrId(msg) {
 // 有结论卡、没有正文 builder 的体系。这些体系不产「解析与详解」段落，但方向是算得出来的。
 const ENVELOPE_ONLY = ['hepan'];
 
+/**
+ * 卦象层：只排版 r.bagua（由 Host 侧装配并注入），不重算、不 import 任何词表。
+ * 这样浏览器分块不必背词表数据（chart 块只剩 3.5KB 余量）。
+ */
+export function baguaSections(r) {
+  const b = r && r.bagua;
+  if (!b || !Array.isArray(b.topics) || !b.topics.length) return [];
+  const SLOT = [['what', '事'], ['who', '人'], ['when', '时'], ['result', '果'], ['how', '法'], ['where', '地'], ['basis', '据']];
+  const lines = [];
+  // 四柱四卦（B3-G2）：lite 也出，一行；缺柱不补
+  if (b.pillars && typeof b.pillars === 'object') {
+    const parts = ['year', 'month', 'day', 'hour']
+      .map((k) => b.pillars[k])
+      .filter(Boolean)
+      .map((p) => `${p.label.replace('柱', '')}${p.ganzhi}（${p.tenGod || '—'}｜干${p.ganGuaName}·支${p.zhiGuaName}·位${p.weiGuaName || '—'}${p.qiWeiFen ? '·气位分' : ''}）`);
+    if (parts.length) lines.push(`【四柱四卦】${parts.join('｜')}`);
+  }
+  // 因行（B3-G3b）：只在 full 档带 cause 时出
+  if (b.cause && b.cause.text) lines.push(`【因】${b.cause.text.replace(/^因｜/, '')}`);
+  for (const card of b.topics) {
+    const head = card.level === 'simple' ? `${card.title}：` : '';
+    const order = card.level === 'simple' ? SLOT.filter(([k]) => ['what', 'who', 'when', 'result'].includes(k)) : SLOT;
+    for (const [k, label] of order) {
+      if (card.slots && card.slots[k]) lines.push(`${head}${label}｜${card.slots[k]}`);
+    }
+    if (card.level === 'full' && card.mods) {
+      const mods = [`显隐 ${card.mods.visible}`, `内外 ${card.mods.innerOuter}`, `强度 ${card.mods.strength}`];
+      if (Array.isArray(card.mods.shensha) && card.mods.shensha.length) mods.push(`神煞 ${card.mods.shensha.join('、')}`);
+      lines.push(`${head}修饰｜${mods.join('｜')}`);
+      if (Array.isArray(card.alternates) && card.alternates.length) lines.push(`${head}备选｜${card.alternates.join('；')}`);
+      if (card.conflict) lines.push(`${head}并存｜${card.conflict}`);
+      if (Array.isArray(card.unresolved) && card.unresolved.length) lines.push(`${head}未定｜${card.unresolved.join('、')}`);
+    }
+  }
+  if (b.organs && Array.isArray(b.organs.rows)) {
+    // 决策 3「逐行」：每一行都带非医学诊断标注，不只段末注一次
+    for (const row of b.organs.rows) {
+      lines.push(`脏腑｜${row.element}｜${row.gua}｜${row.state}｜${row.text}｜${row.tone}（${b.organs.note}）`);
+    }
+    lines.push(`脏腑注｜${b.organs.note}`);
+  }
+  if (Array.isArray(b.kin)) {
+    for (const card of b.kin) {
+      lines.push(`${card.title}｜${card.slots.what}｜${card.slots.who}｜${card.slots.result}`);
+    }
+  }
+  if (b.dayunSections && b.dayunSections.length) {
+    lines.push('【大运】');
+    for (const s of b.dayunSections) {
+      lines.push(`${s.gz}（${s.ages[0]}–${s.ages[1]}，${s.rating || '—'}）${s.theme}${s.hint ? '｜' + s.hint : ''}${s.keyRelations.length ? '｜关键：' + s.keyRelations.join('、') : ''}`);
+    }
+  }
+  if (b.years && Array.isArray(b.years.items) && b.years.items.length) {
+    const tf = b.years.topicFilter;
+    // 注记只认 payload 的 `tf.note`（引擎唯一实现；100% 保留时会写「无筛除」），此处不重复拼串
+    const filterNote = (tf && tf.note) || '';
+    lines.push(`【逐年总览】${b.years.from}–${b.years.to}（${b.years.items.length} 年，${b.years.mode}）${filterNote}`);
+    for (const y of b.years.items) {
+      const main = y.blocks[0];
+      const keys = (Array.isArray(y.p0Relations) && y.p0Relations.length ? y.p0Relations : (main ? [main.relation] : [])).slice(0, 3);
+      // 总览第四列改成「本年最重一件事」：取事件层里把握最高的 1–2 件；取象原句仍在下方结论里
+      const evRow = ((b.events && b.events.rows) || []).find((x) => x.year === y.year);
+      const brief = eventBrief(evRow);
+      lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${brief || '—'}｜${keys.join('、') || '—'}`);
+    }
+    const detail = b.years.level === 'full' ? b.years.items : b.years.items.filter((y) => !y.fallback);
+    for (const y of detail) {
+      // v9：不再删关系，按「高→中→低」排列；每年先报本年侧重（只在问了议题时才有）
+      const focus = Array.isArray(y.focusTopics) && y.focusTopics.length
+        ? `｜本年侧重：${y.focusTopics.map((x) => `${x.title}${x.count}`).join('、')}` : '';
+      const tierTxt = y.tiers ? `高${y.tiers.高}/中${y.tiers.中}/低${y.tiers.低}` : '';
+      const chosenBlocks = b.years.level === 'full' ? y.blocks : y.blocks.slice(0, 1);
+      if (chosenBlocks.length) lines.push(`· ${y.year} 分档｜${tierTxt}${focus}`);
+      for (const blk of chosenBlocks) {
+        const whenTxt = (y.columns && y.columns.when && y.columns.when.text) || '未能定位';
+        const whereTxt = (blk.where && blk.where.text) || (y.columns && y.columns.where && y.columns.where.text) || '未能定位';
+        const tier = blk.tier ? `[${blk.tier}]` : '';
+        lines.push(`· ${y.year}｜${tier}${blk.relation}｜人｜${blk.who}｜事｜${blk.what}｜果｜${blk.result}｜时｜${whenTxt}｜地｜${whereTxt}`);
+      }
+      // 单纯生克仍按 v7 §3.6 只计数（已归「低」档，不逐条展开）
+      if (y.p2Count > 0) lines.push(`　　${y.year} 另有单纯生克 ${y.p2Count} 条（只计数，不展开）`);
+      // 健康议题：每年附 5 行脏腑类象，**每行**带非医学诊断标注（决策 3「逐行」）
+      if (y.organs && Array.isArray(y.organs.rows)) {
+        for (const row of y.organs.rows) lines.push(`· ${y.year}｜脏腑｜${row.line}`);
+      }
+    }
+  }
+  // B2 画像与筛查（出身／学历／童年）：只排版 bagua-profile 已算好的判据，不重算
+  if (b.origin && b.origin.level) {
+    const o = b.origin;
+    const pal = (o.palaces || []).map((p) => `${p.palace}${p.ganzhi}（${p.tenGod}）`).join('·');
+    lines.push(`【出身】层次：${o.level}（置信度 ${o.confidence}）｜依据：${(o.basis || []).join('；')}${pal ? `｜宫位：${pal}` : ''}`);
+  }
+  if (b.education && b.education.range) {
+    const e = b.education;
+    const exams = (e.examYears || []).map((x) => (x.stage === 'postgrad'
+      ? `${x.from}–${x.to} 年（${x.ages[0]}–${x.ages[1]} 岁）${x.yinRun ? '逢印' : '未见印'}`
+      : `${x.year} ${x.stage === 'middle' ? '中考' : '高考'} ${x.rating || '—'}${x.tier === '降一档' ? '·降一档' : ''}`)).join('｜');
+    lines.push(`【学历】区间：${e.range}（置信度 ${e.confidence}）｜依据：${(e.basis || []).join('；')}${exams ? `｜考运：${exams}` : ''}`);
+  }
+  if (b.childhood && Array.isArray(b.childhood.background) && b.childhood.background.length) {    const c = b.childhood;
+    const hit = (c.expanded || []).map((x) => `${x.year}${x.gz}（${x.rating}）`).join('、');
+    const bg = c.background.map((x) => `${x.label}：${x.text}`).join('；');
+    lines.push(`【童年】${c.range ? `${c.range.from}–${c.range.to}｜` : ''}${c.hit ? `命中 ${c.expanded.length} 年：${hit}` : '未命中重大象，压成背景'}｜${bg}`);
+  }
+  // v10 事业线：当前／过去／未来各年「进·守·退」＋关键关系；边界写在行尾（命盘推不出公司职位）
+  if (b.careerLine && Array.isArray(b.careerLine.rows) && b.careerLine.rows.length) {
+    const cl = b.careerLine;
+    const fmt = (r) => `${r.year}${r.gz}·${r.rating}·${r.motion}${r.keyRelations.length ? `（${r.keyRelations.join('、')}）` : ''}`;
+    const cur = cl.current ? fmt(cl.current) : '—';
+    const past = cl.past.slice(-5).map(fmt).join('；') || '—';
+    const future = cl.future.slice(0, 5).map(fmt).join('；') || '—';
+    lines.push(`【事业线】当前 ${cur}｜过去 ${past}｜未来 ${future}｜${cl.note}`);
+  }
+  // v11 事件层：逐年落到「哪一类事 + 往哪走 + 多大把握 + 几月」，与逐年总览分开列
+  if (b.events && Array.isArray(b.events.rows) && b.events.rows.length) {
+    lines.push('【事件层】');
+    const sc = b.events.school;
+    if (sc) lines.push(`学业判定｜印${sc.yin} 财${sc.cai} 官杀${sc.guan} 比劫${sc.bijie}｜早入社会倾向：${sc.early}${sc.basis.length ? `｜${sc.basis[0]}` : ''}`);
+    for (const e of b.events.rows) {
+      // 默认值（维持/平稳/学业平稳/—）一律显示为「—」：空白本身就是「这一年没大事」的信息
+      // 默认值只在渲染层判定（不 import bagua-events：那是 host-only 模块，进了浏览器分块会破 ORDER）
+      const DEFAULTISH = { has: (t) => ['维持/平稳', '学业平稳', '—'].includes(t) };
+      // 三个维度分开写，避免「中」既是量级又是把握：类型｜方向·量级·把握
+      const DIR = { 出: '支出', 进: '进账', '出（换资产）': '支出换资产', '出(换资产)': '支出换资产' };
+      const SCALE = { 大: '大额', 中: '中额', 小: '小额' };
+      const dirOf = (d) => (d.dir ? (DIR[d.dir] || String(d.dir).replace(/[（）()]/g, '')) : '');
+      const scaleOf = (d) => (d.scale ? (SCALE[d.scale] || d.scale) : '');
+      const cell = (d, withScale) => {
+        if (!d || !d.type || DEFAULTISH.has(d.type)) return '—';
+        const bits = [dirOf(d)];
+        if (withScale) bits.push(scaleOf(d));
+        const head = bits.filter(Boolean).join('·');
+        const detail = d.detail ? `（${d.detail}）` : '';
+        const effect = d.effect ? `→${d.effect}` : '';
+        return `${d.type}${detail}${effect}｜${head ? `${head}·` : ''}把握${d.prob}`;
+      };
+      const rawMain = e.primary || (e.track === 'study' ? e.study : e.work);
+      const main = (!rawMain || DEFAULTISH.has(rawMain.type)) ? '—' : `${rawMain.type}｜把握${rawMain.prob}`;
+      const mainLabel = e.track === 'study' ? '学业' : '工作';
+      const months = Array.isArray(e.months) && e.months.length ? e.months.join('、') : '未取';
+      const money = `财 进:${cell(e.wealthIn, false)} / 出:${cell(e.wealthOut, true)}`;
+      lines.push(`${e.year} ${e.gz}｜${money}｜${mainLabel} ${main}`
+        + `｜婚 ${cell(e.marriage, false)}｜健康 ${cell(e.health, false)}｜家 ${cell(e.family, false)}`
+        + `｜应期 ${months}${e.alt ? `｜另一轨：${e.alt.label}→${e.alt.type}` : ''}`);
+    }
+    if (b.events.note) lines.push(`事件层注｜${b.events.note}`);
+  }
+  if (Array.isArray(b.notes) && b.notes.length) lines.push(b.notes[0]);
+  return lines.length ? [{ key: 'bagua', label: '卦象层（先后天）', text: lines.join('\n') }] : [];
+}
+
 export function interpret(r, opts) {
   if (!isObj(r) || !r.system) return null;
   const ask = askOf(opts);
@@ -2120,7 +2272,7 @@ export function interpret(r, opts) {
   return withReportMeta({
     lead: tuned.lead,
     dimensions: tuned.dims,
-    sections: body.sections || [],
+    sections: [...(body.sections || []), ...baguaSections(r)],
     outline: body.outline || [],
     tables: body.tables || [],
   }, r, ask);
@@ -2129,3 +2281,20 @@ export function interpret(r, opts) {
 export default interpret;
 
 
+
+/** 事件层 → 总览一句话（年表第四列）：按「婚 → 学业/工作 → 财出 → 财进 → 健康 → 家」取最重的两件 */
+function eventBrief(e) {
+  if (!e) return '';
+  const cand = [];
+  const push = (rank, label, cell, extra) => {
+    if (!cell || !cell.type || cell.type === '—' || /维持|平稳/.test(cell.type)) return;
+    cand.push({ rank, label, text: `${label}：${cell.type}${extra ? `（${extra}）` : ''}`, w: cell.prob === '高' ? 0 : cell.prob === '中' ? 1 : 2 });
+  };
+  push(0, '婚', e.marriage);
+  push(1, e.track === 'study' ? '学业' : '工作', e.primary);
+  push(2, '财出', e.wealthOut, e.wealthOut && e.wealthOut.scale ? { 大: '大额', 中: '中额', 小: '小额' }[e.wealthOut.scale] : '');
+  push(3, '财进', e.wealthIn);
+  push(4, '健康', e.health);
+  push(5, '家', e.family);
+  return cand.sort((a, b) => a.w - b.w || a.rank - b.rank).slice(0, 2).map((x) => x.text).join(' ');
+}

@@ -181,9 +181,20 @@ function anheOf(pillars, keys) {
 }
 
 /** 干支关系：五合、相冲、相克；六合、三合半合、三会半会拱会、冲、害、破、刑；暗合另列 */
-export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
+export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'], opts = {}) {
   const stems = keys.map((k) => pillars[k].stem);
   const branches = keys.map((k) => pillars[k].branch);
+
+  // 结构化对（opts.withPairs）：文本与柱位在同一处产生，避免另写一份关系判定表。
+  // 默认不带：既有调用方拿到的 { stems, branches, ... } 逐字不变。
+  const pairs = opts && opts.withPairs ? [] : null;
+  const add = (list, text, rank, aKey, bKey, type, members) => {
+    list.push({ text, rank });
+    if (!pairs) return;
+    pairs.push(members
+      ? { aKey, bKey, type, text, rank, members }
+      : { aKey, bKey, type, text, rank });
+  };
 
   const stemOut = [];
   for (let i = 0; i < stems.length; i++) {
@@ -193,12 +204,12 @@ export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'])
       if (a === b) continue;
       const he = STEM_HE[a + b] || STEM_HE[b + a];
       // 五合只是「有合」；是否真化要看月令、化神与争合妒合，不在这一层断言
-      if (he) { stemOut.push({ text: `${a}${b}合（化${he}待定）`, rank: 0 }); continue; }
-      if (hasPair(STEM_CHONG_PAIRS, a, b)) { stemOut.push({ text: `${a}${b}相冲`, rank: 1 }); continue; }
+      if (he) { add(stemOut, `${a}${b}合（化${he}待定）`, 0, keys[i], keys[j], '五合'); continue; }
+      if (hasPair(STEM_CHONG_PAIRS, a, b)) { add(stemOut, `${a}${b}相冲`, 1, keys[i], keys[j], '冲'); continue; }
       const ea = STEM_ELEMENT[a];
       const eb = STEM_ELEMENT[b];
-      if (OVERCOMES[ea] === eb) stemOut.push({ text: `${a}克${b}`, rank: 3 });
-      else if (OVERCOMES[eb] === ea) stemOut.push({ text: `${b}克${a}`, rank: 3 });
+      if (OVERCOMES[ea] === eb) add(stemOut, `${a}克${b}`, 3, keys[i], keys[j], '克');
+      else if (OVERCOMES[eb] === ea) add(stemOut, `${b}克${a}`, 3, keys[j], keys[i], '克');
     }
   }
 
@@ -207,14 +218,16 @@ export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'])
   const fullSans = [];
   for (const [k, v] of Object.entries(SANHE)) {
     if ([...k].every((c) => set.has(c))) {
-      branchOut.push({ text: `${k}三合${v}`, rank: 0 });
+      const members = keys.filter((key, idx) => k.includes(branches[idx]));
+      add(branchOut, `${k}三合${v}`, 0, members[0], members[members.length - 1], '三合', members);
       fullSans.push(k);
     }
   }
   const fullHuis = [];
   for (const [k, v] of Object.entries(SANHUI)) {
     if ([...k].every((c) => set.has(c))) {
-      branchOut.push({ text: `${k}三会${v}`, rank: 0 });
+      const members = keys.filter((key, idx) => k.includes(branches[idx]));
+      add(branchOut, `${k}三会${v}`, 0, members[0], members[members.length - 1], '三会', members);
       fullHuis.push(k);
     }
   }
@@ -224,7 +237,7 @@ export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'])
       const b = branches[j];
       if (a === b) {
         // 同支不是"没关系"：辰午酉亥两柱同见为自刑
-        if (XING_SELF.includes(a)) branchOut.push({ text: `${a}${b}自刑`, rank: 2 });
+        if (XING_SELF.includes(a)) add(branchOut, `${a}${b}自刑`, 2, keys[i], keys[j], '自刑');
         continue;
       }
       const he = BRANCH_HE[a + b] || BRANCH_HE[b + a];
@@ -232,23 +245,23 @@ export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'])
       const hui = Object.keys(SANHUI).find((k) => k.includes(a) && k.includes(b));
       if (he) {
         // 六合优先，不再重复标半合/半会
-        branchOut.push({ text: `${a}${b}合${he}`, rank: 0 });
+        add(branchOut, `${a}${b}合${he}`, 0, keys[i], keys[j], '六合');
       } else {
         if (sh && !fullSans.includes(sh)) {
           const mid = sh[1];
           const kind = a === mid || b === mid ? '半合' : '拱合';
-          branchOut.push({ text: `${a}${b}${kind}${SANHE[sh]}`, rank: 0 });
+          add(branchOut, `${a}${b}${kind}${SANHE[sh]}`, 0, keys[i], keys[j], kind);
         }
         if (hui && !fullHuis.includes(hui)) {
           const adj = Math.abs(hui.indexOf(a) - hui.indexOf(b)) === 1;
-          branchOut.push({ text: `${a}${b}${adj ? '半会' : '拱会'}${SANHUI[hui]}`, rank: 0 });
+          add(branchOut, `${a}${b}${adj ? '半会' : '拱会'}${SANHUI[hui]}`, 0, keys[i], keys[j], adj ? '半会' : '拱会');
         }
       }
-      if (hasPair(BRANCH_CHONG, a, b)) branchOut.push({ text: `${a}${b}相冲`, rank: 1 });
-      if (hasPair(BRANCH_HAI, a, b)) branchOut.push({ text: `${a}${b}相害`, rank: 2 });
-      if (hasPair(BRANCH_PO, a, b)) branchOut.push({ text: `${a}${b}相破`, rank: 2 });
+      if (hasPair(BRANCH_CHONG, a, b)) add(branchOut, `${a}${b}相冲`, 1, keys[i], keys[j], '冲');
+      if (hasPair(BRANCH_HAI, a, b)) add(branchOut, `${a}${b}相害`, 2, keys[i], keys[j], '害');
+      if (hasPair(BRANCH_PO, a, b)) add(branchOut, `${a}${b}相破`, 2, keys[i], keys[j], '破');
       for (const g of XING_GROUPS) {
-        if (g.includes(a) && g.includes(b)) branchOut.push({ text: `${a}${b}相刑`, rank: 2 });
+        if (g.includes(a) && g.includes(b)) add(branchOut, `${a}${b}相刑`, 2, keys[i], keys[j], '刑');
       }
     }
   }
@@ -264,6 +277,7 @@ export function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'])
   return {
     stems: uniq(stemOut),
     branches: uniq(branchOut),
+    ...(pairs ? { pairs } : {}),
     anhe: anheOf(pillars, keys),
     anheNote: '暗合只作取象与风水参考，不参与旺衰与格局；只出现一对时按课里可忽略',
     // 五合化与不化：另起一层判四条件，上面的 stems 文案保持不变（那里只说「待定」）

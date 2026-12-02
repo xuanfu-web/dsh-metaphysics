@@ -13,7 +13,7 @@ import { ok, eq } from './_harness.mjs';
 
 const TOTAL_CAP = 14500; // 完整工具定义序列化字符上限（分层后实测约 12.1K）
 const HELP_CAP = 1200; // help 工具自身的常驻定义上限（实测约 0.6K）
-const PER_PARAM_CAP = 620; // 单条参数说明上限（最长仍是 system 的 600）
+const PER_PARAM_CAP = 430; // 单条参数说明上限（最长仍是 system 的 600）
 
 // 分层前的完整参数表。顺序即当时的 schema 顺序；只许增，不许删。
 const OLD_KEYS = ['handle', 'revise', 'system', 'datetime', 'date', 'hour', 'minute', 'dst', 'gender', 'address', 'geocode', 'longitude', 'lateZi', 'trueSolar', 'lines', 'question', 'task', 'startDate', 'days', 'candidates', 'shengXiao', 'mode', 'lunarYear', 'lunarMonth', 'lunarDay', 'isLeapMonth', 'num1', 'num2', 'num3', 'direction', 'cross', 'hourUnknown', 'diff', 'shadow', 'trace', 'verifyPast', 'rectify', 'events', 'ask', 'withInterpret', 'detail', 'asOf', 'seed', 'juMethod', 'lateZiHourMode', 'partner', 'partner2', 'chart', 'rectifyHours', 'upper', 'lower', 'changing', 'count', 'spread', 'leapMonth', 'leapAsNext', 'brightnessSchool', 'gengYearSihua', 'tianmaSchool', 'tiankongSchool', 'jiekongSchool', 'kuiyueSchool', 'tianshiTianshang', 'changshengSchool', 'lateZishi', 'shenzhuSchool', 'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua', 'sihuaVariant', 'jieluSchool', 'suipoSchool', 'action', 'toAge', 'sitting', 'facing', 'fortuneYear', 'period', 'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree', 'fortuneDate', 'fortuneTime', 'surname', 'givenName', 'limit', 'charElements', 'strokeOverrides', 'surnameStrokes', 'year', 'month', 'day', 'answers'];
@@ -124,7 +124,9 @@ const protoSysDoc = await helpDef.execute({ system: 'constructor' });
 ok('help 不把原型链键当体系', protoSysDoc.text.includes('未知体系'), protoSysDoc.text.slice(0, 40));
 
 // 0.87 观音灵签新增 no（指定签号）与 except（重摇排除上一签）
-const NEW_KEYS = ['no', 'except'];
+// B3-G4 新增 baguaKin（六亲 1–2 位）
+// v18 新增 baguaStudyUntil（最后一年在学）与 baguaMode（强制学业/在职轨）——事件层靠它切轨，不靠年龄猜
+const NEW_KEYS = ['no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin', 'baguaStudyUntil', 'baguaMode'];
 ok('新增参数都在 options 里且带说明', NEW_KEYS.every((k) => optionKeys.includes(k)
   && typeof props.options.properties[k].description === 'string'
   && props.options.properties[k].description.length >= 12), NEW_KEYS.join(','));

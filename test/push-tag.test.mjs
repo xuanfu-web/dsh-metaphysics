@@ -6,9 +6,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { ok, eq } from './_harness.mjs';
 
-const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+// fileURLToPath 会解码百分号转义：仓库在 D:\玄学（非 ASCII），
+// 直接取 URL.pathname 会拿到 D:\%E7%8E%84%E5%AD%A6\...，之后的 readFileSync 全 ENOENT。
+const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const src = read('tools/push-tag.mjs');
 const pkg = JSON.parse(read('package.json'));

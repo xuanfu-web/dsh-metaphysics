@@ -43,3 +43,6 @@ tools/.autopublish-error
 .npmrc
 *.secret
 .tmp-*
+
+# 打包产物（备份用 tarball 走 GitHub Release 附件，不入库）
+dist/

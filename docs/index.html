@@ -853,7 +853,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：217 个测试文件 / 12189 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：230 个测试文件 / 17161 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；八字交运日已能算到日/时，但未与第三方排盘案例批量对拍</li></ul>
@@ -997,7 +997,7 @@ const NUMERIC_KEYS = [
   'num1', 'num2', 'num3', 'upper', 'lower', 'changing',
   'count', 'toAge', 'fortuneYear', 'period', 'limit',
   'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree',
-  'year', 'month', 'day', 'no', 'except',
+  'year', 'month', 'day', 'no', 'except', 'baguaWindow',
 ];
 
 /** 数值数组：逐项转，任一项不是数字就整组不动，交给原有校验报错 */
@@ -7409,9 +7409,20 @@ function anheOf(pillars, keys) {
 }
 
 /** 干支关系：五合、相冲、相克；六合、三合半合、三会半会拱会、冲、害、破、刑；暗合另列 */
-function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
+function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour'], opts = {}) {
   const stems = keys.map((k) => pillars[k].stem);
   const branches = keys.map((k) => pillars[k].branch);
+
+  // 结构化对（opts.withPairs）：文本与柱位在同一处产生，避免另写一份关系判定表。
+  // 默认不带：既有调用方拿到的 { stems, branches, ... } 逐字不变。
+  const pairs = opts && opts.withPairs ? [] : null;
+  const add = (list, text, rank, aKey, bKey, type, members) => {
+    list.push({ text, rank });
+    if (!pairs) return;
+    pairs.push(members
+      ? { aKey, bKey, type, text, rank, members }
+      : { aKey, bKey, type, text, rank });
+  };
 
   const stemOut = [];
   for (let i = 0; i < stems.length; i++) {
@@ -7421,12 +7432,12 @@ function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
       if (a === b) continue;
       const he = STEM_HE[a + b] || STEM_HE[b + a];
       // 五合只是「有合」；是否真化要看月令、化神与争合妒合，不在这一层断言
-      if (he) { stemOut.push({ text: `${a}${b}合（化${he}待定）`, rank: 0 }); continue; }
-      if (hasPair(STEM_CHONG_PAIRS, a, b)) { stemOut.push({ text: `${a}${b}相冲`, rank: 1 }); continue; }
+      if (he) { add(stemOut, `${a}${b}合（化${he}待定）`, 0, keys[i], keys[j], '五合'); continue; }
+      if (hasPair(STEM_CHONG_PAIRS, a, b)) { add(stemOut, `${a}${b}相冲`, 1, keys[i], keys[j], '冲'); continue; }
       const ea = STEM_ELEMENT[a];
       const eb = STEM_ELEMENT[b];
-      if (OVERCOMES[ea] === eb) stemOut.push({ text: `${a}克${b}`, rank: 3 });
-      else if (OVERCOMES[eb] === ea) stemOut.push({ text: `${b}克${a}`, rank: 3 });
+      if (OVERCOMES[ea] === eb) add(stemOut, `${a}克${b}`, 3, keys[i], keys[j], '克');
+      else if (OVERCOMES[eb] === ea) add(stemOut, `${b}克${a}`, 3, keys[j], keys[i], '克');
     }
   }
 
@@ -7435,14 +7446,16 @@ function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
   const fullSans = [];
   for (const [k, v] of Object.entries(SANHE)) {
     if ([...k].every((c) => set.has(c))) {
-      branchOut.push({ text: `${k}三合${v}`, rank: 0 });
+      const members = keys.filter((key, idx) => k.includes(branches[idx]));
+      add(branchOut, `${k}三合${v}`, 0, members[0], members[members.length - 1], '三合', members);
       fullSans.push(k);
     }
   }
   const fullHuis = [];
   for (const [k, v] of Object.entries(SANHUI)) {
     if ([...k].every((c) => set.has(c))) {
-      branchOut.push({ text: `${k}三会${v}`, rank: 0 });
+      const members = keys.filter((key, idx) => k.includes(branches[idx]));
+      add(branchOut, `${k}三会${v}`, 0, members[0], members[members.length - 1], '三会', members);
       fullHuis.push(k);
     }
   }
@@ -7452,7 +7465,7 @@ function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
       const b = branches[j];
       if (a === b) {
         // 同支不是"没关系"：辰午酉亥两柱同见为自刑
-        if (XING_SELF.includes(a)) branchOut.push({ text: `${a}${b}自刑`, rank: 2 });
+        if (XING_SELF.includes(a)) add(branchOut, `${a}${b}自刑`, 2, keys[i], keys[j], '自刑');
         continue;
       }
       const he = BRANCH_HE[a + b] || BRANCH_HE[b + a];
@@ -7460,23 +7473,23 @@ function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
       const hui = Object.keys(SANHUI).find((k) => k.includes(a) && k.includes(b));
       if (he) {
         // 六合优先，不再重复标半合/半会
-        branchOut.push({ text: `${a}${b}合${he}`, rank: 0 });
+        add(branchOut, `${a}${b}合${he}`, 0, keys[i], keys[j], '六合');
       } else {
         if (sh && !fullSans.includes(sh)) {
           const mid = sh[1];
           const kind = a === mid || b === mid ? '半合' : '拱合';
-          branchOut.push({ text: `${a}${b}${kind}${SANHE[sh]}`, rank: 0 });
+          add(branchOut, `${a}${b}${kind}${SANHE[sh]}`, 0, keys[i], keys[j], kind);
         }
         if (hui && !fullHuis.includes(hui)) {
           const adj = Math.abs(hui.indexOf(a) - hui.indexOf(b)) === 1;
-          branchOut.push({ text: `${a}${b}${adj ? '半会' : '拱会'}${SANHUI[hui]}`, rank: 0 });
+          add(branchOut, `${a}${b}${adj ? '半会' : '拱会'}${SANHUI[hui]}`, 0, keys[i], keys[j], adj ? '半会' : '拱会');
         }
       }
-      if (hasPair(BRANCH_CHONG, a, b)) branchOut.push({ text: `${a}${b}相冲`, rank: 1 });
-      if (hasPair(BRANCH_HAI, a, b)) branchOut.push({ text: `${a}${b}相害`, rank: 2 });
-      if (hasPair(BRANCH_PO, a, b)) branchOut.push({ text: `${a}${b}相破`, rank: 2 });
+      if (hasPair(BRANCH_CHONG, a, b)) add(branchOut, `${a}${b}相冲`, 1, keys[i], keys[j], '冲');
+      if (hasPair(BRANCH_HAI, a, b)) add(branchOut, `${a}${b}相害`, 2, keys[i], keys[j], '害');
+      if (hasPair(BRANCH_PO, a, b)) add(branchOut, `${a}${b}相破`, 2, keys[i], keys[j], '破');
       for (const g of XING_GROUPS) {
-        if (g.includes(a) && g.includes(b)) branchOut.push({ text: `${a}${b}相刑`, rank: 2 });
+        if (g.includes(a) && g.includes(b)) add(branchOut, `${a}${b}相刑`, 2, keys[i], keys[j], '刑');
       }
     }
   }
@@ -7492,6 +7505,7 @@ function buildRelations(pillars, keys = ['year', 'month', 'day', 'hour']) {
   return {
     stems: uniq(stemOut),
     branches: uniq(branchOut),
+    ...(pairs ? { pairs } : {}),
     anhe: anheOf(pillars, keys),
     anheNote: '暗合只作取象与风水参考，不参与旺衰与格局；只出现一对时按课里可忽略',
     // 五合化与不化：另起一层判四条件，上面的 stems 文案保持不变（那里只说「待定」）
@@ -31822,6 +31836,107 @@ function shortErrId(msg) {
 // 有结论卡、没有正文 builder 的体系。这些体系不产「解析与详解」段落，但方向是算得出来的。
 const ENVELOPE_ONLY = ['hepan'];
 
+/**
+ * 卦象层：只排版 r.bagua（由 Host 侧装配并注入），不重算、不 import 任何词表。
+ * 这样浏览器分块不必背词表数据（chart 块只剩 3.5KB 余量）。
+ */
+function baguaSections(r) {
+  const b = r && r.bagua;
+  if (!b || !Array.isArray(b.topics) || !b.topics.length) return [];
+  const SLOT = [['what', '事'], ['who', '人'], ['when', '时'], ['result', '果'], ['how', '法'], ['where', '地'], ['basis', '据']];
+  const lines = [];
+  // 四柱四卦（B3-G2）：lite 也出，一行；缺柱不补
+  if (b.pillars && typeof b.pillars === 'object') {
+    const parts = ['year', 'month', 'day', 'hour']
+      .map((k) => b.pillars[k])
+      .filter(Boolean)
+      .map((p) => `${p.label.replace('柱', '')}${p.ganzhi}（${p.tenGod || '—'}｜干${p.ganGuaName}·支${p.zhiGuaName}·位${p.weiGuaName || '—'}${p.qiWeiFen ? '·气位分' : ''}）`);
+    if (parts.length) lines.push(`【四柱四卦】${parts.join('｜')}`);
+  }
+  // 因行（B3-G3b）：只在 full 档带 cause 时出
+  if (b.cause && b.cause.text) lines.push(`【因】${b.cause.text.replace(/^因｜/, '')}`);
+  for (const card of b.topics) {
+    const head = card.level === 'simple' ? `${card.title}：` : '';
+    const order = card.level === 'simple' ? SLOT.filter(([k]) => ['what', 'who', 'when', 'result'].includes(k)) : SLOT;
+    for (const [k, label] of order) {
+      if (card.slots && card.slots[k]) lines.push(`${head}${label}｜${card.slots[k]}`);
+    }
+    if (card.level === 'full' && card.mods) {
+      const mods = [`显隐 ${card.mods.visible}`, `内外 ${card.mods.innerOuter}`, `强度 ${card.mods.strength}`];
+      if (Array.isArray(card.mods.shensha) && card.mods.shensha.length) mods.push(`神煞 ${card.mods.shensha.join('、')}`);
+      lines.push(`${head}修饰｜${mods.join('｜')}`);
+      if (Array.isArray(card.alternates) && card.alternates.length) lines.push(`${head}备选｜${card.alternates.join('；')}`);
+      if (card.conflict) lines.push(`${head}并存｜${card.conflict}`);
+      if (Array.isArray(card.unresolved) && card.unresolved.length) lines.push(`${head}未定｜${card.unresolved.join('、')}`);
+    }
+  }
+  if (b.organs && Array.isArray(b.organs.rows)) {
+    // 决策 3「逐行」：每一行都带非医学诊断标注，不只段末注一次
+    for (const row of b.organs.rows) {
+      lines.push(`脏腑｜${row.element}｜${row.gua}｜${row.state}｜${row.text}｜${row.tone}（${b.organs.note}）`);
+    }
+    lines.push(`脏腑注｜${b.organs.note}`);
+  }
+  if (Array.isArray(b.kin)) {
+    for (const card of b.kin) {
+      lines.push(`${card.title}｜${card.slots.what}｜${card.slots.who}｜${card.slots.result}`);
+    }
+  }
+  if (b.dayunSections && b.dayunSections.length) {
+    lines.push('【大运】');
+    for (const s of b.dayunSections) {
+      lines.push(`${s.gz}（${s.ages[0]}–${s.ages[1]}，${s.rating || '—'}）${s.theme}${s.hint ? '｜' + s.hint : ''}${s.keyRelations.length ? '｜关键：' + s.keyRelations.join('、') : ''}`);
+    }
+  }
+  if (b.years && Array.isArray(b.years.items) && b.years.items.length) {
+    const tf = b.years.topicFilter;
+    // 注记只认 payload 的 `tf.note`（引擎唯一实现；100% 保留时会写「无筛除」），此处不重复拼串
+    const filterNote = (tf && tf.note) || '';
+    lines.push(`【逐年总览】${b.years.from}–${b.years.to}（${b.years.items.length} 年，${b.years.mode}）${filterNote}`);
+    for (const y of b.years.items) {
+      const main = y.blocks[0];
+      const keys = (Array.isArray(y.p0Relations) && y.p0Relations.length ? y.p0Relations : (main ? [main.relation] : [])).slice(0, 3);
+      lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${String(y.conclusion).split('。')[0]}｜${keys.join('、') || '—'}`);
+    }
+    const detail = b.years.level === 'full' ? b.years.items : b.years.items.filter((y) => !y.fallback);
+    for (const y of detail) {
+      for (const blk of (b.years.level === 'full' ? y.blocks : y.blocks.slice(0, 1))) {
+        const whenTxt = (y.columns && y.columns.when && y.columns.when.text) || '未能定位';
+        const whereTxt = (blk.where && blk.where.text) || (y.columns && y.columns.where && y.columns.where.text) || '未能定位';
+        lines.push(`· ${y.year}｜${blk.relation}｜人｜${blk.who}｜事｜${blk.what}｜果｜${blk.result}｜时｜${whenTxt}｜地｜${whereTxt}`);
+      }
+      // D12：P2＝单纯生克只给一行计数，不展开成关系块（v7 §3.6）
+      // 不用「· 年｜」前缀：那会与 P0 四栏块的文本格式撞车（QC 按该前缀切块）
+      if (y.p2Count > 0) lines.push(`　　${y.year} 另有单纯生克 ${y.p2Count} 条（只计数，不展开）`);
+      // 健康议题：每年附 5 行脏腑类象，**每行**带非医学诊断标注（决策 3「逐行」）
+      if (y.organs && Array.isArray(y.organs.rows)) {
+        for (const row of y.organs.rows) lines.push(`· ${y.year}｜脏腑｜${row.line}`);
+      }
+    }
+  }
+  // B2 画像与筛查（出身／学历／童年）：只排版 bagua-profile 已算好的判据，不重算
+  if (b.origin && b.origin.level) {
+    const o = b.origin;
+    const pal = (o.palaces || []).map((p) => `${p.palace}${p.ganzhi}（${p.tenGod}）`).join('·');
+    lines.push(`【出身】层次：${o.level}（置信度 ${o.confidence}）｜依据：${(o.basis || []).join('；')}${pal ? `｜宫位：${pal}` : ''}`);
+  }
+  if (b.education && b.education.range) {
+    const e = b.education;
+    const exams = (e.examYears || []).map((x) => (x.stage === 'postgrad'
+      ? `${x.from}–${x.to} 年（${x.ages[0]}–${x.ages[1]} 岁）${x.yinRun ? '逢印' : '未见印'}`
+      : `${x.year} ${x.stage === 'middle' ? '中考' : '高考'} ${x.rating || '—'}${x.tier === '降一档' ? '·降一档' : ''}`)).join('｜');
+    lines.push(`【学历】区间：${e.range}（置信度 ${e.confidence}）｜依据：${(e.basis || []).join('；')}${exams ? `｜考运：${exams}` : ''}`);
+  }
+  if (b.childhood && Array.isArray(b.childhood.background) && b.childhood.background.length) {
+    const c = b.childhood;
+    const hit = (c.expanded || []).map((x) => `${x.year}${x.gz}（${x.rating}）`).join('、');
+    const bg = c.background.map((x) => `${x.label}：${x.text}`).join('；');
+    lines.push(`【童年】${c.range ? `${c.range.from}–${c.range.to}｜` : ''}${c.hit ? `命中 ${c.expanded.length} 年：${hit}` : '未命中重大象，压成背景'}｜${bg}`);
+  }
+  if (Array.isArray(b.notes) && b.notes.length) lines.push(b.notes[0]);
+  return lines.length ? [{ key: 'bagua', label: '卦象层（先后天）', text: lines.join('\n') }] : [];
+}
+
 function interpret(r, opts) {
   if (!isObj(r) || !r.system) return null;
   const ask = askOf(opts);
@@ -31861,14 +31976,14 @@ function interpret(r, opts) {
   return withReportMeta({
     lead: tuned.lead,
     dimensions: tuned.dims,
-    sections: body.sections || [],
+    sections: [...(body.sections || []), ...baguaSections(r)],
     outline: body.outline || [],
     tables: body.tables || [],
   }, r, ask);
 }
 
 
-return { DIMENSIONS, MODULE_TYPE, SYSTEM_LABEL, DIRECTIONS, DIRECTION_DEFAULT, dirOf, hexInfo, interpret };
+return { DIMENSIONS, MODULE_TYPE, SYSTEM_LABEL, DIRECTIONS, DIRECTION_DEFAULT, dirOf, hexInfo, baguaSections, interpret };
 })();
 
 __mods.followup = (function () {
@@ -35621,6 +35736,19 @@ const HEADLINE_SYSTEMS = Object.keys(HEADS);
 return { hanCount, factHeadline, HEADLINE_SYSTEMS };
 })();
 
+__mods['bagua-version'] = (function () {
+// 卦象层版本号（唯一来源）。
+//
+// 为什么单列一个文件：指纹在 engine/index.js（会被打进浏览器分块），而词表在
+// bagua-lexicon.js（Host-only，浏览器分块不背）。若把版本号挂在词表侧，
+// engine 就得反向 import Host 模块，engine 纯净性检查会红、chart 块也会变胖。
+// 这里只放一个字符串常量，两侧都可安全引用。
+
+const BAGUA_VERSION = 'b2';
+
+return { BAGUA_VERSION };
+})();
+
 __mods.index = (function () {
 // 统一入口：解析参数、分派到各体系、生成可读摘要
 const { buildBazi } = (__mods.bazi || {});
@@ -35639,7 +35767,7 @@ const { randomOf, isSeed } = (__mods.random || {});
 const { encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys } = (__mods.handle || {});
 const { askLink, parseAskLink, formOf, restNote, askPackages } = (__mods.bridge || {});
 const { parseRevision, displayValue } = (__mods.revise || {});
-const { interpret, DIRECTIONS, DIRECTION_DEFAULT } = (__mods.interpret || {});
+const { interpret, DIRECTIONS, DIRECTION_DEFAULT, baguaSections } = (__mods.interpret || {});
 const { followup, askPrompt } = (__mods.followup || {});
 const { crossCheck, crossText, crossSection } = (__mods.crosscheck || {});
 const { pastSignals, verifyFit } = (__mods.verify || {});
@@ -35660,6 +35788,7 @@ const { buildConvert } = (__mods.convert || {});
 const { classicsFor, classicsText, suiyunClassicOf, classicOf, CLASSIC_BOOKS } = (__mods.classics || {});
 const { diffObjects, summarize, sortDiffs, labelOf, rootOf, categoryOf, formatValue, CALIBER_SWITCHES, viewRows } = (__mods.diff || {});
 const { canonicalJson, fingerprintOf, GENDER_NEUTRAL } = (__mods.fingerprint || {});
+const { BAGUA_VERSION } = (__mods['bagua-version'] || {});
 const { buildTrend } = (__mods.trend || {});
 const { buildMarriage } = (__mods.marriage || {});
 const { buildFacets } = (__mods.facets || {});
@@ -36169,6 +36298,8 @@ function jsonSafe(value) {
 const SHADOW_IGNORE = new Set([
   'shadow', 'shadowVersion', 'diff', 'trace', 'traceError', 'withInterpret', 'detail', 'cross', 'verifyPast', 'rectify', 'events',
   'geocode', 'ask', 'followup', 'caliber', 'seed', 'asOf', 'handle', 'revise', 'geo', 'longitudeFromGeo',
+  // 卦象层四个开关由 baguaPrintOf 归一后整体并入（off 时一律不进指纹）
+  'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow',
 ]);
 
 // 性别不进「与性别无关」的体系指纹（白名单与实测依据见 fingerprint.js 的 GENDER_NEUTRAL）。
@@ -36206,9 +36337,28 @@ function qimenLateMode(args) {
   return 'same-day';
 }
 
+/** 卦象层进指纹的那五个键（顺序固定、默认值写死，保证同参数同 ID） */
+function baguaPrintOf(args) {
+  const card = args && args.baguaCard;
+  if (!card || card === 'off') return null;
+  const topics = Array.isArray(args.baguaTopics) ? args.baguaTopics.map((x) => String(x)).sort() : [];
+  return {
+    card: String(card),
+    topics,
+    years: args.baguaYears === undefined || args.baguaYears === null || args.baguaYears === '' ? 'auto' : String(args.baguaYears),
+    window: args.baguaWindow === undefined || args.baguaWindow === null ? 2 : Number(args.baguaWindow),
+    version: BAGUA_VERSION,
+  };
+}
+
 function shadowParams(args, result) {
   const system = String((result && result.system) || args.system || '');
   const input = result && result.input && typeof result.input === 'object' ? result.input : null;
+  // 卦象层开关进指纹（B3-G1）：开启时并入 bagua:{card,topics,years,window,version}；
+  // off/未传 → 不并入，旧 baseId 一字不变（v7 §5-28 的 off 零回归前提）。
+  // 只在 bazi 分支并：baguaCard 是 bazi 专有参数，紫微盘传了也不产卦象层，
+  // 若无条件并进去，同一张紫微盘会因一个无效果的参数得到两个 baseId（缓存与跨版本对拍分叉）。
+  const bagua = system === 'bazi' ? baguaPrintOf(args) : null;
   if (system === 'bazi' && input) {
     return {
       civil: input.civil,
@@ -36217,6 +36367,7 @@ function shadowParams(args, result) {
       lateZi: bool(input.lateZi, true),
       trueSolar: bool(input.trueSolar, true),
       dst: !!(input.dst && input.dst.applied),
+      ...(bagua ? { bagua } : {}),
     };
   }
   if (system === 'ziwei' && input) {
@@ -36229,6 +36380,7 @@ function shadowParams(args, result) {
       schools: input.schools || ZIWEI_SCHOOL_DEFAULTS,
       trueSolar: bool(input.trueSolar, true),
       dst: !!(input.dst && input.dst.applied),
+      ...(bagua ? { bagua } : {}),
     };
   }
   if (system === 'qimen') {
@@ -36284,6 +36436,8 @@ function shadowParams(args, result) {
   if (system === 'liuyao' && result && result.cast && Array.isArray(result.cast.lines)) {
     params.cast = result.cast.lines.join('');
   }
+  // 无盘面可依的路径（未传 result）也走同一份归一：off 不进指纹，开启则整体并入
+  if (bagua) Object.defineProperty(params, 'bagua', { value: bagua, enumerable: true, writable: true, configurable: true });
   return params;
 }
 
@@ -37941,6 +38095,9 @@ function renderText(result) {
   // 婚姻与六面排在文本盘面之后、技术信息之前：这一段是给不看网页的人的
   const lifePart = lifeText(result);
   if (lifePart) parts.push(lifePart);
+  // 卦象层（Host 注入的 r.bagua）：只排版，不重算
+  const baguaSec = baguaSections(result);
+  if (baguaSec.length) parts.push('【卦象层·先后天】' + NL + '　' + baguaSec[0].text.split(NL).join(NL + '　'));
   if (result.shadow && result.shadow.id) {
     const s = result.shadow;
     parts.push(`【影子盘】${s.id}（同参数同 ID；版本 ${s.version}）`
