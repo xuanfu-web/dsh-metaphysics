@@ -1,0 +1,74 @@
+[
+  {
+    "id": "C01",
+    "birth": { "datetime": "1990-05-12T14:30", "gender": "male", "place": "上海", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "基准盘。真太阳时校正约 -1 小时（civil 13:30），其余盘都与它对照。事实未知，不计入层 B 分母"
+  },
+  {
+    "id": "C02",
+    "birth": { "datetime": "1985-02-04T06:00", "gender": "male", "place": "哈尔滨", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "立春当日。年柱换柱的边界，看交运年份是否被节令与生日双重夹逼"
+  },
+  {
+    "id": "C03",
+    "birth": { "datetime": "1985-02-04T23:30", "gender": "female", "place": "广州", "trueSolar": true, "lateZi": true },
+    "facts": [],
+    "notes": "立春前后 + 晚子时。同一天里最容易出「差一年」的组合，量 fromDate 与 birth+startAge 的分歧"
+  },
+  {
+    "id": "C04",
+    "birth": { "datetime": "1972-07-15T00:30", "gender": "female", "place": "西安", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "早子时。日柱归属的边界，测 ageAtYear 在跨月跨日时的周岁误差"
+  },
+  {
+    "id": "C05",
+    "birth": { "datetime": "1988-12-31T23:50", "gender": "male", "place": "昆明", "trueSolar": true, "lateZi": true },
+    "facts": [],
+    "notes": "跨年 + 晚子时。出生年在 12 月 31 日，大运首步落点最容易被年份截断算错"
+  },
+  {
+    "id": "C06",
+    "birth": { "datetime": "1995-06-01T09:10", "gender": "female", "place": "乌鲁木齐", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "真太阳时偏移大（西部经度约 -2 小时），时辰可能整体前移一格，测时辰变动对窗口的影响"
+  },
+  {
+    "id": "C07",
+    "birth": { "datetime": "2000-02-29T15:00", "gender": "male", "place": "拉萨", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "闰日出生 + 高经度时差。ageAtDate 的生日比较在 2 月 29 日会退化，实测会不会少算一岁"
+  },
+  {
+    "id": "C08",
+    "birth": { "datetime": "1965-11-11T21:00", "gender": "female", "place": "北京", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "年长盘，大运已走完六步。测 late 阶段（46–80）的窗口是否与既成事实区重叠"
+  },
+  {
+    "id": "C09",
+    "birth": { "datetime": "1978-03-08T05:45", "gender": "male", "place": "成都", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "卯时边缘，接近日出。检查交运时刻落在凌晨时、年份取整是否一致"
+  },
+  {
+    "id": "C10",
+    "birth": { "datetime": "1992-09-09T18:20", "gender": "female", "place": "深圳", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "酉时，女命，大运逆排。与顺排盘对照，验证 driftOf 不依赖顺逆"
+  },
+  {
+    "id": "C11",
+    "birth": { "datetime": "2003-04-18T04:05", "gender": "male", "place": "沈阳", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "寅时，年轻盘，大运刚起两步。测早期阶段（0–15 / 16–30）的学历窗口基准偏移"
+  },
+  {
+    "id": "C12",
+    "birth": { "datetime": "1980-08-08T12:00", "gender": "female", "place": "武汉", "trueSolar": true, "lateZi": false },
+    "facts": [],
+    "notes": "正午，生日 8 月 8 日，紧邻立秋。专测交运年份与生日的先后顺序会不会把首步大运整一年推错"
+  }
+]

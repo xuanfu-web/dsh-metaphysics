@@ -1,4 +1,35 @@
-## 0.87.5（2026-12-02）
+## 0.89.0（2026-12-03）
+
+三件事：存长图点了没反应、预览工具栏点不到、全解比参考册薄一截。未发版。
+
+- **存长图的保存链路**：长图本身一直能生成（实测 PNG、canvas 高 872），失败在保存——DSH 内嵌页里 `showSaveFilePicker` 可能“假存在”，一调用就抛 `AbortError`，旧代码把 `AbortError` 当成用户取消，于是没有保存窗口、没有文件，只留一句「已取消保存」。`src/panel-kit.js` 重写 `pp.saveDataURL`：先自己解析 `data:` 成 Blob（不再 `fetch(data:)`，避开 CSP），优先调用 DSH 桌面桥 `window.dshDesktop.fileActions.save({ mode:'saveAs' })` 并回传绝对路径；桌面桥返回 `requested`（浏览器接管下载）时不再重复走 `<a download>`；内嵌壳跳过 picker；`<a download>` 只作第三级，对象 URL 延迟 30 秒 revoke；最后才开新窗口右键另存。`src/app.js` / `src/web-ui.js` 的提示改为「已保存：绝对路径」，取消与失败分别给明确回执。端到端测试用模拟桌面桥覆盖 saved / cancelled 两条路径。
+- **预览工具栏**：按钮本身没有互相重叠（1440/1180/980/820/680/520/460 七档实测按钮矩形零重叠），根因是 `.mp-rt` 用 `position:fixed; inset:0` 铺到了 Windows 标题栏下面：DSH 的 caption 区（最小化/最大化/关闭）正好盖住「打印 / 关闭 / 深色 / 浅色」，点击被标题栏拖拽区吃掉。`src/report.js` 在 `.mp-rt` 上让出 `top:var(--dsh-frame-chrome-top,0px)`（DSH 下 40px，浏览器回落 0），打印媒体查询仍重置为 `static/auto`，不影响分页。工具栏 grid 分区、三档断点与 `min-height:0` 保留。
+- **PDF 分页**：新增的三方四正、六亲位、角色匹配、压力线、十年逐年、十二宫总表都是 4–5 列长表，旧的「每行固定 1.5 行」成本模型估低了；`frCost` 改为按列宽与单元格字数折算，`list` / `action` 按正文、三步、不要、验收逐项计价，附录单独 34 行预算。精装预览 26 页、0 页纵向截断。
+- **缩放与主题**：补上真正能用的缩放控件（− / 百分比 / ＋ / 适应），`--rt-scale` 夹在 0.4–2.4，适应档随窗宽自动算；主题三档改即时生效——先切 class 与文案再重排，并按外观缓存版面（`state.docs`），`requestIdleCallback` 预热另一套，切回不再等几秒。`paint()` 不再每次全量 `build()` + 逐档试字号。
+- **对照参考册补全解**：`engine/full-read-ziwei.js` 的骨架页加「命宫三方四正会照」与结构读法，七件事每条补三步 / 不要 / 怎么验，复盘加三段人生表，出身加六亲位速查与三条可核对细节，事业加角色匹配度与「不要碰的三种」，婚姻加伴侣像、三个卡点与五年时间窗，健康加三条压力线与四项检查，行运加十年逐年表与两句提醒，附录加十二宫总表与三条口径；十版各带一个「本页依据」块，共 65 个内容块、10 张表。`engine/full-read.js` 的对照、七件事、复盘、出身、对策也补了依据块，八字共 53 个内容块。渲染层 `src/report.js` / `src/full-read-view.js` 新增通用 `evidence` 块，PDF 与页面两套同步。
+- **全解补一版「双盘核对」**：`engine/full-read.js` 新增 `plateCross(c)`，把事业主线、财的结构、感情的强弱、身体的着力点、心性底色五项逐条对照八字的星与紫微的宫，标出同向与有张力；无紫微盘时整版不出，不编。版次顺延为十二版（II–XII），`versionLabel` / `readNote` 改为按 plates 现算，不再写死。
+- **对策页从 433 字加到 1465 字**：七条判断各补「先做三件」「不要」「怎么验」，渲染层与 PDF 层同步支持。全解可见字数 8784 → 9931。
+- **预算与断言**：`tools/chunk-budget.json` 的 chart 90 → 100KB（本轮紫微全解补内容后 chart 95.5KB，仍低于 1.3 倍硬顶），`client.js` 入口 gzip 上限 135KB 不动；`test/full-read.test.mjs` 断言十二版与 cross 版位置，`test/css-strip.test.mjs` 注释同步真实增量。宿主 e2e 新增：存长图 saved/cancelled、每版依据块 ≥10、结构表 ≥10、390 宽无横向溢出、PDF 26 页 0 溢出。
+
+## 0.88.0（2026-12-03）
+
+八字「解析」按参考册《戊午命盘全解》重排，并把同一套版次接进精装导出。未发版。
+
+- **全解数据层**：新增 `engine/full-read.js`（`buildFullRead(r, { zw, now })`），把一张盘按「骨架 → 七件事 → 走过的路 → 出处 → 事业 → 婚姻 → 健康 → 行运 → 对策 → 口径」拆成 10 个版次，每条判断带依据与置信度；紫微盘可选传入，缺省时只少双系统对照，不报错。数据全部取自现有 `r.pillars / wuxing / strength / frame / relations / dayun / liunian / palaces`，不另起一套推算，文案不写「必定 / 一定会」。
+- **页面内全解**：新增 `src/full-read-view.js`（`window.__MP_FULL`），由 `src/web-ui.js` 在八字结果上现算紫微后挂到 `it.fullRead`，`panel-kit` 的「解析与详解」改为全解主位，原有五维、目录、盘面事实收进一个默认收起的折叠区——内容一条不删，只是不再与全解抢同一屏。样式走现有主题变量，深浅两套自动跟随；窄屏表格改「一条一块」，不再把「这一年」挤到屏幕外。
+- **紫微全解同等级接入**：新增 `engine/full-read-ziwei.js`（`buildZiweiFullRead(r)`），按「命身骨架 → 七件事 → 走过的路 → 来处 → 事业 → 关系 → 身体 → 行运 → 对策 → 口径」拆成 10 个版次，每条判断带依据与置信度；只用 `palaces / soul / body / bureau / laiyin / daxianList / liunian / patterns` 现成字段，不改原 `interpret()` 十二节。页面与宿主面板各在紫微分支挂 `it.fullRead`，渲染层按 `fr.versionLabel / readNote` 数据驱动（八字仍「十一版」，紫微显示「十版」）；精装导出与八字共用 `frPages()`，按 `fr.system` 写「紫微」页脚，实导 13 页（封面 + 十二宫 + II–XI + 方法页）；十二宫页单独收 1mm 盘面上距、3mm 格局标题上距，页脚不再贴底。`RESULT_SCHEMA` 2 → 3，让旧紫微缓存自然过期。
+- **宿主面板同样有全解**：紫微与八字都挂 `it.fullRead`；`full-read` 与 `full-read-ziwei` 进 `client.chart.js`（不进共享层，其他体系不多背一份），渲染层随块加载并注入样式，入口 `client.js` 约 123KB gzip（只多了底部按钮与文案）；`src/app.js` 与 `src/web-ui.js` 同一口径。面板里若命中旧结果缓存，会因 `RESULT_SCHEMA` 2 → 3 自然过期并重算一次，不会退回五维。
+- **精装导出接全解**：`src/report.js` 新增 `frPages()`，每版一张 A4，按块预算分页（附录单独更紧的预算），过长出「（续）」；有全解时导出为「封面 → 盘面 → II–XI → 尾页」（八字 14 页、紫微 13 页），不再重复排旧的结构 / 解读 / 逐年页；封面 meta 改报命宫、身宫、结构与报告基准。深色（墨底鎏金）与浅色（宣纸赭石）共用一套版式，入口仍是顶部一个「打印 / 存为 PDF」，浅色纸面打印归白。
+- **宿主面板也有「存 PDF」**：新增按需分块 `client.report.js`（15.6KB gzip），点结果卡上的「存 PDF」才 `require.async` 取 `src/report.js`，不排盘/不导出就不加载；打开后与网页版同一套 A4 预览、页脚与深浅纸面，入口 `client.js` 不背这份 20KB。`tools/build-client.mjs` 增加 `report` 纯界面分块，`tools/check-bundle.mjs` 与 `test/chunks.test.mjs` 按界面块校验 `window.__MP_REPORT`；`tools/chunk-budget.json` 增 `report: 22`，chart 与其余块不动。
+- **底部入口去重与修正**：`复制文字结果` 之前只复制 `r.summary`，与「存 .md」内容不一致，改为与导出同一份 `renderText` 并补剪贴板降级；`存入卦例库` 成功后禁用，避免隔 60 秒重复存同一张盘；去掉反馈区重复的 GitHub issues 与微信群入口（GitHub 统一由「开 issue」处理，微信群二维码在落款）；`复制文字结果`/`存 .md` 的提示写清「十版全解请用存 PDF」，不再让人误以为 Markdown 里有全解。
+- **构建与口径**：`tools/build-client.mjs` 的 `MODULE_ORDER` 登记 `full-read` / `full-read-ziwei` 并加入 `CHART_STACK`，chart 分块末尾拼 `full-read-view` 的 IIFE（`document` 不可用时跳过注入，Node 侧自检不报错）；`tools/build-html.mjs` 内联全解视图；`engine/index.js` 导出 `buildFullRead / buildZiweiFullRead`。`test/css-strip.test.mjs` 的 `client.js` 体量预算 132 → 133KB，仍保留「余量 ≥10KB」硬线（现 123KB / 余量 10.0KB）；chart 块 gzip 53.8 → 84.1KB，`tools/chunk-budget.json` 只把 chart 从 83 调到 85（紫微全解 +7.9KB，其余块不动），硬顶 200KB 未动。
+- **任意盘不炸、句子随盘变**：病药判断改为「病与药两头都在，且病确实压过药」才走「病重药轻」，修掉 `by.remedy` 为空时读 `.pct` 的 TypeError（从旺/从弱类盘会命中）；证据行过滤空项。新增 `test/full-read.test.mjs` 与 `test/ziwei-full-read.test.mjs`：四张不同盘验证骨架句、七件事、时间窗、官禄结构随盘变化，并各扫 88 张跨年代/性别/时辰的盘，全部十版、无异常；紫微另验极简空盘不抛错、八字盘返回 null、扫盘结果无 `undefined/null/NaN`。
+- **深色 / 宿主主题对比度修复**：宿主面板外壳 `.mp-wrap/.mp-panel/.mp-tgroup` 不再按 `prefers-color-scheme` 写死暖白/墨黑，改用 `--dsw-alias-bg-* / border-l1`；太乙选中格、五运六气选中标签与太乙徽章统一走运行时算出的 `--mp-on-brand`，徽章改成与选中格同一组反色；`watchOnBrand` 同时观察 `documentElement` 与 `body` 的 `class/data-theme/data-color-mode/style`。插件令牌补齐 `.mp-ty/.mp-wl/.mp-env/.mp-env-head` 作用域，修掉浅色 `--on-accent:var(--on-accent)` 自引用，补 `--gold/--panel2/--dim/--good/--warn/--cg-on`；称骨五档徽章改实色背景 + 深字；删掉会全局覆盖宿主同名变量的 `:root --env-*`。
+- **布局与残留 token**：全解在原有 `@media (max-width:720px)` 之外增加同规则的 `@container (max-width:720px)`，宿主窄侧栏里 stats/cols 也单列、表格不再横滑；修掉浅色 `--shadow` 末尾逗号吞掉 `--dur` 的语法问题，以及页面 `.rc-main i/.rc-del` 引用未定义 `--faint/--red`。`test/theme.test.mjs` 原先夹了控制字符、实际写成 `var(--)` 的自引用正则已重写，并补上作用域、`--on-accent`、bandchip、on-brand 断言。
+- **结果卡也跟宿主主题**：`panel-kit` 增加 `[data-mp-theme="light"/"dark"]` 两套覆盖，与 base / 深色块逐项同值；`app.js` 增加 `detectHostTheme()` / `syncHostTheme()`，先读 html/body 的 `class/data-theme/data-color-mode`，没有标记再看实际底色亮度，最后才退回系统偏好，把结果写进 `data-mp-theme`。这样宿主浅 + 系统深（或反过来）时，外壳与结果卡不再一明一暗；单页/导出不写该属性，仍走原媒体查询与浅色打印。
+- **验证**：全闸 235 个测试文件通过；`e2e-dom` 203 / 0、`e2e-panel` 201 / 0（新增面板「存 PDF」真开预览、13 页、无截断、关闭回面板）。页面深/浅关键对比度：太乙选中格 8.49 / 7.55、太乙徽章 8.49 / 7.55、称骨 good 6.89 / 6.89、存盘按钮 7.16 / 7.28；420px 容器全解 stats/cols 均 418px 单列、表格 418/418 无横滑。宿主深色 8.13、显式 light（系统深）结果卡仍为 `#f4f2ec` 浅纸面；八字 1990-06-22 10:00 乾造实导 14 页、紫微 1990-05-12 14:30 坤造实导 13 页，逐页 `scrollHeight - clientHeight = 0`（无截断）；紫微全解 1280 / 390 均无横向溢出，十版、七件事、五条对策与附录十二大限均齐。
+
+
 
 0.87.4 复查后的集中修复（复查报告：npm latest 仍是 0.87.3，0.87.4 只推到了 main 没发版；e2e 自 11-27 起变红；卦象层参数静默降级、输出无上限；入口开关显示与实际不一致；断言基线陈旧）。
 

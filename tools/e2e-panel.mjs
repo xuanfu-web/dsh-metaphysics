@@ -50,6 +50,7 @@ const ok = (c, name, extra = '') => {
 const tmp = {
   react: path.join(root, '_panel-react.js'),
   client: path.join(root, '_panel-client.js'),
+  full: path.join(root, '_panel-full.js'),
   html: path.join(root, '_panel-harness.html'),
 };
 
@@ -74,6 +75,9 @@ const reactBundle = await build({
 });
 fs.writeFileSync(tmp.react, reactBundle.outputFiles[0].text, 'utf8');
 fs.writeFileSync(tmp.client, assemble(), 'utf8');
+// 真实宿主里全解渲染层随 client.chart.js 到，入口 client.js 不带；这里补上同一份源码，
+// 再手动 install 一次，等价于 chart 块加载后的状态。
+fs.writeFileSync(tmp.full, fs.readFileSync(path.join(root, 'src', 'full-read-view.js'), 'utf8'), 'utf8');
 
 const HARNESS_HTML = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>面板宿主（测试用）</title>
@@ -117,6 +121,8 @@ const HARNESS_HTML = `<!doctype html>
 </script>
 <script src="./_panel-react.js"></script>
 <script src="./_panel-client.js"></script>
+<script src="./_panel-full.js"></script>
+<script>window.__MP_FULL.install();</script>
 </body></html>`;
 fs.writeFileSync(tmp.html, HARNESS_HTML, 'utf8');
 
@@ -255,7 +261,141 @@ ok((await page.locator('.mp-tgroup').count()) === 4, '首屏四组卡片', Strin
 ok((await text('.mp-start')).includes('问一件事'), '首屏分组标题正确');
 const bootResult = await outLen();
 ok(bootResult > 4000, '面板打开即排默认盘（紫微）', `${bootResult} 字符`);
+const bootFull = await page.evaluate(() => {
+  const fr = document.querySelector('#main #mp-full-read') || document.querySelector('#mp-full-read');
+  if (!fr) return {
+    missing: true,
+    hasFull: !!window.__MP_FULL,
+    hasBuilder: !!(window.Engine && window.Engine.buildZiweiFullRead),
+    frClass: document.querySelectorAll('#main .mp-fr').length,
+  };
+  return {
+    plates: fr.querySelectorAll('.mp-fr-plate').length,
+    head: (fr.querySelector('.mp-fr-head') || {}).textContent || '',
+    actions: fr.querySelectorAll('.mp-fr-action').length,
+    evidence: fr.querySelectorAll('.mp-fr-ebox').length,
+    tables: fr.querySelectorAll('.mp-fr-tbl table').length,
+    dirty: /undefined|null|NaN/.test(fr.textContent || ''),
+  };
+});
+ok(bootFull && bootFull.plates === 10, '紫微默认盘带十版全解', bootFull ? JSON.stringify(bootFull) : '缺失');
+ok(bootFull && String(bootFull.head || '').includes('十版') && String(bootFull.head || '').includes('紫微全解'), '紫微全解头部写「十版」与系统名', bootFull && String(bootFull.head || ''));
+ok(bootFull && bootFull.actions === 5 && !bootFull.dirty, '紫微全解五条对策且无脏串', bootFull ? `action=${bootFull.actions} dirty=${bootFull.dirty}` : '缺失');
+ok(bootFull && bootFull.evidence >= 10, '紫微全解每版有依据块（≥10）', bootFull ? `evidence=${bootFull.evidence}` : '缺失');
+ok(bootFull && bootFull.tables >= 10, '紫微全解补齐三方四正 / 六亲位 / 角色 / 压力线 / 十年 / 十二宫等表（≥10）', bootFull ? `tables=${bootFull.tables}` : '缺失');
+{
+  const vp = page.viewportSize() || { width: 1180, height: 900 };
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForTimeout(400);
+  const narrow = await page.evaluate(() => {
+    const fr = document.querySelector('#mp-full-read');
+    if (!fr) return { missing: true };
+    return {
+      over: [...fr.querySelectorAll('.mp-fr-plate')].map((p, i) => ({ i, d: p.scrollWidth - p.clientWidth })).filter((x) => x.d > 2),
+      doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  ok(!narrow.missing && narrow.over.length === 0, '紫微全解 390 宽无横向溢出', JSON.stringify(narrow));
+  await page.setViewportSize(vp);
+  await page.waitForTimeout(300);
+}
 ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/错误块');
+
+// ── 四·一、存长图：优先走 DSH 桌面桥，拿到绝对路径；取消时给明确回执 ──
+{
+  await page.evaluate(() => {
+    window.__SAVE_MODE = 'saved';
+    window.__SAVE_CALLS = [];
+    window.dshDesktop = {
+      fileActions: {
+        save: async (req) => {
+          window.__SAVE_CALLS.push({ name: req.name, mediaType: req.mediaType, mode: req.mode, url: String(req.url).slice(0, 12) });
+          return window.__SAVE_MODE === 'cancel'
+            ? { status: 'cancelled' }
+            : { status: 'saved', path: 'C:\\Users\\Administrator\\Documents\\烛微-长图.png' };
+        },
+      },
+    };
+  });
+  const longBtn = page.locator('button.mp-btn').filter({ hasText: '存长图' }).first();
+  await longBtn.click();
+  await page.waitForFunction(() => window.__SAVE_CALLS && window.__SAVE_CALLS.length, { timeout: 30000 }).catch(() => {});
+  const saved = await page.evaluate(() => ({
+    calls: window.__SAVE_CALLS || [],
+    notice: (document.querySelector('.mp-note') || {}).textContent || '',
+  }));
+  const call = saved.calls[0] || {};
+  ok(saved.calls.length === 1 && call.mode === 'saveAs' && call.mediaType === 'image/png' && /\.png$/.test(call.name || ''),
+    '存长图 · 走桌面桥「另存为」并带 PNG 文件名', JSON.stringify(saved.calls));
+  ok(saved.notice.includes('已保存') && saved.notice.includes('烛微-长图.png'), '存长图 · 成功后显示绝对路径', saved.notice);
+
+  await page.evaluate(() => { window.__SAVE_MODE = 'cancel'; window.__SAVE_CALLS = []; });
+  await longBtn.click();
+  await page.waitForFunction(() => window.__SAVE_CALLS && window.__SAVE_CALLS.length, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const cancelled = await page.evaluate(() => (document.querySelector('.mp-note') || {}).textContent || '');
+  ok(cancelled.includes('已取消保存'), '存长图 · 用户在系统对话框取消时给明确回执', cancelled);
+}
+
+// ── 四·二、宿主面板「存 PDF」：真的打开精装预览，而不是只挂一个按钮 ──
+{
+  // 总览（front matter）只挂在八字全解上；紫微精装没有这一页。
+  // 不先切八字，这里数到的永远是紫微那 26 张，M2 的双版本断言会测错对象。
+  await openTool('bazi');
+  await page.waitForTimeout(300);
+  const castBtn = page.locator('button.mp-btn').filter({ hasText: '排盘' }).first();
+  ok((await castBtn.count()) >= 1, '「存 PDF」前置：切到八字看这人有排盘按钮');
+  await castBtn.click();
+  await page.waitForSelector('.pp-bz', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(800);
+
+  const pdfBtn = page.locator('button.mp-btn').filter({ hasText: '存 PDF' }).first();
+  ok((await pdfBtn.count()) === 1, '面板结果卡有「存 PDF」按钮');
+  await pdfBtn.click();
+  await page.waitForSelector('#mp-report', { timeout: 15000 }).catch(() => {});
+  // Windows DSH：caption 区占 40px。预览根节点必须让出这段，否则「打印/关闭/深色/浅色」
+  // 会落在最小化/最大化/关闭的点击热区里。
+  await page.evaluate(() => document.documentElement.style.setProperty('--dsh-frame-chrome-top', '40px'));
+  await page.waitForTimeout(250);
+  const chrome = await page.evaluate(() => {
+    const root = document.querySelector('#mp-report');
+    const bar = root && root.querySelector('.mp-rt-bar');
+    if (!root || !bar) return { missing: true };
+    const rr = root.getBoundingClientRect();
+    const br = bar.getBoundingClientRect();
+    const hits = [...bar.querySelectorAll('button')].map((b) => {
+      const r = b.getBoundingClientRect();
+      const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { t: b.textContent.trim(), hit: el && el.closest ? (el.closest('button') || {}).textContent : '' };
+    }).filter((x) => x.hit !== x.t);
+    return { rootTop: Math.round(rr.top), barTop: Math.round(br.top), miss: hits };
+  });
+  ok(!chrome.missing && chrome.rootTop >= 40 && chrome.barTop >= 40 && chrome.miss.length === 0,
+    '预览让出 Windows 标题栏 40px，工具栏按钮全部可点', JSON.stringify(chrome));
+  await page.evaluate(() => document.documentElement.style.removeProperty('--dsh-frame-chrome-top'));
+  await page.waitForTimeout(150);
+  const pdf = await page.evaluate(() => {
+    const root = document.querySelector('#mp-report');
+    if (!root) return { missing: true };
+    return {
+      sheets: root.querySelectorAll('.sheet').length,
+      overview: !!root.querySelector('.ov'),
+      ovIndex: [...root.querySelectorAll('.sheet')].findIndex((s) => s.querySelector('.ov')),
+      pageFoot: (root.querySelector('.sf') || {}).textContent ? (root.querySelector('.sf').textContent || '').includes('烛微命盘') : false,
+      overflow: [...root.querySelectorAll('.sheet')].filter((s) => s.scrollHeight - s.clientHeight > 1).length,
+      overflowPages: [...root.querySelectorAll('.sheet')]
+        .map((s) => ({ t: ((s.querySelector('.plate') || s.querySelector('h1') || {}).textContent || '').trim().slice(0, 16), d: s.scrollHeight - s.clientHeight, pf: (s.style.getPropertyValue('--pf')||'-') }))
+        .filter((x) => x.d > 1),
+    };
+  });
+  ok(!pdf.missing && pdf.sheets >= 21 && pdf.ovIndex === 1, '八字精装：总览紧跟封面（第 2 张），总页数 >= 21', JSON.stringify({ sheets: pdf.sheets, ovIndex: pdf.ovIndex }));
+  ok(pdf.overview && pdf.pageFoot, '预览含 front matter 总览与页脚口径', JSON.stringify(pdf));
+  ok(pdf.overflow === 0, '预览各页无纵向截断', JSON.stringify(pdf.overflowPages || pdf.overflow));
+  await page.locator('[data-rt="close"]').click();
+  await page.waitForTimeout(300);
+  ok((await page.locator('#mp-report').count()) === 0, '关闭预览后回到面板');
+  ok((await page.locator('#main .mp-card').count()) >= 1, '关闭预览后面板结果还在');
+}
 
 // ── 五、八字：点卡片 → 排盘 → 出结果 ────────────────────────────
 await openTool('bazi');
@@ -718,10 +858,11 @@ const contrast = await page.evaluate(() => {
   const cs = getComputedStyle(b);
   const bg = getComputedStyle(el).backgroundColor;
   const varOnBrand = getComputedStyle(document.documentElement).getPropertyValue('--mp-on-brand').trim();
-  return { r: ratio(parse(cs.color), parse(bg)), color: cs.color, bg, varOnBrand };
+  return { r: ratio(parse(cs.color), parse(bg)), color: cs.color, bg, varOnBrand, hostTheme: document.documentElement.getAttribute('data-mp-theme') };
 });
 ok(!contrast.err && contrast.r >= 4.5, '深色下选中卡片文字对比度 ≥4.5', contrast.err || `${contrast.r.toFixed(2)}:1（字 ${contrast.color} / 底 ${contrast.bg}）`);
 ok(!!contrast.varOnBrand, '--mp-on-brand 由运行时按对比度写入', contrast.varOnBrand);
+ok(contrast.hostTheme === 'dark', '宿主深色写入 data-mp-theme=dark', contrast.hostTheme || '未写');
 
 // 深色全页扫：和单页 e2e-dom 同强度，不只选中卡片那一处。某块卡片忘了接宿主变量，
 // 就会白字压白底；逐个「自己直接含文字」的元素算字色/底色对比度，渐变底取各色均值。
@@ -770,6 +911,25 @@ ok(!!contrast.varOnBrand, '--mp-on-brand 由运行时按对比度写入', contra
     return bad.slice(0, 6);
   });
   ok(lowContrast.length === 0, '深色下全页无明显低对比文字（对齐单页强度）', lowContrast.join('、'));
+}
+
+// 宿主主题 ≠ 系统主题：模拟「系统深、宿主显式 light」，结果卡必须回到浅色纸面，
+// 不能只换外壳、卡片还停在深色。反向同理由 data-mp-theme=dark 覆盖。
+{
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+  await page.waitForTimeout(250);
+  const over = await page.evaluate(() => {
+    const el = document.querySelector('#main .mp-it') || document.querySelector('#main .pp');
+    const cs = el ? getComputedStyle(el) : null;
+    return {
+      theme: document.documentElement.getAttribute('data-mp-theme'),
+      bg: cs ? cs.getPropertyValue('--bg').trim() : '',
+    };
+  });
+  ok(over.theme === 'light', '宿主显式 light 时结果卡 data-mp-theme=light', over.theme || '未写');
+  ok(/^#f4f2ec$/i.test(over.bg), '系统深色下结果卡仍用浅色纸面', over.bg || '取不到');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  await page.waitForTimeout(250);
 }
 
 // ── 九、窄屏（宿主侧栏 520px）：不许横向溢出 ────────────────────
@@ -1502,3 +1662,9 @@ for (const f of Object.values(tmp)) { try { fs.unlinkSync(f); } catch (e) { /* �
 
 console.log(`\n${pass} 通过，${fails.length} 失败`);
 if (fails.length) { fails.forEach((f) => console.log('  - ' + f)); process.exit(1); }
+
+
+
+
+
+

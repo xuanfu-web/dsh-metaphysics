@@ -244,6 +244,23 @@ for (const t of TABS) {
   }
   ok(settled === true, `${t.name} · 出结果`, settled === true ? '' : String(settled || '超时'));
 
+  // 紫微全解：单页与面板共用 __MP_FULL，默认应出十版；失败静默，所以这里必须显式钉住
+  if (t.k === 'ziwei') {
+    const zfr = await page.evaluate(() => {
+      const fr = document.getElementById('mp-full-read');
+      if (!fr) return null;
+      return {
+        plates: fr.querySelectorAll('.mp-fr-plate').length,
+        head: (fr.querySelector('.mp-fr-head') || {}).textContent || '',
+        actions: fr.querySelectorAll('.mp-fr-action').length,
+        dirty: /undefined|null|NaN/.test(fr.textContent || ''),
+      };
+    });
+    ok(zfr && zfr.plates === 10, '紫微 · 全解十版都在', zfr ? String(zfr.plates) : '缺失');
+    ok(zfr && String(zfr.head).includes('十版') && String(zfr.head).includes('紫微全解'), '紫微 · 全解头部写十版与系统名', zfr && zfr.head);
+    ok(zfr && zfr.actions === 5 && !zfr.dirty, '紫微 · 全解五条对策且无脏串', zfr ? `action=${zfr.actions} dirty=${zfr.dirty}` : '缺失');
+  }
+
   // 落款：每份报告恰好一处，且不随「解析与详解」的折叠消失。
   // 它以前塞在 .mp-it-wrap 里，宽屏展开时看得见、窄屏默认收起时整块被藏掉——
   // 八字、紫微这类有解读的体系就一处品牌都没有。这里按结构钉死。

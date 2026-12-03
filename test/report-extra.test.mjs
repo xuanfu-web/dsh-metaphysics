@@ -81,6 +81,9 @@ const BZ = compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male
   ok('独立页导出走 renderText', /downloadReport/.test(ui) && /renderText/.test(ui));
   const app = read('src/app.js');
   ok('面板有存 .md', /downloadReport/.test(app) && /'存 \.md'/.test(app));
+  ok('面板有存 PDF，且按需取 report 分块', /'存 PDF'/.test(app) && /client\.report\.js/.test(app) && /__MP_REPORT/.test(app));
+  ok('面板复制文字结果不再只复制 summary', /function copyResult|const copyResult/.test(app) && /Engine\.renderText/.test(app));
+  ok('面板存入卦例库成功后禁用，避免重复', /disabled: !!caseSaved/.test(app));
   ok('导出文件名带体系', /烛微命盘报告-/.test(app));
   ok('独立页有存长图按钮', /data-act="png"/.test(ui) && /downloadCard/.test(ui));
   ok('面板有存长图按钮', /'存长图'/.test(app) && /summaryCardPNG/.test(app));

@@ -11,7 +11,7 @@
 //   末尾     ── 报告编排 ──    结论卡 → 一眼看 → 盘面 → 解析 → 追问，以及 pp.CSS 的挂载
 (function () {
   const CSS = `
-.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof{--ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;
+.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head{--ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;
   --line:#c8c1b2;--dimline:#b9b2a4;--hair:#e9e2d3;
   /* 小字对比度：--label 管 11–12.5px 的段标题、表头、折叠条，--faint 管年岁、单位、注解。
      原值 #8a8378 / #a9a296 在 --bg 上只有 3.35:1 与 2.26:1——小字本身就小，再压灰就等于没写。
@@ -23,7 +23,7 @@
   --tri:#eef0ea;--soul:#f7ece9;--sel:#f5efe9;--link:#f0efe9;
   --red:#a02c26;--red-rgb:160,44,38;--env-good:#2f6b4f;--env-warn:#7d5410;--env-alt:#3a5570;--lu:#3d5a52;--lu-rgb:61,90,82;
   --quan:#6e5a2e;--quan-rgb:110,90,46;--ke:#3a5568;--ke-rgb:58,85,104;--ji:#a02c26;
-  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:var(--on-accent);--wx-metal:#8a6b1f;
+  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:#fff;--gold:#a72c23;--panel2:#f8f3e9;--dim:#6f6a60;--good:#1f6f3f;--warn:#8a5a00;--cg-on:#14130f;--wx-metal:#8a6b1f;
   --tg-bi:#4e5d6b;--tg-shi:#55685c;--tg-cai:#6e5a2e;--tg-guan:#8a4a42;--tg-yin:#5d5570;
   /* 之前 mp-cli / mp-qt / mp-cl / 起名卡里引用了 --ink3、--fx、--sans，却从未定义：
      var() 取不到值 → 整条声明作废，字色与字形全靠继承，楷体、弱化灰都成了摆设。
@@ -31,7 +31,7 @@
      自引用同样让整条声明作废——浅色下「能成 / 要看条件 / 两头都有」三枚标签全靠继承色，
      看上去一模一样。现在按 --card 上的对比度（5.8–7.6:1）给实值；深色那套本来就对，不动。 */
   --ink3:#726b5c;--fx:"Kaiti SC",KaiTi,"STKaiti","Songti SC",serif;--sans:system-ui,-apple-system,"Microsoft YaHei",sans-serif;--kai:"Kaiti SC",KaiTi,"STKaiti",serif;
-  --shadow:0 1px 2px rgba(35,28,18,.05),0 18px 40px -30px rgba(35,28,18,.42),
+  --shadow:0 1px 2px rgba(35,28,18,.05),0 18px 40px -30px rgba(35,28,18,.42);
     /* 动效与圆角令牌：全站同一节奏（借鉴 wallpaper-engine 的 --we-dur/--we-ease 约定），
        reduced-motion 时整体关停，见文件尾的全局 @media。 */
     --dur:150ms;--dur-fast:100ms;--ease:cubic-bezier(.32,.72,.24,1);
@@ -46,7 +46,7 @@
 /* 深色：只换变量，不动任何一条选择器。用 @media screen 限定，
    打印永远走浅色 —— 深色主题下直接打印会得到一整页耗墨的深底 PDF。 */
 @media screen and (prefers-color-scheme:dark){
-  .pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof{--ink:#eae5d9;--ink2:#d5cfc2;--muted:#aca598;--label:#a49c8e;--faint:#928b7e;
+  .pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head{--ink:#eae5d9;--ink2:#d5cfc2;--muted:#aca598;--label:#a49c8e;--faint:#928b7e;
     --line:#514a3e;--dimline:#5f5849;--hair:#2f2b23;
   /* 与浅色同理：底更沉、卡片更亮，让层级在深底上也能立起来 */
     /* 暗色水墨：墨底宣纸灰字，降暖提灰 */
@@ -54,7 +54,7 @@
     --tri:#2a2e28;--soul:#332521;--sel:#322d27;--link:#2c2b25;
     --red:#e08a7a;--red-rgb:224,138,122;--env-good:#6dc79a;--env-warn:#e0a860;--env-alt:#9aa2ea;--lu:#8fb8a8;--lu-rgb:143,184,168;
     --quan:#c9a96a;--quan-rgb:201,169,106;--ke:#8aadc0;--ke-rgb:138,173,192;--ji:#e08a7a;
-    --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--wx-metal:#dcb273;
+    --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--gold:#e2755f;--panel2:#221f18;--dim:#9b9488;--good:#67b98a;--warn:#d9a052;--wx-metal:#dcb273;
     --tg-bi:#93b7cf;--tg-shi:#8fbb9d;--tg-cai:#d3ae62;--tg-guan:#d98d84;--tg-yin:#b4a4d0;
     --ink3:#a9a193;
     --dur:150ms;--dur-fast:100ms;--ease:cubic-bezier(.32,.72,.24,1);
@@ -62,6 +62,32 @@
     --glow:0 0 0 1px rgba(var(--lu-rgb),.3),0 0 14px rgba(var(--lu-rgb),.16);
     --shadow:0 1px 2px rgba(0,0,0,.5),0 18px 40px -30px rgba(0,0,0,.9)}
 }
+/* 宿主面板里，结果卡也要跟宿主主题走：宿主与系统偏好不一致时（宿主浅 + 系统深，或反过来），
+   不能只让外壳换了底、卡片还停在另一套纸面。宿主运行时在 html 上写 data-mp-theme；
+   单页与导出不写这个属性，仍走上面的「浅色底 + 系统深色媒体查询」，打印也仍是浅色。
+   两套覆盖与 base / 深色块逐项同值，test/theme.test.mjs 会比对，避免以后只改一边。 */
+[data-mp-theme="light"] :is(.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head){
+  --ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;
+  --line:#c8c1b2;--dimline:#b9b2a4;--hair:#e9e2d3;
+  --bg:#f4f2ec;--card:#fdfdfb;--band:#f7f5ef;--hover:#eeece5;--hover2:#e6e4dc;
+  --tri:#eef0ea;--soul:#f7ece9;--sel:#f5efe9;--link:#f0efe9;
+  --red:#a02c26;--red-rgb:160,44,38;--env-good:#2f6b4f;--env-warn:#7d5410;--env-alt:#3a5570;--lu:#3d5a52;--lu-rgb:61,90,82;
+  --quan:#6e5a2e;--quan-rgb:110,90,46;--ke:#3a5568;--ke-rgb:58,85,104;--ji:#a02c26;
+  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:#fff;--gold:#a72c23;--panel2:#f8f3e9;--dim:#6f6a60;--good:#1f6f3f;--warn:#8a5a00;--cg-on:#14130f;--wx-metal:#8a6b1f;
+  --tg-bi:#4e5d6b;--tg-shi:#55685c;--tg-cai:#6e5a2e;--tg-guan:#8a4a42;--tg-yin:#5d5570;
+  --ink3:#726b5c;--shadow:0 1px 2px rgba(35,28,18,.05),0 18px 40px -30px rgba(35,28,18,.42);
+  --glow:0 0 0 1px rgba(var(--lu-rgb),.25),0 0 12px rgba(var(--lu-rgb),.12)}
+[data-mp-theme="dark"] :is(.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head){
+  --ink:#eae5d9;--ink2:#d5cfc2;--muted:#aca598;--label:#a49c8e;--faint:#928b7e;
+  --line:#514a3e;--dimline:#5f5849;--hair:#2f2b23;
+  --bg:#131311;--card:#1f1f1c;--band:#26261f;--hover:#2c2c26;--hover2:#35352c;
+  --tri:#2a2e28;--soul:#332521;--sel:#322d27;--link:#2c2b25;
+  --red:#e08a7a;--red-rgb:224,138,122;--env-good:#6dc79a;--env-warn:#e0a860;--env-alt:#9aa2ea;--lu:#8fb8a8;--lu-rgb:143,184,168;
+  --quan:#c9a96a;--quan-rgb:201,169,106;--ke:#8aadc0;--ke-rgb:138,173,192;--ji:#e08a7a;
+  --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--gold:#e2755f;--panel2:#221f18;--dim:#9b9488;--good:#67b98a;--warn:#d9a052;--wx-metal:#dcb273;
+  --tg-bi:#93b7cf;--tg-shi:#8fbb9d;--tg-cai:#d3ae62;--tg-guan:#d98d84;--tg-yin:#b4a4d0;
+  --ink3:#a9a193;--shadow:0 1px 2px rgba(0,0,0,.5),0 18px 40px -30px rgba(0,0,0,.9);
+  --glow:0 0 0 1px rgba(var(--lu-rgb),.3),0 0 14px rgba(var(--lu-rgb),.16)}
 .pp *{box-sizing:border-box}
 .pp-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(150px,auto));gap:0;border:1px solid var(--line)}
 .pp-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;position:relative;min-height:150px;background:var(--bg);
@@ -755,7 +781,7 @@
 .mp-ty-cell b{display:block;font-size:13px}
 .mp-ty-cell em{font-style:normal;font-size:11px;color:var(--label)}
 .mp-ty-cell.on{background:var(--lu);color:var(--on-accent)}
-.mp-ty-cell.on em{color:rgba(255,255,255,.82)}
+.mp-ty-cell.on em{color:var(--on-accent)}
 .mp-ty-cell.mid{opacity:.5}
 .mp-ty-mark{position:absolute;top:3px;right:4px;font-style:normal;font-size:10px;padding:0 4px;border-radius:999px;background:var(--on-accent);color:var(--lu)}
 .mp-ty-jx{font-weight:600}
@@ -1263,12 +1289,12 @@
 .mp-bzcg-tag{font-style:normal;font-size:10px;color:var(--on-accent);border:none;background:color-mix(in srgb,var(--gold) 78%,var(--lu));border-radius:99px;padding:1px 8px}
 .mp-bzcg-hero{display:flex;align-items:baseline;gap:10px;margin:2px 0 4px}
 .mp-bzcg-hero b{font-size:30px;color:var(--gold);font-weight:700;letter-spacing:.02em}
-.mp-bzcg-bandchip{font-style:normal;font-size:12px;font-weight:700;color:var(--on-accent);border-radius:99px;padding:3px 12px}
-.mp-bzcg-bandchip.band-top{background:linear-gradient(135deg,var(--cg-top-a),var(--cg-top-b))}
-.mp-bzcg-bandchip.band-good{background:linear-gradient(135deg,var(--cg-good-a),var(--cg-good-b))}
-.mp-bzcg-bandchip.band-mid{background:linear-gradient(135deg,var(--cg-mid-a),var(--cg-mid-b))}
-.mp-bzcg-bandchip.band-weak{background:linear-gradient(135deg,var(--cg-weak-a),var(--cg-weak-b))}
-.mp-bzcg-bandchip.band-low{background:linear-gradient(135deg,var(--cg-low-a),var(--cg-low-b))}
+.mp-bzcg-bandchip{font-style:normal;font-size:12px;font-weight:700;color:var(--cg-on);border-radius:99px;padding:3px 12px}
+.mp-bzcg-bandchip.band-top{background:var(--cg-top-b)}
+.mp-bzcg-bandchip.band-good{background:var(--cg-good-b)}
+.mp-bzcg-bandchip.band-mid{background:var(--cg-mid-b)}
+.mp-bzcg-bandchip.band-weak{background:var(--cg-weak-b)}
+.mp-bzcg-bandchip.band-low{background:var(--cg-low-b)}
 .mp-bzcg-lunar{font-size:11px;color:var(--muted);margin-top:4px}
 .mp-bzcg-ws{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:5px;font-size:12.5px;color:var(--ink2)}
 .mp-bzcg-ws b{color:var(--gold);font-weight:700}
@@ -1803,11 +1829,8 @@
      ③ 表格的表头落一层底色，行线更细，数字等宽，标签列退到 --label；
      ④ 全站虚线改实线——虚线在这套界面里读起来像「还没做完」。
    只动外观：类名、文案、层级、断言一律不动。 */
-/* 判断标签的三色必须落在 :root 上：--env-* 原本只定义在 .pp/.mp-it 那套令牌作用域里，
-   而结论卡 .mp-env-head 不在那些选择器上——var() 取不到值，三枚标签就只能继承墨色。
-   浅色下「能成 / 要看条件 / 两头都有」曾经看着一模一样，原因就在这里。 */
-:root{--env-good:#2f6b4f;--env-warn:#7d5410;--env-alt:#3a5570}
-@media screen and (prefers-color-scheme:dark){:root{--env-good:#6dc79a;--env-warn:#e0a860;--env-alt:#9aa2ea}}
+/* 判断标签的三色随 .mp-env/.mp-env-head 一起进入插件令牌作用域，不再写到 :root：
+   :root 上的 --env-* 会全局覆盖宿主同名变量；而结论卡本身已经拿到这组令牌。 */
 .mp-env-head{margin:0 0 14px;padding:20px 20px 18px;border:1px solid var(--hair,var(--line));border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
 .mp-env-kicker{margin:0;font-size:11px;letter-spacing:.2em;color:var(--label,var(--muted));font-weight:600}
 .mp-env-hl{margin:8px 0 0;font-size:19px;line-height:1.55;letter-spacing:.01em}
@@ -4393,6 +4416,14 @@ h3.mp-env-adv-h{display:block}
     const envBody = opt && opt.noBody ? '' : pp.envelopeHTML(pp.envFor(it, opt));
     // 顺序按「看结论 → 看速览 → 看分维 → 看深究 → 最后才是导读与方法」：
     // 三层导读（guide）原先排在速览表前面，用户要先滑过一个折叠块才看到表，挪到深究之后。
+    // 全解：八字与紫微各一套。有它就把「版」放到主位，原有五维/目录/事实收进一个折叠区——
+    // 内容一条不删，只是不再和全解抢同一屏；没有全解（其他体系、或分块还没到）时保持原样。
+    // 渲染层 __MP_FULL 随 chart 分块加载，面板与单页用的是同一份。
+    const fullRead = (it.fullRead && window.__MP_FULL) ? window.__MP_FULL.html(it.fullRead) : '';
+    const legacy = `${outline}${toc}<div class="mp-it-body">${dims}</div>${secs}${tables}${guide}${fu}${gloss}`;
+    const mainBody = fullRead
+      ? `${fullRead}<details class="mp-fr-fold"><summary>分维解析、盘面事实与报告目录（原有内容，点开看）</summary>${legacy}</details>`
+      : legacy;
     return `<div class="mp-it${folded ? ' folded' : ''}">
       <button type="button" class="mp-it-head" aria-expanded="${folded ? 'false' : 'true'}">
         <span class="mp-it-arrow" aria-hidden="true">▾</span>
@@ -4405,19 +4436,12 @@ h3.mp-env-adv-h{display:block}
         ${askLine}
         ${answer}
         ${plain}
-        ${it.lead ? `<div class="mp-it-lead">${esc(it.lead)}</div>` : ''}
+        ${it.lead && !fullRead ? `<div class="mp-it-lead">${esc(it.lead)}</div>` : ''}
         ${it.error ? `<div class="mp-it-err">这段解读这次没生出来，盘面数据本身是好的${it.errorId ? `（编号 ${esc(it.errorId)}，反馈时报它）` : ''}${
           (window.__MPCompose && window.__MPCompose.devOn && window.__MPCompose.devOn())
             ? `<details class="mp-it-errd"><summary>失败原因（只在开发者视图显示）</summary><code>${esc(it.error)}</code></details>`
             : ''}</div>` : ''}
-        ${outline}
-        ${toc}
-        <div class="mp-it-body">${dims}</div>
-        ${secs}
-        ${tables}
-        ${guide}
-        ${fu}
-        ${gloss}
+        ${mainBody}
         ${limits}
         <div class="mp-it-dis">${esc(it.disclaimer)}</div>
       </div>
@@ -5801,8 +5825,142 @@ h3.mp-env-adv-h{display:block}
 
       return canvas.toDataURL ? canvas.toDataURL('image/png') : '';
     } catch (e) {
+      // 原来这里直接 return ''，调用方只能看到「空串」，顶上提示「当前环境不支持 Canvas 导出」——
+      // 把真正的异常留在函数上，调用方才能把「为什么没生成」如实告诉用户。
+      pp.summaryCardPNG.lastError = (e && e.message) || String(e);
+      if (typeof console !== 'undefined' && console.warn) {
+        console.warn('[metaphysics] 摘要卡生成失败：' + pp.summaryCardPNG.lastError);
+      }
       return '';
     }
+  };
+
+  /**
+   * 把 data: / blob: URL 存成文件，按可靠度三级降级并如实回报用了哪一级。
+   *
+   * 为什么不能只写一句 a.download：桌面壳（Electron / 内嵌 webview）里，
+   * <a download> 对 data: URL 常常被静默拦掉——没有 will-download 处理、也没有下载目录，
+   * 点了既不落盘也不抛错，用户看到的就是「按了没反应」。
+   *
+   *   ⓪ dshDesktop.fileActions.save：DSH 桌面壳的原生另存为，能拿到保存后的绝对路径
+   *   ① showSaveFilePicker：普通浏览器的另存为
+   *   ② <a download>：常规浏览器下载
+   *   ③ 新窗口打开：图已经生成好了，至少让用户右键另存，不至于白算一遍
+   *
+   * 为什么把桌面桥放在最前面：DSH 的窗口是 dsh-app://，showSaveFilePicker 在
+   * 内嵌页里不一定接得上；就算存在，也可能立刻抛 AbortError，表现为「没有弹窗、
+   * 直接提示已取消」。桌面桥走的是宿主 IPC，返回 saved / cancelled，能确认落盘。
+   *
+   * @returns {Promise<{ok:boolean, how:string, reason:string, path?:string}>}
+   *   how = desktop | picker | download | window | cancel | ''（失败）
+   */
+  const dataURLToBlob = (url) => {
+    const m = /^data:([^;,]*)(;base64)?,([\s\S]*)$/i.exec(String(url || ''));
+    if (!m) return null;
+    const type = m[1] || 'application/octet-stream';
+    try {
+      const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i) & 0xff;
+      return new Blob([bytes], { type });
+    } catch (e) { return null; }
+  };
+
+  pp.saveDataURL = async function (url, filename) {
+    const out = { ok: false, how: '', reason: '' };
+    if (!url) { out.reason = '没有可保存的内容'; return out; }
+    const name = filename || 'download.png';
+    // 先自己解 data:，不走 fetch：宿主 CSP 若没放行 data:，fetch 会静默失败，
+    // 后面的 picker / 桌面桥就全部跳过，最后只剩「按了没反应」。
+    let blob = dataURLToBlob(url);
+    if (!blob) {
+      try { blob = await (await fetch(url)).blob(); } catch (e) { blob = null; }
+    }
+    let objectUrl = '';
+    try { if (blob && typeof URL.createObjectURL === 'function') objectUrl = URL.createObjectURL(blob); } catch (e) { objectUrl = ''; }
+    const target = objectUrl || url;
+    const mediaType = (blob && blob.type) || 'image/png';
+    const desktop = (typeof window !== 'undefined' && window.dshDesktop && window.dshDesktop.fileActions) || null;
+
+    // ① 桌面壳：原生另存为。saved 带绝对路径，cancelled 说明用户真的取消了。
+    if (desktop && typeof desktop.save === 'function') {
+      try {
+        const res = await desktop.save({ url: target, name, mediaType, mode: 'saveAs' });
+        if (res && res.status === 'saved') {
+          out.ok = true; out.how = 'desktop'; out.path = res.path || '';
+          return out;
+        }
+        if (res && res.status === 'cancelled') { out.how = 'cancel'; out.reason = '已取消'; return out; }
+        // requested：浏览器已接管下载（Web 端语义），不要再走后面的 <a download>，
+        // 否则一次点击会触发两次保存、还拿不到真实完成状态。
+        if (res && res.status === 'requested') { out.ok = true; out.how = 'download'; out.reason = '已交给浏览器下载'; return out; }
+        out.reason = (res && (res.reason || res.message)) || '桌面宿主未完成保存';
+      } catch (e) {
+        out.reason = (e && e.message) || String(e);
+      }
+    }
+
+    // ② 普通浏览器：只有不在桌面壳里才用 picker。内嵌页的 picker 可能“假存在”，
+    //    调用即 AbortError，用户看不到任何窗口，却被告知“已取消”。
+    const embedded = !!desktop || (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent || ''));
+    if (!embedded && blob && typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
+      try {
+        const ext = (name.split('.').pop() || 'png').toLowerCase();
+        const handle = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [{ description: ext.toUpperCase() + ' 文件', accept: { [mediaType]: ['.' + ext] } }],
+        });
+        const w = await handle.createWritable();
+        await w.write(blob);
+        await w.close();
+        out.ok = true; out.how = 'picker';
+        return out;
+      } catch (e) {
+        if (e && e.name === 'AbortError') { out.reason = '已取消'; out.how = 'cancel'; return out; }
+        out.reason = (e && e.message) || String(e);
+        if (e && e.name === 'SecurityError') { out.reason = '宿主不允许另存为'; }
+      }
+    }
+
+    // ③ 常规下载。对象 URL 不要立刻 revoke，否则 Chromium 还没开始读就被掐断。
+    try {
+      const a = document.createElement('a');
+      a.href = target;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (objectUrl) setTimeout(() => { try { URL.revokeObjectURL(objectUrl); } catch (e) {} }, 30000);
+      out.ok = true; out.how = 'download';
+      return out;
+    } catch (e) {
+      out.reason = '浏览器下载不可用：' + ((e && e.message) || String(e));
+    }
+
+    try {
+      const w = window.open('', '_blank');
+      if (w && w.document) {
+        w.document.title = name;
+        const h = w.document.createElement('p');
+        h.textContent = '右键图片 →「图片另存为」即可保存：' + name;
+        h.style.cssText = 'font:14px/1.7 system-ui,sans-serif;margin:12px';
+        const img = w.document.createElement('img');
+        img.src = url;
+        img.alt = name;
+        img.style.cssText = 'max-width:100%;display:block;margin:0 12px 12px';
+        w.document.body.style.margin = '0';
+        w.document.body.appendChild(h);
+        w.document.body.appendChild(img);
+        out.how = 'window';
+        out.reason = out.reason || '宿主未提供下载通道';
+        return out;
+      }
+    } catch (e) { /* 弹窗也被拦了，落到下面统一回报 */ }
+
+    if (objectUrl) { try { URL.revokeObjectURL(objectUrl); } catch (e) {} }
+    out.reason = out.reason || '宿主拦住了一切保存方式，可以改用「存 PDF」';
+    return out;
   };
 
   /* ── 落款的两件事：二维码显隐、手动检查更新 ───────────────────────

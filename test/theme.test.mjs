@@ -9,6 +9,7 @@ const ok = (c, msg) => { if (c) pass++; else fails.push(msg); };
 const KIT = fs.readFileSync(new URL('../src/panel-kit.js', import.meta.url), 'utf8');
 const HTML = fs.readFileSync(new URL('../tools/build-html.mjs', import.meta.url), 'utf8');
 const UI = fs.readFileSync(new URL('../src/web-ui.js', import.meta.url), 'utf8');
+const REPORT = fs.readFileSync(new URL('../src/report.js', import.meta.url), 'utf8');
 
 // ── 一、盘面颜色全部走变量（深色才能只改变量就换肤）─────────────
 {
@@ -33,9 +34,46 @@ const UI = fs.readFileSync(new URL('../src/web-ui.js', import.meta.url), 'utf8')
   // 且不能用 --x:var(--x) 自引用（会让变量 invalid，连继承值也挡掉，--card 因此失效）。
   ok(/\.pp,\.mp-it[^{]*\.mp-mb[^{]*\.mp-quick[^{]*\{--ink:/.test(KIT), '.mp-it 与各顶层结果卡共享同一份调色板变量');
   const itBlock = decl;
-  ok(!/--([a-z0-9-]+)\s*:\s*var\(--\)/.test(itBlock),
-    '.mp-it 内不得写 --x:var(--x) 自引用（无效声明会挡掉继承值）');
   ok(/--card:#[0-9a-f]{6}/.test(decl), '--card 在共享变量块里已定义（.mp-it-head 底色依赖它）');
+  ok(!/--([a-z0-9-]+)\s*:\s*var\(--\1\)/.test(itBlock), '变量不得写成 --x:var(--x)（含 --on-accent）');
+  ok(/--on-accent:#fff/.test(decl), '浅色 --on-accent 是实值 #fff，不能是自引用');
+  for (const sel of ['.mp-ty', '.mp-wl', '.mp-env', '.mp-env-head']) {
+    ok(decl.includes(sel), `${sel} 已进入插件变量作用域`);
+  }
+  ok(/--cg-on:#[0-9a-f]{6}/.test(decl) && /\.mp-bzcg-bandchip\{[^}]*color:var\(--cg-on\)/.test(KIT),
+    '称骨分档徽章有独立深字令牌，不跟 --on-accent 一起变白');
+
+  // 宿主面板的结果卡跟随宿主主题：两套覆盖必须与 base / dark 逐项同值，
+  // 否则宿主浅 + 系统深时，外壳换了底、卡片还停在另一套纸面。
+  {
+    const pick = (start) => {
+      const i = KIT.indexOf(start);
+      if (i < 0) return '';
+      return KIT.slice(i, KIT.indexOf('}', i));
+    };
+    const map = (txt) => {
+      const out = {};
+      for (const m of txt.matchAll(/--([a-z0-9-]+)\s*:\s*([^;}]+)/g)) {
+        if (!(m[1] in out)) out[m[1]] = m[2].trim();
+      }
+      return out;
+    };
+    const base = map(pick('.pp,.mp-it,'));
+    const dark = map(pick('@media screen and (prefers-color-scheme:dark){'));
+    const lightHost = map(pick('[data-mp-theme="light"]'));
+    const darkHost = map(pick('[data-mp-theme="dark"]'));
+    const keys = ['ink', 'ink2', 'muted', 'label', 'faint', 'line', 'dimline', 'hair',
+      'bg', 'card', 'band', 'hover', 'hover2', 'tri', 'soul', 'sel', 'link',
+      'red', 'red-rgb', 'env-good', 'env-warn', 'env-alt', 'lu', 'lu-rgb',
+      'quan', 'quan-rgb', 'ke', 'ke-rgb', 'ji', 'br-good', 'br-bad',
+      'on-accent', 'gold', 'panel2', 'dim', 'good', 'warn', 'cg-on', 'wx-metal',
+      'tg-bi', 'tg-shi', 'tg-cai', 'tg-guan', 'tg-yin', 'ink3', 'shadow', 'glow'];
+    for (const k of keys) ok(lightHost[k] === base[k], `宿主浅色卡 --${k} 与 base 同值（${lightHost[k]} / ${base[k]}）`);
+    for (const k of Object.keys(dark).filter((x) => keys.includes(x))) {
+      ok(darkHost[k] === dark[k], `宿主深色卡 --${k} 与 dark 同值（${darkHost[k]} / ${dark[k]}）`);
+    }
+    ok(/data-mp-theme/.test(KIT), '结果卡有 data-mp-theme 覆盖块');
+  }
 
   // 关键处的替换抽查
   ok(/\.pp-tri\{background:var\(--tri\)\}/.test(KIT), '三方四正底色走 --tri');
@@ -124,7 +162,53 @@ const UI = fs.readFileSync(new URL('../src/web-ui.js', import.meta.url), 'utf8')
   // 按钮只在有结果时出现
   ok(/function exportBar\(\)/.test(UI), 'web-ui 提供导出条');
   ok(/class="exp no-print"/.test(UI), '导出条带 no-print，自己不打印');
-  ok(/data-act="pdf"/.test(UI) && /data-act="print"/.test(UI), '导出条含「存为 PDF」与「打印」');
+  // 0.88：导出只留一个入口——「存 PDF」开精装预览，不再另放一个浏览器直打按钮
+  ok(/data-act="pdf"/.test(UI) && !/data-act="print"/.test(UI), '导出条只有「存 PDF」一个入口');
+  ok(/__MP_REPORT\.open\(last\)/.test(UI), '「存 PDF」接精装排版');
+  // 深浅两套纸面 + 跟随宿主 + 可手动切
+  // 深色纸面是 #1e1c19（墨底，与 #0b0a08 的幕布拉开一档，否则界面上一片死黑）；浅色仍宣纸 #fbf7ee
+  ok(/--p-paper:#1e1c19/.test(REPORT) && /--p-paper:#fbf7ee/.test(REPORT), 'report.js 有深/浅两套调色板');
+  ok(/function detectTheme\(\)/.test(REPORT) && /data-rt-theme="auto"/.test(REPORT), '默认跟随宿主外观，可手动切换');
+  // 纸上不分主题一律归白：深色界面直接打印也不会印一页黑底
+  ok(/#mp-report \.sheet\{width:210mm[^}]*background:#fff!important/.test(REPORT), '打印时纸面一律归白，不勾背景图形也能印');
+  ok(/--p-ink:#241f18/.test(REPORT.slice(REPORT.indexOf('@media print'), REPORT.indexOf('@media print') + 2400)), '打印块把墨色也压到浅纸那套');
+
+  // 两套纸面的正文色都要压得住：纸上最浅的一级（页脚/小标）也比 4.5:1 高，
+  // 7pt 的字最容易糊；浅色版尤其不能直接沿用深色版的浅金。
+  {
+    const block = (sel) => {
+      const i = REPORT.indexOf(sel);
+      return i < 0 ? '' : REPORT.slice(i, REPORT.indexOf('}', i));
+    };
+    const vars = (txt) => {
+      const out = {};
+      for (const m of txt.matchAll(/--p-([a-z-]+):(#[0-9a-f]{6})/g)) out[m[1]] = m[2];
+      return out;
+    };
+    const lum = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        v /= 255;
+        return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+      });
+      return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+    };
+    const ratio = (a, b) => {
+      const x = lum(a); const y = lum(b);
+      return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+    };
+    for (const [name, sel, floor] of [
+      ['深色', '.mp-rt{', 4.4],
+      ['浅色', '.mp-rt.lt{', 4.5],
+    ]) {
+      const v = vars(block(sel));
+      ok(!!v.paper, `${name}纸面有 --p-paper`);
+      for (const key of ['ink', 'ink-body', 'ink-soft', 'ink-dim', 'ink-faint', 'accent']) {
+        const r = v[key] ? ratio(v[key], v.paper) : 0;
+        ok(r >= floor, `${name}${key} 与纸面对比 ${r.toFixed(2)} ≥ ${floor}`);
+      }
+    }
+  }
   ok(/onExportClick\(e\)/.test(UI), '点击导出按钮触发打印');
   ok(/window\.print\(\)/.test(UI), '走浏览器原生打印，不引第三方库');
 }
@@ -169,8 +253,20 @@ const UI = fs.readFileSync(new URL('../src/web-ui.js', import.meta.url), 'utf8')
   // 系统主题切换、宿主换 class/data-theme 都要重新量
   ok(/prefers-color-scheme: dark/.test(APP) && /MutationObserver/.test(APP), '主题变化后重新计算');
   ok(/try \{ watchOnBrand\(\); \}/.test(APP), '在样式注入后触发一次同步');
+  // 结果卡跟宿主主题：读显式标记 / 实际底色，再写 data-mp-theme；系统变化与宿主换 class 都重算
+  ok(/function detectHostTheme\(\)/.test(APP) && /function syncHostTheme\(\)/.test(APP),
+    '宿主运行时探测并写入 data-mp-theme');
+  ok(/setAttribute\('data-mp-theme', theme\)/.test(APP), 'data-mp-theme 只写 light/dark');
+  ok(/getComputedStyle\(node\)\.backgroundColor/.test(APP) && /lum < 0\.45/.test(APP),
+    '没有显式标记时按实际底色亮度判断明暗');
+  ok(/const syncAll = \(\) => \{ syncHostTheme\(\); syncOnBrand\(\); \}/.test(APP),
+    '主题变化时同时同步结果卡与品牌字色');
   // 兜底：量不到时 CSS 里的 #fff 仍在，不会比改动前更差
   ok(/#fff\)/.test(APP), '变量带 #fff 兜底');
+  ok(/\.mp-ty-cell\.on\{[^}]*color:var\(--mp-on-brand,#fff\)\}/.test(APP), '太乙选中格字色走 --mp-on-brand');
+  ok(/\.mp-ty-cell\.on em\{color:var\(--mp-on-brand,#fff\)\}/.test(APP), '太乙选中小字不使用半透明白');
+  ok(/\.mp-ty-mark\{[^}]*background:var\(--mp-on-brand,#fff\)/.test(APP), '太乙徽章与选中格共用反色对');
+  ok(/\.mp-wl-tag\.on\{[^}]*color:var\(--mp-on-brand,#fff\)\}/.test(APP), '五运六气选中标签字色走 --mp-on-brand');
 }
 
 if (fails.length) {

@@ -38,6 +38,11 @@ import { diffObjects, summarize, sortDiffs, labelOf, rootOf, categoryOf, formatV
 import { canonicalJson, fingerprintOf, GENDER_NEUTRAL } from './fingerprint.js';
 import { BAGUA_VERSION } from './bagua-version.js';
 import { buildTrend } from './trend.js';
+import { buildFullRead } from './full-read.js';
+import { buildZiweiFullRead } from './full-read-ziwei.js';
+// 总览（0.90 M1）：数据层单独成块，只有需要导出 PDF 时才按需取 client.overview.js。
+// index 这里转出它，块加载完 Engine.buildOverview 就能用，和 buildFullRead 一个用法。
+import { buildOverview } from './overview.js';
 import { buildMarriage } from './marriage.js';
 import { buildFacets } from './facets.js';
 import { buildFengshui } from './fengshui.js';
@@ -48,7 +53,7 @@ import { assertCivil, MIN_YEAR, MAX_YEAR } from './validate.js';
 import { parseDateTime, daysInMonth } from './datetime.js';
 import { applyDst } from './dst.js';
 
-export { interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf };
+export { interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview };
 export { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION } from './envelope.js';
 export { parseDateTime };
 

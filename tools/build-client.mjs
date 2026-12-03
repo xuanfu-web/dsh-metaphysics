@@ -14,7 +14,7 @@ const unreleasedLine = () =>
 
 const root = path.resolve(import.meta.dirname, '..');
 const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'tiaohou', 'qiongtong',
-  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'numerology', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'index'];
+  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'numerology', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'timing', 'claims', 'overview', 'full-read', 'full-read-ziwei', 'index'];
 
 export const MODULE_ORDER = ORDER;
 
@@ -54,6 +54,10 @@ const CHART_STACK = [...new Set([
   // 免得 name 块白背一份。
   // facets：人生六面（事业/财运/学业/健康/子女/六亲）同理，只有八字卡会用到。
   'marriage', 'facets', 'trend', 'ziwei-zuoyao', 'ziwei', 'ziwei-words',
+  // 全解（0.88.0）：八字与紫微的「命盘全解」数据层。只进 chart 块——它只服务这两张卡。
+  // 总览（0.90 M1）**不在这里**：它带 timing + claims 共约 7KB gzip，塞进来 chart 块就顶到
+  // 100KB 预算；改走 client.overview.js，导出 PDF 前按需取，full-read 拿不到时留 null。
+  'full-read', 'full-read-ziwei',
   // 八字卡里嵌的称骨**不**进 chart 栈。它需要的 hourToBranch 来自 almanac 模块，
   // 而 chart 栈里没有 almanac：模块塞进 chart 块只会解构成 undefined，
   // 到运行时才炸 `M is not a function`，再被 app.js 那个 catch 吞成 chenggu=null，
@@ -71,6 +75,14 @@ export const CHUNKS = {
     tabs: ['bazi', 'ziwei', 'hepan', 'trend'],
     modules: CHART_STACK,
   },
+  // 精装 PDF 预览：只服务宿主面板的「存 PDF」，不进 chart（否则每次排盘都多背 ~20KB）。
+  // 点按钮时才 require.async('./client.report.js')，加载后挂 window.__MP_REPORT。
+  report: { tabs: [], modules: [], uiOnly: true },
+  // 总览（0.90 M1）：一页静态结构盘的数据层。自带 timing（应期口径）与 claims（措辞闸），
+  // 约 7KB gzip，放进入口会破「余量 ≥10KB」，放进 chart 会顶到 100KB 预算，所以单独成块，
+  // 点「存 PDF」时才 require.async 取一次。块里通过 index 转出 Engine.buildOverview。
+  overview: { tabs: [], modules: ['timing', 'claims', 'overview'], uiOnly: true },
+
   name: {
     tabs: ['name'],
     modules: [...COMMON, 'shensha', 'tiaohou', 'qiongtong', 'structure', 'hehua', 'geju', 'bazi', 'bazi-words',
@@ -123,6 +135,7 @@ export const CHUNK_OF_TAB = Object.fromEntries(
 const chunkModuleCount = {};
 const chunksHaving = {};
 for (const name of Object.keys(CHUNKS)) {
+  if (CHUNKS[name].uiOnly) { chunksHaving[name] = new Set(); continue; }
   const set = new Set([...CHUNKS[name].modules, 'revise', 'handle', 'index']);
   chunksHaving[name] = set;
   for (const mod of set) chunkModuleCount[mod] = (chunkModuleCount[mod] || 0) + 1;
@@ -315,6 +328,9 @@ export function assemble(tail) {
   const kit = stripKitCssSource(readSrc('panel-kit.js'));
   // 结果拼接的唯一入口：与正式入口共用同一份
   const compose = readSrc('compose.js');
+  // 精装排版：宿主面板的「存 PDF」点开时按需取 client.report.js；测试用的整包直接带上，
+  // 免得 e2e 还要模拟一次异步取块。
+  const report = readSrc('report.js');
   const pkg = readPkg();
   return `// 由 tools/build-client.mjs 生成，请勿手改。
 window.__ModuleLoader__.load({
@@ -336,6 +352,7 @@ ${unreleasedLine()}
 ${core}
 ${kit}
 ${compose}
+${report}
 ${body}
   },
 });
@@ -411,15 +428,46 @@ ${mods.map(buildModule).join('\n')}
 `;
 }
 
+/** 精装 PDF 预览分块：纯界面，不带引擎；点「存 PDF」才取，加载后挂 window.__MP_REPORT */
+export function assembleReportChunk() {
+  const pkg = readPkg();
+  return `// 由 tools/build-client.mjs 生成，请勿手改。
+window.__ModuleLoader__.load({
+  id: '${pkg.name}',
+  chunk: 'client.report.js',
+  factory() {
+${readSrc('report.js')}
+    return { report: window.__MP_REPORT };
+  },
+});
+`;
+}
+
 /** 单个引擎分块：只带自家体系，公共模块从共享表取；仍注册 factory，不碰界面 */
 export function assembleChunk(name) {
   const def = CHUNKS[name];
   if (!def) throw new Error(`未知分块：${name}`);
+  // report 是「单文件 UI 组装」的特例；其余 uiOnly 仍走引擎分块（自包含 IIFE + 注册 factory）
+  if (def.uiOnly && name === 'report') return assembleReportChunk();
   const pkg = readPkg();
-  // index 依赖 revise（一句话改参）与 handle（并句柄），所以带上 index 的分块必须同时带这两个
-  const set = new Set([...def.modules, 'revise', 'handle', 'index']);
+  // 分块附带的界面片段：全解渲染层（window.__MP_FULL）供八字/紫微卡共用，随 chart 块一起到。
+  // 不放进入口：client.js gzip 只剩 ~11KB 余量，14KB 源码的渲染层塞进去就破「余量 ≥10KB」。
+  // 分块是自包含的，这里直接拼 IIFE 源码，加载完顺手把样式注入一次（已注入则跳过）。
+  const ui = name === 'chart'
+    ? `${readSrc('full-read-view.js')}\nif (typeof document !== 'undefined' && typeof document.getElementById === 'function' && window.__MP_FULL) window.__MP_FULL.install();\n`
+    : '';
+  // index 依赖 revise（一句话改参）与 handle（并句柄），所以带上 index 的分块必须同时带这两个。
+  // uiOnly 的引擎块（overview）不带 index：那会把 90KB 的 index.js 一起拖下来，
+  // 而它只需要自己那几个模块；返回 __mods.overview 就够。
+  const set = def.uiOnly
+    ? new Set(def.modules)
+    : new Set([...def.modules, 'revise', 'handle', 'index']);
   // 共享表里已有的模块不再重复打包（index 除外，它必须按块各建一次，见 SHARED_MODULES 注释）
-  const own = ORDER.filter((m) => set.has(m) && !SHARED_MODULES.includes(m));  if (!own.includes('index')) throw new Error(`分块 ${name} 丢了统一入口 index`);
+  const own = ORDER.filter((m) => set.has(m) && !SHARED_MODULES.includes(m));
+  if (!def.uiOnly && !own.includes('index')) throw new Error(`分块 ${name} 丢了统一入口 index`);
+  // uiOnly 块把自己那份数据层挂到 window，同时也在返回值里给一份（宿主两条路都有）
+  const tailUi = def.uiOnly ? 'window.__MP_OVERVIEW = __mods.overview;\n' : '';
+  const ret = def.uiOnly ? '{ overview: __mods.overview }' : '{ Engine: __mods.index }';
   return `// 由 tools/build-client.mjs 生成，请勿手改。
 window.__ModuleLoader__.load({
   id: '${pkg.name}',
@@ -429,7 +477,7 @@ window.__ModuleLoader__.load({
     // 缺失时自己建一个空的，让 index 拿到的是「体系都还没到」而不是 ReferenceError
     const __mods = (globalThis.__MP_SHARED__ || (globalThis.__MP_SHARED__ = {}));
 ${own.map(buildModule).join('\n')}
-    return { Engine: __mods.index };
+${ui}${tailUi}    return ${ret};
   },
 });
 `;

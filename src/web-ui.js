@@ -1111,6 +1111,23 @@
     if (it && last.r && last.r.cross && window.Engine.crossSection) {
       it.sections = [...(it.sections || []), window.Engine.crossSection(last.r.cross)];
     }
+    // 全解：八字专有。紫微盘按同一组出生信息现算，算不出来就退化成单系统（只是少几行对照）
+    if (it && last.tab === 'bazi' && last.r && window.Engine.buildFullRead) {
+      try {
+        let zw = null;
+        try {
+          zw = window.Engine.compute({
+            system: 'ziwei', datetime: `${last.date}T${last.time}`, gender: last.gender,
+            trueSolar: !!(last.r.input && last.r.input.trueSolar),
+          });
+        } catch (e) { zw = null; }
+        it.fullRead = window.Engine.buildFullRead(last.r, { zw });
+      } catch (e) { it.fullRead = null; }
+    }
+    // 紫微全解：盘面字段已经够用，不再现算另一套；失败静默，保留原解析
+    if (it && last.tab === 'ziwei' && last.r && window.Engine.buildZiweiFullRead) {
+      try { it.fullRead = window.Engine.buildZiweiFullRead(last.r); } catch (e) { it.fullRead = null; }
+    }
     // 段序与取舍交给 __MPCompose：与宿主面板共用同一份，不再各自拼一遍
     el('out').innerHTML = window.__MPCompose.composeResult({ // html-sink:ok 拼装入口，以下每段都出自 *HTML() 渲染器或已转义文本
       // 黄历、择日、称骨这类没有解读信封（连 it 都是 null），位置交给事实型头卡
@@ -1290,8 +1307,7 @@
       <button type="button" data-act="miss" title="觉得这张盘不准：记一条「未应」进卦例库">记不准</button>`;
     return `<div class="exp no-print">
       <button type="button" data-act="reform" title="回到上面的条件，改完再排一次">改条件</button>
-      <button type="button" data-act="pdf" title="排成一份 A4 精装文档：封面、盘面、结构、解读、逐年各一页，可直接存 PDF">存 PDF</button>
-      <button type="button" data-act="print">打印</button>
+      <button type="button" data-act="pdf" title="排成一份 A4 精装文档：封面、盘面、结构、解读、逐年各一页；深色/浅色跟随当前外观，预览里也可切换">存 PDF</button>
       <button type="button" data-act="md">存 .md</button>
       <button type="button" data-act="png">存长图</button>
       <button type="button" data-act="link" title="把这张盘的参数编进链接：打开就还原同一张盘，也能直接发给别人">复制链接</button>${cases}
@@ -1344,9 +1360,10 @@
       return;
     }
     if (b.dataset.act === 'md') { downloadReport(); return; }
-    if (b.dataset.act === 'png') { downloadCard(); return; }
-    // 「存 PDF」走精装排版：封面 / 盘面 / 结构 / 解读 / 逐年 / 十二宫 各成一页，A4 墨底鎏金。
-    // 页面自带的「打印」仍是浏览器直打（浅色、省墨），两条路各管一件事。
+    if (b.dataset.act === 'png') { downloadCard(b); return; }
+    // 导出只剩这一个入口：精装排版（封面 / 盘面 / 结构 / 解读 / 逐年 / 十二宫 各一页）。
+    // 深浅两套纸面跟随宿主外观，预览条里也能临时切；打印样式由 report.js 统一给，
+    // 不再有「直接打印整页」的第二条路——那会把输入区和无关卡片一起印进去。
     if (b.dataset.act === 'pdf') {
       if (window.__MP_REPORT && typeof window.__MP_REPORT.open === 'function') {
         window.__MP_REPORT.open(last);
@@ -1387,17 +1404,53 @@
     return (last && last.date) || '';
   }
 
-  /** 存长图：Canvas 直出 PNG，零依赖；不支持时提示 */
-  function downloadCard() {
+  /** 存长图：Canvas 直出 PNG，零依赖；保存走三级降级，失败如实说明 */
+  async function downloadCard(btn) {
     if (!last || !last.r) return;
-    const url = window.__PP.summaryCardPNG ? window.__PP.summaryCardPNG(last.r, last.it || null) : '';
-    if (!url) { alert('当前浏览器不支持 Canvas 导出，请改用「存 PDF」'); return; }
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `烛微命盘摘要-${last.r.system}-${fileStamp()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const PP = window.__PP || {};
+    const back = btn ? btn.textContent : '';
+    const say = (t, restore) => {
+      if (!btn) return;
+      btn.textContent = t;
+      if (restore !== false) setTimeout(() => { if (btn.textContent === t) btn.textContent = back; }, 2600);
+    };
+    if (typeof PP.summaryCardPNG !== 'function') { say('环境不支持导出'); return; }
+    say('生成中…', false);
+    let url = '';
+    try { url = PP.summaryCardPNG(last.r, last.it || null); } catch (e) { url = ''; }
+    if (!url) {
+      const why = PP.summaryCardPNG.lastError ? '：' + PP.summaryCardPNG.lastError : '';
+      say(back);
+      alert('长图生成失败' + why + '\n可以先用「存 PDF」。');
+      return;
+    }
+    const name = `烛微命盘摘要-${last.r.system}-${fileStamp()}.png`;
+    let res = { ok: false, how: '', reason: '' };
+    try {
+      res = typeof PP.saveDataURL === 'function'
+        ? await PP.saveDataURL(url, name)
+        : { ok: false, how: '', reason: '缺少保存组件' };
+    } catch (e) {
+      res = { ok: false, how: '', reason: (e && e.message) || String(e) };
+    }
+    if (res.ok) {
+      const native = res.how === 'picker' || res.how === 'desktop';
+      say(native ? '已保存' : '已下载');
+      // <a download> 在某些宿主里会被静默拦掉：不落盘也不报错。
+      // 这时候只写「已下载」等于骗人，所以把下一步该干什么说清楚。
+      if (!native) {
+        alert('长图已交给下载：' + name + '\n没看到文件就再点一次，或用「存 PDF」。');
+      }
+      return;
+    }
+    if (res.how === 'window') {
+      say('已开新窗口');
+      alert('宿主没有提供下载通道，已在新窗口打开图片：右键「图片另存为」即可保存。');
+      return;
+    }
+    if (res.how === 'cancel') { say(back); return; }
+    say('保存失败');
+    alert('长图保存失败：' + (res.reason || '未知原因') + '\n可以改用「存 PDF」。');
   }
 
   /** 导出 Markdown：盘面 + 解析（含一页读懂、三张表、交叉验证）与追问 */

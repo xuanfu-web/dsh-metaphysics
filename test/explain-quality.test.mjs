@@ -82,7 +82,7 @@ const longSentences = (t) => t.split(/[。\n]/).map((s) => s.trim()).filter((s) 
     return (x + 0.05) / (y + 0.05);
   };
   const all = [...KIT.matchAll(/--(label|faint|ink3):(#[0-9a-f]{6})/g)];
-  ok('令牌定义齐全（label / faint / ink3 两套主题）', all.length === 6, `${all.length} 处`);
+  ok('令牌定义齐全（label / faint / ink3 至少两套主题）', all.length >= 6, `${all.length} 处`);
   // 浅色三处定义在前、深色在后：按出现顺序取前三个当浅色，后三个当深色
   const light = all.slice(0, 3).map((m) => m[2]);
   const dark = all.slice(3, 6).map((m) => m[2]);
@@ -120,10 +120,11 @@ const longSentences = (t) => t.split(/[。\n]/).map((s) => s.trim()).filter((s) 
   ok('判断标签色不是自引用', selfRef.length === 0, selfRef.join(' '));
   const found = [...KIT.matchAll(/--env-(good|warn|alt):(#[0-9a-f]{6})/g)];
   ok('判断标签三色都有实值（两套主题各一套）', found.length >= 6, found.map((m) => m[2]).join(' '));
-  // 定义必须落在 :root 上：结论卡 .mp-env-head 不在 .pp/.mp-it 令牌作用域里，
-// 只写在那一套里的话 var() 取不到值 → 标签退回继承墨色（这就是当初「三枚同色」的根因）
-  ok(':root 也定义了判断标签色', /:root\{--env-good:#[0-9a-f]{6};--env-warn:#[0-9a-f]{6};--env-alt:#[0-9a-f]{6}\}/.test(KIT));
-  ok('深色也有 :root 级覆盖', /prefers-color-scheme:dark\)\{:root\{--env-good:#/.test(KIT));
+  // 定义必须落在 .mp-env/.mp-env-head 的令牌作用域里：结论卡不在 .pp/.mp-it 内部，
+  // 只写在那一套里 var() 取不到值 → 标签退回继承墨色（这就是当初「三枚同色」的根因）。
+  // 不再写到 :root，避免插件样式全局覆盖宿主同名变量。
+  ok('.mp-env/.mp-env-head 在变量作用域里', /\.mp-env,\.mp-env-head\{--ink:/.test(KIT));
+  ok('深色块也覆盖 .mp-env/.mp-env-head', /prefers-color-scheme:dark\)\{[\s\S]{0,600}\.mp-env,\.mp-env-head\{--ink:/.test(KIT));
   const light = found.slice(0, 3).map((m) => m[2]);
   const grounds = ['#fdfdfb', '#f4f2ec', '#f7f5ef'];
   let worst = 99;

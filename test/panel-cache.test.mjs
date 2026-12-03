@@ -30,7 +30,9 @@ function bodyOf(sig) {
 // ── 一、缓存层 ─────────────────────────────────────────────
 ok('面板缓存有自己的键，不与单页共用', /const RESULT_KEY = 'mp\.panel\.result\.v1';/.test(app)
   && !/mp\.chartResult\.v1/.test(app));
-ok('有 schema 版本号', /const RESULT_SCHEMA = 1;/.test(app));
+// 2：0.88.0 起 it 多了 fullRead，旧条目没有这一层，靠抬版本让它们过期
+// 3：紫微也接全解，旧紫微条目同样要过期
+ok('有 schema 版本号', /const RESULT_SCHEMA = 3;/.test(app));
 ok('有条数与单条体积上限', /const RESULT_MAX = 6;/.test(app) && /const RESULT_ITEM_MAX = \d+;/.test(app));
 ok('键是对引擎入参求哈希', /const cacheKey = hash36\(`\$\{RESULT_SCHEMA\}\|\$\{JSON\.stringify\(args\)\}`\);/.test(app));
 ok('读缓存要求整份结果在场', /return rec && rec\.result && rec\.result\.r \? rec : null;/.test(bodyOf('function resultCacheRead(')));

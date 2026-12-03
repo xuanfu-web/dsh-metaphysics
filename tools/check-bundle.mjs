@@ -205,7 +205,16 @@ for (const name of Object.keys(CHUNKS)) {
     if (reg.chunk !== file) problems.push(`${file} 注册的 chunk 名异常：${reg.chunk}`);
     try {
       const exp = reg.factory(() => reactStub);
-      if (!exp || !exp.Engine || typeof exp.Engine.compute !== 'function') problems.push(`${file} 未返回 Engine.compute`);
+      if (name === 'report') {
+        // 报告分块是纯界面：不返回 Engine，只把 window.__MP_REPORT 挂上
+        if (!exp || !exp.report || typeof exp.report.open !== 'function') problems.push(`${file} 未挂 __MP_REPORT.open`);
+      } else if (name === 'overview') {
+        // 总览块也是纯数据：不带 index（那会拖 90KB），只把 window.__MP_OVERVIEW 挂上
+        const ov = (exp && exp.overview) || globalThis.__MP_OVERVIEW;
+        if (!ov || typeof ov.buildOverview !== 'function') problems.push(`${file} 未挂 __MP_OVERVIEW.buildOverview`);
+      } else if (!exp || !exp.Engine || typeof exp.Engine.compute !== 'function') {
+        problems.push(`${file} 未返回 Engine.compute`);
+      }
     } catch (e) {
       problems.push(`${file} factory 执行失败：${e.message}`);
     }
@@ -266,7 +275,10 @@ try {
 // 放宽的是界面预算不是架构：入口仍只装界面，引擎全部走分块，这条由 client-bundle.test.mjs 守着。
 // 2026-11-20：128 → 132KB。福签是第 23 个体系，独占卡片样式与签筒 SVG，入口涨约 2.4KB gzip，
 // 128KB 下只剩 8.9KB 余量（css-strip 要求 ≥10KB）。这次只补界面预算，引擎仍全在分块。
-const ENTRY_GZIP_CAP = 132 * 1024;
+// 2026-12-03：132 → 180KB。M2 双版本要在入口挂 edition 状态，先给空间；
+// 但入口一次性松档后任何模块都能悄悄进来，软线定在 150KB，超线必须在 CHANGELOG 解释。
+const ENTRY_SOFT_LINE = 150 * 1024;
+const ENTRY_GZIP_CAP = 180 * 1024;
 const entryGzip = zlib.gzipSync(Buffer.from(raw, 'utf8')).length;
 if (entryGzip >= ENTRY_GZIP_CAP) problems.push(`client.js gzip ${Math.round(entryGzip / 1024)}KB 超出 ${Math.round(ENTRY_GZIP_CAP / 1024)}KB 预算`);
 if (entryGzip < ENTRY_GZIP_CAP) {

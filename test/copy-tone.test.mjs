@@ -62,7 +62,9 @@ const expBar = (uiSrc.match(/<div class="exp no-print">([\s\S]*?)<span class="hi
 const caseBlock = (uiSrc.match(/const cases = gy \? '' : `([\s\S]*?)`;/m) || ['', ''])[1];
 const expLabels = Array.from((expBar + caseBlock).matchAll(/<button type="button" data-act="([a-z]+)"[^>]*>([^<]+)<\/button>/g))
   .map((m) => [m[1], m[2].trim()]);
-ok('导出条按钮数量没变', expLabels.length === 9, '实际 ' + expLabels.length + ' 个');
+// 0.88：导出只留一个入口（存 PDF），原来并排的「打印」已并入精装预览，按钮数少一个
+ok('导出条只剩一个导出入口（8 个按钮）', expLabels.length === 8, '实际 ' + expLabels.length + ' 个');
+ok('导出条不再有并排的「打印」', !expLabels.some(([act]) => act === 'print'));
 ok('导出条第一项是改条件', expLabels.length > 0 && expLabels[0][0] === 'reform');
 expLabels.forEach(([act, label]) => {
   ok('按钮「' + label + '」汉字不超过四个', han(label) <= 4, '汉字 ' + han(label));

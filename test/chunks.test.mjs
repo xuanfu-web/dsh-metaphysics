@@ -93,10 +93,21 @@ for (const name of Object.keys(CHUNKS)) {
   eq(`${file} 注册 id`, reg.id, 'dsh-metaphysics');
   eq(`${file} 注册 chunk`, reg.chunk, file);
   const exp = reg.factory(() => reactStub);
-  ok(`${file} 返回 Engine.compute`, exp && exp.Engine && typeof exp.Engine.compute === 'function');
-  // 分块不再自带公共栈：它从共享表取用（这就是 0.84 省下 1.6MB 与去掉全量 diff 噪音的地方）
-  ok(`${file} 改用共享表（不自建 __MP_SHARED__）`, code.includes('__MP_SHARED__'), file);
-  ok(`${file} 不依赖 require.async`, !code.includes('require.async('));
+  if (name === 'report') {
+    // 报告分块是纯界面：不返回 Engine，只把 window.__MP_REPORT 挂上
+    ok(`${file} 挂 __MP_REPORT.open`, exp && exp.report && typeof exp.report.open === 'function');
+  } else if (name === 'overview') {
+    // 总览分块也是纯数据：不带 index（省 90KB），只把 window.__MP_OVERVIEW 挂上
+    const ov = (exp && exp.overview) || globalThis.__MP_OVERVIEW;
+    ok(`${file} 挂 __MP_OVERVIEW.buildOverview`, ov && typeof ov.buildOverview === 'function');
+    ok(`${file} 不带统一入口（体积换来的）`, !code.includes('__mods.index ='));
+    ok(`${file} 不依赖 require.async`, !code.includes('require.async('));
+  } else {
+    ok(`${file} 返回 Engine.compute`, exp && exp.Engine && typeof exp.Engine.compute === 'function');
+    // 分块不再自带公共栈：它从共享表取用（这就是 0.84 省下 1.6MB 与去掉全量 diff 噪音的地方）
+    ok(`${file} 改用共享表（不自建 __MP_SHARED__）`, code.includes('__MP_SHARED__'), file);
+    ok(`${file} 不依赖 require.async`, !code.includes('require.async('));
+  }
   const gz = zlib.gzipSync(Buffer.from(code, 'utf8')).length;
   // 旧口径（220 → 228 → 232KB）已废：那三次抬线抬的是 geo 坐标表与入参守卫，
   // 不是引文库。原文外移后分块增长只来自定位字段、卡片文案与 CHANGELOG 条目，

@@ -3,7 +3,7 @@
  *
  * 为什么单独一个文件：这不是「把页面打印一遍」，而是把同一份结果重新排成一份文档——
  * 封面、盘面、结构、解读、逐年、十二宫、落款各占一页，页眉页脚与页码都由本模块给。
- * 页面里的「打印」仍是浏览器直接打印（浅色、省墨）；这里给的是可以发人、可以存档的那份。
+ * 深浅两套纸面（墨底鎏金 / 宣纸赭石）只换调色板变量，版式与分页共用；打开时跟随宿主外观。
  *
  * 三条硬规矩：
  *   ① 只读 r / it，不改任何计算结果，也不新增口径；
@@ -13,144 +13,400 @@
 (function () {
   'use strict';
 
-  const CSS = `
-  .mp-rt{position:fixed;inset:0;z-index:9997;overflow:auto;padding:0 0 64px;
-    background:#08070a;color:#e8e2d4;font:14px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  const CSS = `  /* 纸面调色板：深浅两套只换变量，版式、分页、字号不写第二份代码。
+     .mp-rt 默认深色（墨底鎏金）；.mp-rt.lt 为浅色（宣纸赭石）。
+     打开时先按宿主/系统的外观判定，用户也可在顶部临时改，改完重建同一份文档。 */
+  .mp-rt{
+    --p-paper:#1e1c19;
+    --p-glow1:rgba(201,168,106,.09);
+    --p-glow2:rgba(108,143,168,.07);
+    --p-ink:#ded6c4;
+    --p-ink-strong:#efe7d6;
+    --p-ink-body:#cfc7b6;
+    --p-ink-soft:#a99f8c;
+    --p-ink-dim:#8b8375;
+    --p-ink-faint:#918a7b;
+    --p-accent:#c9a86a;
+    --p-accent-strong:#e6cf9d;
+    --p-accent-deep:#d8b877;
+    --p-on-accent:#171309;
+    --p-rule:rgba(201,168,106,.22);
+    --p-rule-mid:rgba(201,168,106,.3);
+    --p-rule-soft:rgba(201,168,106,.1);
+    --p-fill:rgba(201,168,106,.05);
+    --p-fill-2:rgba(201,168,106,.035);
+    --p-tint:rgba(255,255,255,.012);
+    --p-track:rgba(255,255,255,.04);
+    --p-shadow:0 20px 60px -30px #000;
+    --p-halo:0 0 40px rgba(201,168,106,.18);
+    --p-chrome:#08070a;
+    --p-bar:rgba(12,11,9,.92);
+    position:fixed;inset:0;z-index:9997;overflow:auto;padding:0 0 64px;
+    /* Windows 桌面壳把窗口标题栏（最小化 / 最大化 / 关闭）画在 web 内容之上，
+       并在 html 上给出 --dsh-frame-chrome-top。原来 inset:0 直接铺到 y=0，
+       预览工具栏恰好压在标题栏按钮下面：看起来重叠，实际点击被 caption 区吃掉。
+       这里让出这段高度；普通浏览器没有该变量，回落 0。 */
+    top:var(--dsh-frame-chrome-top,0px);
+    background:var(--p-chrome);color:var(--p-ink);
+    font:14px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .mp-rt.lt{
+    --p-paper:#fbf7ee;
+    --p-glow1:rgba(176,138,74,.1);
+    --p-glow2:rgba(96,124,150,.045);
+    --p-ink:#241f18;
+    --p-ink-strong:#1b1710;
+    --p-ink-body:#3a342a;
+    --p-ink-soft:#5f584a;
+    --p-ink-dim:#6f6656;
+    --p-ink-faint:#7a7160;
+    --p-accent:#8a5c26;
+    --p-accent-strong:#7c5120;
+    --p-accent-deep:#8a5a26;
+    --p-on-accent:#fdfaf2;
+    --p-rule:rgba(122,94,50,.26);
+    --p-rule-mid:rgba(122,94,50,.36);
+    --p-rule-soft:rgba(122,94,50,.14);
+    --p-fill:rgba(150,104,47,.07);
+    --p-fill-2:rgba(150,104,47,.045);
+    --p-tint:rgba(120,95,55,.02);
+    --p-track:rgba(120,95,55,.12);
+    --p-shadow:0 16px 40px -30px rgba(74,54,26,.5);
+    --p-halo:none;
+    --p-chrome:#efe9dc;
+    --p-bar:rgba(250,246,237,.94)}
   .mp-rt *{box-sizing:border-box}
-  .mp-rt-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-    padding:10px 16px;background:rgba(12,11,9,.92);border-bottom:1px solid rgba(201,168,106,.22);
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-  .mp-rt-bar b{font-size:13px;font-weight:600;letter-spacing:.08em;color:#e6cf9d}
-  .mp-rt-bar .sp{flex:none}
+  /* 工具栏：五格定版。
+     原来是 flex + flex-wrap，窄容器里「跟随外观/深色/浅色」这段会挤到第二行并和
+     相邻按钮的边距叠在一起——按「浅色」实际按到的是隔壁按钮，或者只按到 segmented
+     控件的缝隙。改成 grid 显式分区后，任何宽度下每个按钮都只占自己那一格。
+     同时去掉了 backdrop-filter：sticky 元素叠 backdrop 在 Chromium 上会有重绘错位，
+     滚动时按钮会“漂”到 .tip 上面，看起来就是重叠。 */
+  .mp-rt-bar{position:sticky;top:0;z-index:3;display:grid;
+    grid-template-columns:auto auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"title seg tip zoom print close";
+    align-items:center;gap:10px;
+    padding:10px 16px;background:var(--p-bar);border-bottom:1px solid var(--p-rule)}
+  .mp-rt-bar>b{grid-area:title;font-size:13px;font-weight:600;letter-spacing:.08em;
+    color:var(--p-accent-strong);white-space:nowrap}
+  .mp-rt-bar .sp{display:none}
   .mp-rt-bar button{font:inherit;font-size:13px;padding:6px 14px;border-radius:7px;cursor:pointer;
-    border:1px solid rgba(201,168,106,.35);background:transparent;color:#e8e2d4}
-  .mp-rt-bar button:hover{border-color:#e6cf9d;color:#fff}
-  .mp-rt-bar button.pri{background:#c9a86a;border-color:#c9a86a;color:#171309;font-weight:600}
-  .mp-rt-bar .tip{flex:1;min-width:0;font-size:11.5px;color:#8b8375;line-height:1.6;text-align:right;padding-right:4px}
-  @media (max-width:760px){.mp-rt-bar .tip{display:none}}
+    border:1px solid var(--p-rule-mid);background:transparent;color:var(--p-ink);
+    white-space:nowrap;justify-self:start;position:relative;z-index:1;
+    /* 纸面正文的行高是给阅读用的（1.7 以上），按钮继承下来会白白高出十来像素，
+       小屏工具栏因此多占一行高度——这里按控件自己的行高收住 */
+    /* 宿主的全局 button 规则在窄屏给所有按钮加了 44px 触控下限，会把这一排
+       控件整体撑高、挤到换行重叠——尺寸由这里自己定，不再继承外层 */
+    min-height:0;min-width:0;
+    line-height:1.25}
+  .mp-rt-bar button:hover{border-color:var(--p-accent);color:var(--p-accent-strong)}
+  .mp-rt-bar button.pri{background:var(--p-accent);border-color:var(--p-accent);color:var(--p-on-accent);font-weight:600}
+  .mp-rt-bar button.pri:hover{filter:brightness(1.06);color:var(--p-on-accent)}
+  .mp-rt-bar [data-rt="print"]{grid-area:print}
+  .mp-rt-bar [data-rt="close"]{grid-area:close}
+  /* 外观三态：跟随宿主 / 深色 / 浅色。只影响这一次预览，不改宿主设置 */
+  .mp-rt-bar .seg{grid-area:seg;display:inline-flex;align-items:center;border:1px solid var(--p-rule-mid);
+    border-radius:7px;overflow:hidden;justify-self:start}
+  .mp-rt-bar .seg button{border:0;border-radius:0;padding:5px 10px;font-size:12px;
+    color:var(--p-ink-soft);background:transparent}
+  .mp-rt-bar .seg button+button{border-left:1px solid var(--p-rule-soft)}
+  .mp-rt-bar .seg button[aria-pressed="true"]{background:var(--p-fill);color:var(--p-accent-strong);font-weight:600}
+  /* 缩放：预览整页时最需要的一档，原来只能靠窗口宽度自动决定，没法自己收放 */
+  .mp-rt-bar .zoom{grid-area:zoom;display:inline-flex;align-items:center;
+    border:1px solid var(--p-rule-mid);border-radius:7px;overflow:hidden;justify-self:start}
+  .mp-rt-bar .zoom button{border:0;border-radius:0;padding:5px 8px;font-size:12px;
+    color:var(--p-ink-soft);background:transparent;min-width:28px;text-align:center}
+  .mp-rt-bar .zoom button+button,.mp-rt-bar .zoom .zoom-val+button{border-left:1px solid var(--p-rule-soft)}
+  .mp-rt-bar .zoom .zoom-val{font-size:11.5px;color:var(--p-ink-dim);padding:0 6px;
+    min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+  .mp-rt-bar .zoom button[aria-pressed="true"]{background:var(--p-fill);color:var(--p-accent-strong);font-weight:600}
+  .mp-rt-bar .tip{grid-area:tip;min-width:0;font-size:11.5px;color:var(--p-ink-dim);line-height:1.6;
+    text-align:right;padding-right:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 中等宽度：提示语先撤，打印按钮独占第二行——两行定版，不再由 wrap 随机决定 */
+  @media (max-width:1000px){
+    .mp-rt-bar{grid-template-columns:auto auto auto auto auto;
+      grid-template-areas:"title seg zoom print close"}
+    .mp-rt-bar .tip{display:none}
+  }
+  @media (max-width:820px){
+    .mp-rt-bar{grid-template-columns:auto minmax(0,1fr) auto;
+      grid-template-areas:"title seg close" "zoom print print";row-gap:8px}
+    .mp-rt-bar button.pri{justify-self:stretch;text-align:center}
+    .mp-rt-bar .zoom{justify-self:start}
+  }
+  /* 窄屏：标题让位给外观段，缩放与打印各占一格 */
+  @media (max-width:520px){
+    .mp-rt-bar>b{display:none}
+    .mp-rt-bar{padding:8px 12px;gap:6px 8px;
+      grid-template-columns:minmax(0,1fr) auto;
+      grid-template-areas:"seg close" "zoom print"}
+    .mp-rt-bar .seg{width:100%}
+    /* 三档按钮必须单行：一旦「跟随外观」被挤成两行，整个工具栏就多长 10px，
+       小屏上纯属白占地方 */
+    .mp-rt-bar .seg button{flex:1;padding:5px 3px;font-size:11.5px;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;min-height:30px}
+    .mp-rt-bar .zoom{justify-self:start;justify-content:flex-start}
+    .mp-rt-bar .zoom button{padding:5px 6px;font-size:11.5px;min-width:26px;min-height:30px}
+    .mp-rt-bar .zoom .zoom-val{min-width:36px;font-size:10.5px}
+    .mp-rt-bar button.pri{justify-self:stretch;padding:6px 10px;font-size:12.5px;min-height:30px}
+  }
   .mp-rt-stage{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 10px 0}
 
   /* —— 纸面 —— */
   .sheet{position:relative;width:210mm;height:296.5mm;flex:none;overflow:hidden;
-    padding:19mm 18mm 14mm;background:
-      radial-gradient(150mm 90mm at 12% -6%,rgba(201,168,106,.09),transparent 62%),
-      radial-gradient(120mm 80mm at 100% 108%,rgba(108,143,168,.07),transparent 66%),
-      #0b0a08;
-    color:#e8e2d4;font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    padding:19mm 18mm 14mm;
+    background:
+      radial-gradient(150mm 90mm at 12% -6%,var(--p-glow1),transparent 62%),
+      radial-gradient(120mm 80mm at 100% 108%,var(--p-glow2),transparent 66%),
+      var(--p-paper);
+    color:var(--p-ink);font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
     font-size:calc(10.5pt * var(--pf,1));line-height:1.85;
     -webkit-print-color-adjust:exact;print-color-adjust:exact;
-    display:flex;flex-direction:column;box-shadow:0 20px 60px -30px #000}
+    display:flex;flex-direction:column;box-shadow:var(--p-shadow)}
   .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12mm;
-    padding-bottom:4mm;margin-bottom:9mm;border-bottom:1px solid rgba(201,168,106,.22);
-    font-size:7.5pt;letter-spacing:.26em;color:#8b8375;text-transform:uppercase;white-space:nowrap}
-  .sh i{font-style:normal;letter-spacing:.16em;color:#a99f8c;overflow:hidden;text-overflow:ellipsis}
+    padding-bottom:4mm;margin-bottom:9mm;border-bottom:1px solid var(--p-rule);
+    font-size:7.5pt;letter-spacing:.26em;color:var(--p-ink-dim);text-transform:uppercase;white-space:nowrap}
+  .sh i{font-style:normal;letter-spacing:.16em;color:var(--p-ink-soft);overflow:hidden;text-overflow:ellipsis}
   .sf{display:flex;justify-content:space-between;align-items:baseline;gap:8mm;margin-top:auto;
-    padding-top:4mm;border-top:1px solid rgba(201,168,106,.18);font-size:7.5pt;letter-spacing:.16em;color:#7d7669}
-  .sf b{font-weight:500;color:#a99f8c;letter-spacing:.24em}
+    padding-top:4mm;border-top:1px solid var(--p-rule);font-size:7.5pt;letter-spacing:.16em;color:var(--p-ink-faint)}
+  .sf b{font-weight:500;color:var(--p-ink-soft);letter-spacing:.24em}
 
-  .eyebrow{font:500 7.5pt/1.4 "PingFang SC",sans-serif;letter-spacing:.34em;color:#c9a86a;text-transform:uppercase}
-  h1.rt{font:600 21pt/1.35 "Songti SC","STSong","SimSun",serif;letter-spacing:.04em;margin:2.5mm 0 4mm;color:#f2ead9}
+  /* —— 总览：front matter，一页读完，不编进版数 —— */
+  .ov{flex:1;display:flex;flex-direction:column;gap:2.05mm;min-height:0}
+  .ov-scores{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+  .ov-card{position:relative;border:1px solid var(--p-rule);background:var(--p-fill-2);padding:1.9mm 2mm 1.5mm;text-align:center}
+  .ov-card b{display:block;font-size:7pt;letter-spacing:.2em;color:var(--p-ink-soft);font-weight:500}
+  .ov-card i{display:block;font-style:normal;font-size:23pt;line-height:1.08;color:var(--p-accent);font-variant-numeric:tabular-nums}
+  .ov-card s{display:block;text-decoration:none;font-size:7.4pt;color:var(--p-ink-dim)}
+  .ov-card p{margin:.6mm 0 0;font-size:6.6pt;line-height:1.3;color:var(--p-ink-soft);height:2.2em;overflow:hidden}
+  .ov-card em{display:block;margin-top:.5mm;font-style:normal;font-size:6.4pt;line-height:1.3;color:var(--p-accent-deep)}
+  .ov-legend{margin:.9mm 0 0;font-size:7pt;line-height:1.35;color:var(--p-ink-faint)}
+  .ov-legend b{color:var(--p-ink-soft);font-weight:500}
+  .ov-h1{font-size:18pt;line-height:1.25;margin:1.2mm 0 2mm}
+  .ov-h{font-size:7.2pt;letter-spacing:.2em;color:var(--p-accent);text-transform:uppercase;margin:0}
+  /* 宿主全局有 table{display:block}（响应式兜底）。一旦命中，colgroup 百分比与 fixed 布局
+     全部失效，表格只剩内容宽、右边留一大块空白。总览两张表按真表格复原。 */
+  .ov table{display:table!important;table-layout:fixed!important;width:100%;border-collapse:collapse;
+    font-size:7.6pt;line-height:1.45}
+  .ov thead{display:table-header-group!important}
+  .ov tbody{display:table-row-group!important}
+  .ov tr{display:table-row!important}
+  .ov th,.ov td{display:table-cell!important}
+  .ov th,.ov td{border:1px solid var(--p-rule-soft);padding:.7mm 1.4mm;text-align:left;vertical-align:middle;
+    word-break:break-word;overflow-wrap:anywhere;white-space:normal}
+  .ov thead th{background:var(--p-fill);color:var(--p-ink-soft);font-weight:500;letter-spacing:.06em}
+  /* 深色下面 --p-rule-soft 只有 10% 白，表格框线几乎消失；两档分开给固定值 */
+  .mp-rt:not(.lt) .ov th,.mp-rt:not(.lt) .ov td{border-color:rgba(222,214,196,.18)}
+  .mp-rt.lt .ov th,.mp-rt.lt .ov td{border-color:rgba(36,31,24,.28)}
+  .ov td b{color:var(--p-ink-strong);font-weight:600}
+  .ov .dim{color:var(--p-ink-dim)}
+  /* 双系统表：table-layout:fixed + colgroup 18/30/36/16，紫微列折行不撑破右边距 */
+  .ov-x{width:100%;font-size:8pt;line-height:1.3}
+  .ov-x thead th,.ov-x tbody th{white-space:normal}
+  .ov-x td:last-child{color:var(--p-accent);font-weight:500}
+  .ov-t{width:100%}
+  .ov-t thead th{text-align:center;font-size:7pt}
+  .ov-t thead th:first-child{text-align:left;color:var(--p-ink-faint);font-weight:600}
+  .ov-t tbody th{font-weight:500;color:var(--p-ink-soft);text-align:left}
+  .ov-t td{text-align:center;padding:.7mm .3mm;white-space:nowrap}
+  .ov-t td b{display:inline;font-size:9.2pt;line-height:1.2;font-variant-numeric:tabular-nums}
+  .ov-t td s{display:inline;text-decoration:none;font-size:6pt;color:var(--p-ink-dim);margin-left:1.4mm}
+  .ov-t td.lv-shun b{color:var(--p-accent-strong)}
+  .ov-t td.lv-ruo b{color:var(--p-ink-soft)}
+  /* 走势：6 组 × 5 柱，组间距 14px；关键年在柱顶打三角 */
+  .ov-band{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+  .ov-band>div{min-width:0}
+  .ov-band span{display:block;font-size:6.6pt;line-height:1.3;color:var(--p-ink-dim);letter-spacing:.06em;
+    margin-bottom:.7mm;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ov-g5{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2mm;align-items:end;
+    height:10mm;border-bottom:1px solid var(--p-rule-soft)}
+  .ov-g5 i{position:relative;display:block;background:var(--p-accent);opacity:.4;min-height:1.2mm;overflow:visible}
+  .ov-g5 i.hi{opacity:.82}
+  /* 关键年改为柱底 2px 竖线：柱顶三角在 8pt 缩印下几乎看不见 */
+  .ov-g5 i.k::after{content:'';position:absolute;left:0;right:0;bottom:0;height:min(1.3mm,34%);
+    background:var(--p-ink-strong);opacity:.92;border-radius:.5px}
+  /* 总断：与正文同一条左边线，不带左右偏移 */
+  .ov-concl{margin:0;padding:1.35mm 0 0;border-top:1px solid var(--p-rule)}
+  .ov-concl p{margin:0;font-size:7.9pt;line-height:1.5;color:var(--p-ink-body);text-align:left}
+  .ov-concl p b{display:inline-block;min-width:3.6mm;color:var(--p-accent);font-weight:500;
+    margin-right:1.4mm;letter-spacing:.1em}
+  .ov-foot{margin:0;font-size:6.8pt;color:var(--p-ink-faint);line-height:1.5}
+
+  .eyebrow{font:500 7.5pt/1.4 "PingFang SC",sans-serif;letter-spacing:.34em;color:var(--p-accent);text-transform:uppercase}
+  h1.rt{font:600 21pt/1.35 "Songti SC","STSong","SimSun",serif;letter-spacing:.04em;margin:2.5mm 0 4mm;color:var(--p-ink-strong)}
   h2.rt{font:600 13pt/1.5 "Songti SC","STSong","SimSun",serif;letter-spacing:.06em;margin:8mm 0 3mm;
-    padding-left:3mm;border-left:2px solid #c9a86a;color:#efe6d3}
-  h3.rt{font:600 10.5pt/1.6 "PingFang SC",sans-serif;letter-spacing:.06em;margin:5mm 0 2mm;color:#e6cf9d}
-  .sheet p{margin:0 0 3.6mm;text-align:justify;text-justify:inter-ideograph;color:#cfc7b6}
-  .sheet .lead{font-size:calc(11.5pt * var(--pf,1));line-height:1.95;color:#e3dccb}
-  .sheet .dim{color:#8b8375}
-  .sheet .gold{color:#d8b877}
-  .sheet em{font-style:normal;color:#e6cf9d}
-  .sheet .hr{height:1px;background:rgba(201,168,106,.2);margin:6mm 0}
+    padding-left:3mm;border-left:2px solid var(--p-accent);color:var(--p-ink-strong)}
+  h3.rt{font:600 10.5pt/1.6 "PingFang SC",sans-serif;letter-spacing:.06em;margin:5mm 0 2mm;color:var(--p-accent-strong)}
+  .sheet p{margin:0 0 3.6mm;text-align:justify;text-justify:inter-ideograph;color:var(--p-ink-body)}
+  .sheet .lead{font-size:calc(11.5pt * var(--pf,1));line-height:1.95;color:var(--p-ink)}
+  .sheet .dim{color:var(--p-ink-dim)}
+  .sheet .gold{color:var(--p-accent-deep)}
+  .sheet em{font-style:normal;color:var(--p-accent-strong)}
+  .sheet .hr{height:1px;background:var(--p-rule-soft);margin:6mm 0}
 
   /* —— 表 —— */
   table.rt{width:100%;border-collapse:collapse;font-size:calc(9pt * var(--pf,1));margin:0 0 4mm}
-  table.rt th{font-weight:500;font-size:7.5pt;letter-spacing:.12em;color:#8b8375;text-align:left;
-    padding:2mm 2mm 2mm 0;border-bottom:1px solid rgba(201,168,106,.28);white-space:nowrap}
-  table.rt td{padding:2.2mm 2mm 2.2mm 0;border-bottom:1px solid rgba(201,168,106,.10);vertical-align:top;color:#cfc7b6}
+  table.rt th{font-weight:500;font-size:7.5pt;letter-spacing:.12em;color:var(--p-ink-dim);text-align:left;
+    padding:2mm 2mm 2mm 0;border-bottom:1px solid var(--p-rule-mid);white-space:nowrap}
+  table.rt td{padding:2.2mm 2mm 2.2mm 0;border-bottom:1px solid var(--p-rule-soft);vertical-align:top;color:var(--p-ink-body)}
   table.rt td.num,table.rt th.num{text-align:right;font-variant-numeric:tabular-nums}
   table.rt td.nowrap{white-space:nowrap}
   table.pat td:first-child,table.pat th:first-child{white-space:nowrap;padding-right:3mm}
   table.rt tr:last-child td{border-bottom:0}
-  table.rt b{font-weight:600;color:#efe6d3}
+  table.rt b{font-weight:600;color:var(--p-ink-strong)}
   thead{display:table-header-group}
 
   /* —— 封面 —— */
   .cover{padding:20mm 18mm 14mm}
   .cover>.body{display:flex;flex-direction:column;flex:1;min-height:0}
-  .cover .latin{font:500 7pt/1.6 "PingFang SC",sans-serif;letter-spacing:.52em;color:#a99f8c}
+  .cover .latin{font:500 7pt/1.6 "PingFang SC",sans-serif;letter-spacing:.52em;color:var(--p-ink-soft)}
   .cover .vert{position:absolute;right:9mm;top:26mm;writing-mode:vertical-rl;font-size:7.5pt;
-    letter-spacing:.5em;color:#7d7669}
-  .cover h1{font:600 40pt/1.24 "Songti SC","STSong","SimSun",serif;letter-spacing:.12em;color:#f4ecda;
-    margin:26mm 0 6mm;text-shadow:0 0 40px rgba(201,168,106,.18)}
-  .cover h1 small{display:block;font-size:15pt;letter-spacing:.3em;color:#c9a86a;font-weight:400;margin-top:5mm}
-  .cover .sub{font-size:10pt;letter-spacing:.1em;color:#a99f8c}
+    letter-spacing:.5em;color:var(--p-ink-faint)}
+  .cover h1{font:600 40pt/1.24 "Songti SC","STSong","SimSun",serif;letter-spacing:.12em;color:var(--p-ink-strong);
+    margin:26mm 0 6mm;text-shadow:var(--p-halo)}
+  .cover h1 small{display:block;font-size:15pt;letter-spacing:.3em;color:var(--p-accent);font-weight:400;margin-top:5mm}
+  .cover .sub{font-size:10pt;letter-spacing:.1em;color:var(--p-ink-soft)}
   .pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:12mm 0 10mm;
-    border-top:1px solid rgba(201,168,106,.3);border-bottom:1px solid rgba(201,168,106,.3);padding:6mm 0}
-  .pillars>div{padding:0 4mm;border-left:1px solid rgba(201,168,106,.16)}
+    border-top:1px solid var(--p-rule-mid);border-bottom:1px solid var(--p-rule-mid);padding:6mm 0}
+  .pillars>div{padding:0 4mm;border-left:1px solid var(--p-rule-soft)}
   .pillars>div:first-child{border-left:0;padding-left:0}
-  .pillars .k{font-size:7.5pt;letter-spacing:.3em;color:#8b8375}
-  .pillars .gz{font:600 21pt/1.5 "Songti SC","STSong",serif;letter-spacing:.12em;color:#f0e7d4;margin:1mm 0}
-  .pillars .g{font-size:8pt;color:#a99f8c;letter-spacing:.04em}
+  .pillars .k{font-size:7.5pt;letter-spacing:.3em;color:var(--p-ink-dim)}
+  .pillars .gz{font:600 21pt/1.5 "Songti SC","STSong",serif;letter-spacing:.12em;color:var(--p-ink-strong);margin:1mm 0}
+  .pillars .g{font-size:8pt;color:var(--p-ink-soft);letter-spacing:.04em}
   .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.4mm 8mm;font-size:8.5pt}
-  .meta div{display:flex;gap:3mm;border-bottom:1px dotted rgba(201,168,106,.14);padding-bottom:1.6mm}
-  .meta span{flex:none;width:19mm;color:#7d7669;letter-spacing:.1em}
-  .meta b{font-weight:500;color:#ddd5c3}
+  .meta div{display:flex;gap:3mm;border-bottom:1px dotted var(--p-rule-soft);padding-bottom:1.6mm}
+  .meta span{flex:none;width:19mm;color:var(--p-ink-faint);letter-spacing:.1em}
+  .meta b{font-weight:500;color:var(--p-ink-body)}
   .cover .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:auto;
-    padding-top:5mm;border-top:1px solid rgba(201,168,106,.18)}
-  .cover .kpi .k{font-size:7pt;letter-spacing:.24em;color:#7d7669}
-  .cover .kpi .v{font-size:10pt;color:#ddd5c3;margin-top:1mm;letter-spacing:.04em}
+    padding-top:5mm;border-top:1px solid var(--p-rule)}
+  .cover .kpi .k{font-size:7pt;letter-spacing:.24em;color:var(--p-ink-faint)}
+  .cover .kpi .v{font-size:10pt;color:var(--p-ink-body);margin-top:1mm;letter-spacing:.04em}
   .cover .sf{margin-top:5mm}
+  .brand-mark{font:600 16pt/1.6 "Songti SC","STSong",serif;letter-spacing:.4em;color:var(--p-accent)}
 
   /* —— 盘面 —— */
   .pill4{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-bottom:5mm}
-  .pill4 .p{border:1px solid rgba(201,168,106,.18);border-radius:1.5mm;padding:3mm 3mm 2.6mm;background:rgba(201,168,106,.035)}
-  .pill4 .p .k{font-size:7pt;letter-spacing:.24em;color:#8b8375}
-  .pill4 .p .gz{font:600 16pt/1.45 "Songti SC","STSong",serif;letter-spacing:.08em;color:#f0e7d4}
-  .pill4 .p .r{font-size:8pt;color:#a99f8c;line-height:1.6}
-  .pill4 .p .r em{color:#d8b877}
+  .pill4 .p{border:1px solid var(--p-rule);border-radius:1.5mm;padding:3mm 3mm 2.6mm;background:var(--p-fill-2)}
+  .pill4 .p .k{font-size:7pt;letter-spacing:.24em;color:var(--p-ink-dim)}
+  .pill4 .p .gz{font:600 16pt/1.45 "Songti SC","STSong",serif;letter-spacing:.08em;color:var(--p-ink-strong)}
+  .pill4 .p .r{font-size:8pt;color:var(--p-ink-soft);line-height:1.6}
+  .pill4 .p .r em{color:var(--p-accent-deep)}
 
-  .wux{display:flex;height:7mm;border-radius:1mm;overflow:hidden;margin:3mm 0 2mm;background:rgba(255,255,255,.04)}
+  .wux{display:flex;height:7mm;border-radius:1mm;overflow:hidden;margin:3mm 0 2mm;background:var(--p-track)}
   .wux i{display:block;height:100%}
-  .wux-i{font-size:7.6pt;color:#a99f8c;display:flex;justify-content:space-between;gap:4mm;font-variant-numeric:tabular-nums}
+  .wux-i{font-size:7.6pt;color:var(--p-ink-soft);display:flex;justify-content:space-between;gap:4mm;font-variant-numeric:tabular-nums}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin:4mm 0 6mm}
-  .stat .k{font-size:7.5pt;letter-spacing:.22em;color:#8b8375}
-  .stat .v{font:600 24pt/1.25 "Songti SC","STSong",serif;color:#f0e7d4;letter-spacing:.03em;margin-top:1mm}
-  .stat .v small{font-size:10pt;color:#a99f8c;letter-spacing:.06em;margin-left:2mm}
-  .stat .n{font-size:8.2pt;line-height:1.7;color:#9d9483;margin-top:1mm}
+  .stat .k{font-size:7.5pt;letter-spacing:.22em;color:var(--p-ink-dim)}
+  .stat .v{font:600 24pt/1.25 "Songti SC","STSong",serif;color:var(--p-ink-strong);letter-spacing:.03em;margin-top:1mm}
+  .stat .v small{font-size:10pt;color:var(--p-ink-soft);letter-spacing:.06em;margin-left:2mm}
+  .stat .n{font-size:8.2pt;line-height:1.7;color:var(--p-ink-dim);margin-top:1mm}
 
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
-  .cols .box{border-top:1px solid rgba(201,168,106,.2);padding-top:3mm}
-  .box .k{font-size:7.5pt;letter-spacing:.2em;color:#8b8375;margin-bottom:1.4mm}
+  .cols .box{border-top:1px solid var(--p-rule);padding-top:3mm}
+  .box .k{font-size:7.5pt;letter-spacing:.2em;color:var(--p-ink-dim);margin-bottom:1.4mm}
   .box p{font-size:9.4pt;line-height:1.85;margin:0}
 
-  .quote{margin:5mm 0 0;padding:4mm 5mm;border-left:2px solid #c9a86a;background:rgba(201,168,106,.05);
-    font:9.6pt/1.9 "Songti SC","STSong",serif;color:#d8d0bf}
-  .quote small{display:block;margin-top:1.6mm;font:7.5pt/1.6 "PingFang SC",sans-serif;color:#8b8375;letter-spacing:.1em}
+  .quote{margin:5mm 0 0;padding:4mm 5mm;border-left:2px solid var(--p-accent);background:var(--p-fill);
+    font:9.6pt/1.9 "Songti SC","STSong",serif;color:var(--p-ink-body)}
+  .quote small{display:block;margin-top:1.6mm;font:7.5pt/1.6 "PingFang SC",sans-serif;color:var(--p-ink-dim);letter-spacing:.1em}
 
   /* —— 解读 —— */
   .sec{margin-bottom:5mm;break-inside:avoid;page-break-inside:avoid}
-  .sec .k{font-size:7.5pt;letter-spacing:.24em;color:#c9a86a;margin-bottom:1.4mm}
-  .sec p{margin:0;font-size:calc(10pt * var(--pf,1));line-height:1.92;color:#d3cbbb}
+  .sec .k{font-size:7.5pt;letter-spacing:.24em;color:var(--p-accent);margin-bottom:1.4mm}
+  .sec p{margin:0;font-size:calc(10pt * var(--pf,1));line-height:1.92;color:var(--p-ink-body)}
 
   /* —— 紫微十二宫 —— */
   .zw{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:1.6mm;
     height:136mm;margin-top:2mm}
-  .zw .c{border:1px solid rgba(201,168,106,.18);border-radius:1.2mm;padding:2.2mm 2.4mm;overflow:hidden;
-    background:rgba(255,255,255,.012);display:flex;flex-direction:column;gap:.8mm}
-  .zw .c.hit{border-color:rgba(201,168,106,.55);background:rgba(201,168,106,.07)}
+  .zw .c{border:1px solid var(--p-rule);border-radius:1.2mm;padding:2.2mm 2.4mm;overflow:hidden;
+    background:var(--p-tint);display:flex;flex-direction:column;gap:.8mm}
+  .zw .c.hit{border-color:var(--p-accent);background:var(--p-fill)}
   .zw .c .h{display:flex;justify-content:space-between;align-items:baseline;gap:2mm;
-    font-size:7.4pt;letter-spacing:.1em;color:#a99f8c}
-  .zw .c .h b{font-weight:500;color:#e6cf9d;letter-spacing:.16em}
-  .zw .c .st{font-size:8.6pt;line-height:1.5;color:#cfc7b6}
-  .zw .c .st b{font:600 11pt/1.4 "Songti SC","STSong",serif;color:#f0e7d4;letter-spacing:.04em}
-  .zw .c .st i{font-style:normal;font-size:7pt;color:#c9a86a;margin-left:.6mm;vertical-align:.5mm}
-  .zw .c .ft{margin-top:auto;font-size:6.8pt;color:#7d7669;letter-spacing:.06em}
+    font-size:7.4pt;letter-spacing:.1em;color:var(--p-ink-soft)}
+  .zw .c .h b{font-weight:500;color:var(--p-accent-strong);letter-spacing:.16em}
+  .zw .c .st{font-size:8.6pt;line-height:1.5;color:var(--p-ink-body)}
+  .zw .c .st b{font:600 11pt/1.4 "Songti SC","STSong",serif;color:var(--p-ink-strong);letter-spacing:.04em}
+  .zw .c .st i{font-style:normal;font-size:7pt;color:var(--p-accent);margin-left:.6mm;vertical-align:.5mm}
+  .zw .c .ft{margin-top:auto;font-size:6.8pt;color:var(--p-ink-faint);letter-spacing:.06em}
   .zw .mid{grid-column:2/4;grid-row:2/4;display:flex;flex-direction:column;justify-content:center;gap:2.6mm;
-    padding:4mm 5mm;border:1px solid rgba(201,168,106,.28);border-radius:1.2mm;background:rgba(201,168,106,.05)}
-  .zw .mid .t{font:600 15pt/1.4 "Songti SC","STSong",serif;letter-spacing:.12em;color:#f0e7d4;text-align:center}
-  .zw .mid .m{display:grid;grid-template-columns:auto 1fr;gap:1.2mm 4mm;font-size:8.4pt;color:#a99f8c}
-  .zw .mid .m b{font-weight:500;color:#ddd5c3}
+    padding:4mm 5mm;border:1px solid var(--p-rule-mid);border-radius:1.2mm;background:var(--p-fill)}
+  .zw .mid .t{font:600 15pt/1.4 "Songti SC","STSong",serif;letter-spacing:.12em;color:var(--p-ink-strong);text-align:center}
+  .zw .mid .m{display:grid;grid-template-columns:auto 1fr;gap:1.2mm 4mm;font-size:8.4pt;color:var(--p-ink-soft)}
+  .zw .mid .m b{font-weight:500;color:var(--p-ink-body)}
+  .sheet.zw-page .zw{margin-top:1mm}
+  .sheet.zw-page h2.rt{margin-top:5mm}
   .chips{display:flex;flex-wrap:wrap;gap:1.6mm;margin:2mm 0 0}
-  .chips span{font-size:8pt;padding:.6mm 2.4mm;border:1px solid rgba(201,168,106,.28);border-radius:999px;color:#c3baa8}
+  .chips span{font-size:8pt;padding:.6mm 2.4mm;border:1px solid var(--p-rule-mid);border-radius:999px;color:var(--p-ink-soft)}
+
+  /* —— 全解（按「版」排的叙事页） —— */
+  .fr-ph{display:flex;align-items:baseline;gap:3mm;font-size:7pt;letter-spacing:.3em;color:var(--p-ink-dim);text-transform:uppercase}
+  .fr-ph b{font:600 9pt/1.3 "Songti SC","STSong",serif;letter-spacing:.16em;color:var(--p-accent-deep);text-transform:none}
+  .fr-ph i{margin-left:auto;font-style:normal;letter-spacing:.12em;font-size:7pt;color:var(--p-ink-faint)}
+  .fr-title{font:600 20pt/1.4 "Songti SC","STSong","SimSun",serif;letter-spacing:.05em;color:var(--p-ink-strong);margin:3mm 0 3mm}
+  .fr-lead{font-size:calc(10.4pt * var(--pf,1));line-height:2;color:var(--p-ink);margin:0 0 5mm;max-width:168mm;text-align:justify}
+  .fr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin:4mm 0 6mm}
+  .fr-stat{border-top:1px solid var(--p-rule-mid);padding-top:2.4mm}
+  .fr-stat .k{font-size:7pt;letter-spacing:.22em;color:var(--p-ink-dim)}
+  .fr-stat .v{font:600 19pt/1.25 "Songti SC","STSong",serif;color:var(--p-ink-strong);margin:.6mm 0}
+  .fr-stat .v small{font-size:9pt;font-weight:400;color:var(--p-ink-soft);margin-left:1.6mm;letter-spacing:.04em}
+  .fr-stat .n{font-size:8pt;line-height:1.75;color:var(--p-ink-dim)}
+  .fr-cols{display:grid;grid-template-columns:1fr 1fr;gap:4mm 8mm;margin:3mm 0 4mm}
+  .fr-col .k{font-size:7pt;letter-spacing:.18em;color:var(--p-ink-dim)}
+  .fr-col .v{font:600 10.5pt/1.5 "Songti SC","STSong",serif;color:var(--p-ink-strong);margin:.6mm 0}
+  .fr-col p{font-size:calc(9.2pt * var(--pf,1));line-height:1.9;margin:0;color:var(--p-ink-body)}
+  .fr-sec{margin:4mm 0 2mm;break-inside:avoid}
+  .fr-sec .h{font:600 9.6pt/1.5 "PingFang SC",sans-serif;letter-spacing:.1em;color:var(--p-accent-strong);margin-bottom:1.4mm}
+  .fr-sec p{font-size:calc(9.4pt * var(--pf,1));line-height:1.95;margin:0;text-align:justify;color:var(--p-ink-body)}
+  .fr-tbwrap{margin:3mm 0 4mm}
+  .fr-tbwrap .cap{font:600 9.4pt/1.5 "PingFang SC",sans-serif;letter-spacing:.06em;color:var(--p-ink-strong);margin-bottom:1.4mm}
+  .fr-tbwrap table.rt{font-size:calc(8.2pt * var(--pf,1));margin-bottom:1.6mm}
+  .fr-tbwrap table.rt th{font-size:7pt;padding:1.4mm 1.6mm 1.4mm 0}
+  .fr-tbwrap table.rt td{padding:1.5mm 1.6mm 1.5mm 0;line-height:1.65}
+  .fr-tn{font-size:7.6pt;line-height:1.75;color:var(--p-ink-faint);margin:0}
+  .fr-item{padding:2.8mm 0 2.6mm;border-top:1px solid var(--p-rule-soft);break-inside:avoid}
+  .fr-item:first-child{border-top:0;padding-top:0}
+  .fr-ih{display:flex;align-items:baseline;gap:2.6mm;flex-wrap:wrap}
+  .fr-ih .p{font:600 8pt/1.3 "Songti SC","STSong",serif;letter-spacing:.14em;color:var(--p-accent-deep);min-width:9mm}
+  .fr-ih b{font:600 11pt/1.45 "Songti SC","STSong",serif;color:var(--p-ink-strong);letter-spacing:.03em}
+  .fr-ih span{font-size:8.2pt;color:var(--p-ink-dim)}
+  .fr-conf{margin-left:auto;font-size:7.6pt;color:var(--p-ink-faint);display:flex;align-items:center;gap:1.6mm;letter-spacing:.04em}
+  .fr-conf i{display:block;width:14mm;height:1.1mm;background:var(--p-track);border-radius:1mm;overflow:hidden;position:relative}
+  .fr-conf i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:var(--p-accent);border-radius:1mm}
+  .fr-item p{font-size:calc(9.2pt * var(--pf,1));line-height:1.9;margin:1.4mm 0 0;color:var(--p-ink-body);text-align:justify}
+  .fr-ev{display:flex;flex-wrap:wrap;gap:1.2mm;margin-top:1.6mm}
+  .fr-ev span{font-size:7.4pt;color:var(--p-ink-soft);border:1px solid var(--p-rule-soft);border-radius:999px;padding:.3mm 2mm}
+  .fr-ev em{font-style:normal;font-size:7.4pt;color:var(--p-ink-faint);margin-right:.6mm;letter-spacing:.1em}
+  .fr-tl{margin:2mm 0 3mm}
+  .fr-tlrow{display:grid;grid-template-columns:16mm minmax(0,1fr);gap:0 5mm;padding:1.8mm 0;border-top:1px solid var(--p-rule-soft);break-inside:avoid}
+  .fr-tlrow:first-child{border-top:0}
+  .fr-tly{font:600 8.6pt/1.5 "Songti SC","STSong",serif;color:var(--p-ink-strong);font-variant-numeric:tabular-nums}
+  .fr-tly small{display:block;font-weight:400;font-size:7pt;color:var(--p-ink-faint);letter-spacing:.04em}
+  .fr-tlb b{font-size:9.2pt;color:var(--p-ink);font-weight:600;margin-right:2mm}
+  .fr-tlb em{font-style:normal;font-size:7.2pt;color:var(--p-ink-faint);letter-spacing:.08em}
+  .fr-tlb p{margin:.6mm 0 0;font-size:8.2pt;line-height:1.75;color:var(--p-ink-soft)}
+  .fr-bars{position:relative;display:flex;align-items:stretch;gap:1.6mm;height:26mm;margin:4mm 0 2mm}
+  .fr-bars::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--p-rule)}
+  .fr-bcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:1mm;min-width:0}
+  .fr-bhalf{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end}
+  .fr-bhalf.top{justify-content:flex-end}
+  .fr-bhalf.bot{justify-content:flex-start}
+  .fr-bcol i{display:block;width:70%;margin:0 auto;background:var(--p-accent);opacity:.8;border-radius:.6mm .6mm 0 0}
+  .fr-bcol i.neg{background:var(--p-ink-faint);opacity:.55;border-radius:0 0 .6mm .6mm}
+  .fr-bcol span{font-size:6.8pt;color:var(--p-ink-faint);white-space:nowrap;transform:scale(.92)}
+  .fr-kv{display:grid;grid-template-columns:1fr 1fr;gap:1.6mm 8mm;margin:2mm 0 4mm}
+  .fr-kvi{display:flex;gap:3mm;font-size:8.4pt;line-height:1.7;border-bottom:1px dotted var(--p-rule-soft);padding-bottom:1.2mm}
+  .fr-kvi b{font-weight:500;color:var(--p-ink-dim);white-space:nowrap;letter-spacing:.06em}
+  .fr-kvi span{color:var(--p-ink-body)}
+  .fr-act{margin:2mm 0 3mm;padding:2.6mm 4mm;border-left:1.6pt solid var(--p-accent);background:var(--p-fill);break-inside:avoid}
+  .fr-act b{font:600 9.6pt/1.5 "Songti SC","STSong",serif;color:var(--p-ink-strong)}
+  .fr-act p{margin:1mm 0 0;font-size:8.6pt;line-height:1.8;color:var(--p-ink-body)}
+ .fr-steps{margin-top:1.2mm;padding-left:5mm;font-size:8.2pt;color:var(--p-ink-body)}
+ .fr-avoid,.fr-watch{margin-top:1mm;font-size:7.6pt;line-height:1.6;color:var(--p-ink-faint)}
+ .fr-avoid i,.fr-watch i{font-style:normal;color:var(--p-accent);margin-right:1.4mm}
+  .fr-note{font-size:7.8pt;line-height:1.8;color:var(--p-ink-faint);border-left:1px solid var(--p-rule-soft);padding-left:3mm;margin:3mm 0 1mm}
+  .fr-ebox{margin:3mm 0 1mm;padding:2.4mm 3mm;border:1px solid var(--p-rule-soft);background:var(--p-fill-2);border-radius:1.4mm}
+  .fr-ebox>b{display:block;font-size:7.2pt;letter-spacing:.12em;color:var(--p-accent);margin-bottom:1.2mm}
+  .fr-ebox span{display:inline-block;font-size:7.2pt;line-height:1.6;color:var(--p-ink-soft);border:1px solid var(--p-rule-soft);border-radius:99px;padding:.2mm 1.8mm;margin:0 1.2mm 1mm 0}
 
   /* —— 屏幕：缩放预览 —— */
   @media screen and (max-width:960px){
@@ -160,18 +416,32 @@
 
   /* —— 打印：只留纸面，工具栏与整站都收起 —— */
   @media print{
-    html,body{background:#0b0a08!important}
-    body.mp-reporting .wrap{display:none!important}
+    @page{size:A4 portrait;margin:0}
+    /* 纸上一律浅纸：界面是深色也印浅底，省墨、灰度可读，也不依赖「背景图形」勾选 */
+    body.mp-reporting{background:#fff!important}
+    body.mp-reporting>*:not(#mp-report){display:none!important}
     body.mp-reporting #mp-report{position:static;inset:auto;overflow:visible;padding:0;background:none}
     #mp-report .mp-rt-bar{display:none!important}
     #mp-report .mp-rt-stage{display:block;padding:0}
     #mp-report .sheet{width:210mm;height:296.5mm;margin:0;box-shadow:none;transform:none;
+      background:#fff!important;color:#241f18!important;
+      --p-ink:#241f18;--p-ink-strong:#17140f;--p-ink-body:#3a342a;--p-ink-soft:#5f584a;
+      --p-ink-dim:#6f6656;--p-ink-faint:#7a7160;--p-accent:#8a5c26;--p-accent-strong:#7c5120;
+      --p-accent-deep:#8a5a26;--p-rule:rgba(122,94,50,.32);--p-rule-mid:rgba(122,94,50,.42);
+      --p-rule-soft:rgba(122,94,50,.18);--p-fill:rgba(122,94,50,.07);--p-fill-2:rgba(122,94,50,.05);
       break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
     #mp-report .sheet:last-child{break-after:auto;page-break-after:auto}
+    #mp-report .cover h1{text-shadow:none;color:#17140f!important}
   }
   `;
 
-  const EL_COLOR = { 木: '#6f9a6d', 火: '#bf5b41', 土: '#b8945c', 金: '#cfc3a8', 水: '#6b8fa6' };
+  // 五行色两套：深色纸面用中明度（压得住墨底），浅色纸面必须压深一档，
+  // 否则金/土在米白纸上几乎看不见（原来的浅色 #cfc3a8 对比不足 1.6:1）。
+  const EL_COLOR = {
+    dark: { 木: '#6f9a6d', 火: '#bf5b41', 土: '#b8945c', 金: '#cfc3a8', 水: '#6b8fa6' },
+    light: { 木: '#3f6b47', 火: '#a8442c', 土: '#8a6a33', 金: '#7d7460', 水: '#3d6480' }
+  };
+  const elColor = (theme) => EL_COLOR[theme === 'light' ? 'light' : 'dark'];
   // 页码先占位、最后统一回填：页数要等全部页拼完才知道（尾页会随体系增减）
   const PG = '@@PAGE@@';
 
@@ -232,8 +502,9 @@
     return keys.map((k) => ({ k, v: Number(w[k]) || 0, pct: (Number(w[k]) || 0) / total * 100 }));
   }
 
-  function wuxBar(list) {
-    const seg = list.map((x) => `<i style="width:${x.pct.toFixed(2)}%;background:${EL_COLOR[x.k]};opacity:${x.v > 0 ? .9 : 0}"></i>`).join('');
+  function wuxBar(list, el) {
+    const color = el || elColor('dark');
+    const seg = list.map((x) => `<i style="width:${x.pct.toFixed(2)}%;background:${color[x.k]};opacity:${x.v > 0 ? .9 : 0}"></i>`).join('');
     const nums = list.map((x) => `<span>${x.k} ${num(x.v, 1)}<span class="dim"> · ${num(x.pct, 0)}%</span></span>`).join('');
     return `<div class="wux">${seg}</div><div class="wux-i">${nums}</div>`;
   }
@@ -245,8 +516,19 @@
     const head = (it && it.envelope && it.envelope.verdict && it.envelope.verdict.headline) || '';
     const isBazi = r.system === 'bazi' && ps.length === 4;
     const zw = r.system === 'ziwei';
+    const frm = opt.fr && opt.fr.meta;
     const meta = [];
-    if (isBazi) {
+    if (isBazi && frm) {
+      // 有全解时封面按全解的口径报：命主 / 命宫 / 身宫 / 结构 / 基准，五行一行装得下
+      const w = r.dayMaster || {};
+      meta.push(['命主', `${frm.gender || ''}${frm.age != null ? ` · 周岁 ${frm.age}` : ''}`]);
+      meta.push(['命宫', frm.minggong || '—']);
+      meta.push(['身宫', frm.shengong || '—']);
+      meta.push(['结构', frm.structure || '—']);
+      meta.push(['报告基准', frm.baseline || today()]);
+      if (frm.pillars) meta.push(['四柱', frm.pillars]);
+      if (w.stem) meta.push(['日主', `${w.stem}${w.element || ''}${w.yinYang ? ' · ' + w.yinYang : ''}`]);
+    } else if (isBazi) {
       const w = r.dayMaster || {};
       meta.push(['命主', `${w.stem || ps[2].stem}${w.element || ''}${w.yinYang ? ' · ' + w.yinYang : ''}`]);
       meta.push(['空亡', ((r.pillars.day && r.pillars.day.kongwang) || []).join('') || '—']);
@@ -265,8 +547,11 @@
       meta.push(['盘号', r.shortId || '—']);
       meta.push(['生成', today()]);
     }
-    meta.push(['报告基准', today()]);
-    meta.push(['盘号', r.shortId || '—']);
+    // 全解封面自己带了基准与四柱，别再追加一遍（否则「报告基准」会印两行）
+    if (!(isBazi && frm)) {
+      meta.push(['报告基准', today()]);
+      meta.push(['盘号', r.shortId || '—']);
+    }
 
     const kpi = [];
     if (isBazi) {
@@ -305,7 +590,7 @@
       ${head ? `<p class="lead" style="margin:0 0 9mm;max-width:150mm">${esc(head)}</p>` : ''}
       <div class="meta">${meta.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
       <div class="kpi">${kpi.map(([k, v]) => `<div><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
-      <div class="sf" style="border-top:1px solid rgba(201,168,106,.18)">
+      <div class="sf">
         <b>烛微命盘 · ${esc(sys)}</b><span>${PG}</span>
       </div>`);
   }
@@ -344,7 +629,7 @@
       </table>
 
       <h2 class="rt">五行分量</h2>
-      ${wuxBar(wl)}
+      ${wuxBar(wl, elColor(opt.theme))}
       <p class="dim" style="font-size:8.6pt;margin-top:1.6mm">${
         wl.filter((x) => x.v <= 0.05).map((x) => x.k + '未透').join('、') || '五行皆见'
       }　·　分量取自插件同一套折算，不作吉凶判据</p>
@@ -461,6 +746,252 @@
     `));
   }
 
+  /* ── 全解：按「版」排的叙事页（数据来自 engine/full-read.js） ───── */
+  const FR_BUDGET = 40; // 一页按行计的预算；超出的版按块切到「（续）」，再由 autofit 微缩
+
+  function frCost(b) {
+    if (!b) return 0;
+    const lines = (s, per) => Math.ceil(String(s || '').length / (per || 52));
+    switch (b.t) {
+      case 'stats': return 5;
+      case 'cols': return 1 + Math.ceil((b.items || []).reduce((a, x) => a + 1.4 + lines(x.text, 30), 0) / 2);
+      case 'prose': return 1.6 + lines(b.text, 56);
+      // 表格按「最宽的一列折几行」计，而不是一律 1.5 行：
+      // 新补的三方四正、六亲位、十年逐年、十二宫总表都是 4–5 列，长句会折到 3–4 行。
+      case 'table': {
+        const cols = (b.cols || []).length || 3;
+        const per = cols >= 6 ? 7 : cols === 5 ? 9 : cols === 4 ? 11 : cols === 3 ? 15 : 22;
+        const rows = (b.rows || []).reduce((a, row) => a + 1.1 + Math.max(1, ...row.map((c) => lines(c, per))), 0);
+        return 2.4 + rows + (b.note ? lines(b.note, 50) : 0);
+      }
+      case 'list': return (b.items || []).reduce((a, x) => a + 3.2 + lines(x.text, 42) + (x.ev && x.ev.length ? 0.8 + lines(x.ev.join('　'), 38) : 0), 0);
+      case 'timeline': return (b.items || []).reduce((a, x) => a + 2.6 + lines(x.note, 30), 0);
+      case 'bars': return 9;
+      case 'kv': return Math.ceil((b.items || []).length / 2) * 1.5 + 1;
+      case 'action': return 1.4 + lines(b.text, 48)
+        + (Array.isArray(b.steps) ? b.steps.reduce((a, s) => a + 0.5 + lines(s, 44), 0) : 0)
+        + (b.avoid ? 1 + lines(b.avoid, 44) : 0) + (b.watch ? 1 + lines(b.watch, 44) : 0);
+      case 'evidence': return 1.6 + Math.ceil((b.items || []).length / 2);
+      case 'note': return 1 + lines(b.text, 60);
+      default: return 1;
+    }
+  }
+
+  function frBlock(b) {
+    if (!b) return '';
+    if (b.t === 'stats') {
+      return `<div class="fr-stats">${(b.items || []).map((x) => `<div class="fr-stat"><div class="k">${esc(x.k)}</div>
+        <div class="v">${esc(x.v)}${x.s ? `<small>${esc(x.s)}</small>` : ''}</div>${x.n ? `<div class="n">${esc(x.n)}</div>` : ''}</div>`).join('')}</div>`;
+    }
+    if (b.t === 'cols') {
+      return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}<div class="fr-cols">${(b.items || []).map((x) => `<div class="fr-col">
+        <div class="k">${esc(x.k)}</div>${x.v ? `<div class="v">${esc(x.v)}</div>` : ''}<p>${rich(x.text || '')}</p></div>`).join('')}</div>`;
+    }
+    if (b.t === 'prose') {
+      return `<div class="fr-sec">${b.h ? `<div class="h">${esc(b.h)}</div>` : ''}<p>${rich(b.text || '')}</p></div>`;
+    }
+    if (b.t === 'table') {
+      return `<div class="fr-tbwrap">${b.h ? `<div class="cap">${esc(b.h)}</div>` : ''}<table class="rt">
+        <thead><tr>${(b.cols || []).map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${(b.rows || []).map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        ${b.note ? `<p class="fr-tn">${esc(b.note)}</p>` : ''}</div>`;
+    }
+    if (b.t === 'list') {
+      return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}${(b.items || []).map((x) => `<div class="fr-item">
+        <div class="fr-ih">${x.p || x.no ? `<span class="p">${esc(x.p || x.no)}</span>` : ''}<b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}
+          ${x.conf ? `<span class="fr-conf">${esc(x.conf)}%<i style="--w:${Math.max(0, Math.min(100, Number(x.conf) || 0))}%"></i></span>` : ''}</div>
+        ${x.text ? `<p>${rich(x.text)}</p>` : ''}
+        ${x.ev && x.ev.length ? `<div class="fr-ev"><em>依据</em>${x.ev.map((e) => `<span>${esc(e)}</span>`).join('')}</div>` : ''}
+      </div>`).join('')}`;
+    }
+    if (b.t === 'timeline') {
+      return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}<div class="fr-tl">${(b.items || []).map((x) => `<div class="fr-tlrow">
+        <div class="fr-tly">${esc(x.year)}<small>${x.age != null ? `${x.age} 岁` : ''}</small></div>
+        <div class="fr-tlb"><b>${esc(x.title || '')}</b>${x.conf ? `<em>${esc(x.conf)}%</em>` : ''}<p>${esc(x.note || '')}</p></div>
+      </div>`).join('')}</div>`;
+    }
+    if (b.t === 'bars') {
+      const max = Math.max(0.001, ...(b.items || []).map((x) => Math.abs(Number(x.v) || 0)));
+      return `<div class="fr-bars">${(b.items || []).map((x) => {
+        const v = Number(x.v) || 0;
+        const h = Math.round(Math.abs(v) / max * 100);
+        return `<div class="fr-bcol"><div class="fr-bhalf top">${v > 0 ? `<i style="height:${h}%"></i>` : ''}</div>
+          <div class="fr-bhalf bot">${v < 0 ? `<i class="neg" style="height:${h}%"></i>` : ''}</div><span>${esc(x.label)}</span></div>`;
+      }).join('')}</div>`;
+    }
+    if (b.t === 'kv') {
+      return `<div class="fr-kv">${(b.items || []).map((x) => `<div class="fr-kvi"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>`;
+    }
+    if (b.t === 'action') {
+      const steps = (Array.isArray(b.steps) && b.steps.length)
+        ? `<ol class="fr-steps">${b.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : '';
+      const avoid = b.avoid ? `<p class="fr-avoid"><i>不要</i>${esc(b.avoid)}</p>` : '';
+      const watch = b.watch ? `<p class="fr-watch"><i>怎么验</i>${esc(b.watch)}</p>` : '';
+      return `<div class="fr-act"><b>${esc(b.p)}　${esc(b.title)}</b><p>${esc(b.text)}</p>${steps}${avoid}${watch}</div>`;
+    }
+    if (b.t === 'evidence') {
+      return `<div class="fr-ebox"><b>${esc(b.h || '本页依据')}</b>${(b.items || []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
+    }
+    if (b.t === 'note') return `<p class="fr-note">${esc(b.text)}</p>`;
+    return '';
+  }
+
+  /** 把一版按预算切成若干页：只在块边界断开，绝不切断一句话 */
+  function frChunks(p) {
+    // 附录（大运表＋口径＋四宫＋边界）信息密度最高，单独给更紧的预算，宁可多一页也不压字
+    const budget = p.id === "appendix" ? 34 : FR_BUDGET;
+    // 页头（标题 + 导语）不占块的 cost，但占真实高度；先扣掉，否则每页都在超一点。
+    const head = 4.6 + (p.lead ? Math.ceil(String(p.lead).length / 46) * 1.25 : 0);
+    const out = [];
+    let cur = [];
+    let cost = 0;
+    const flush = () => { if (cur.length) { out.push(cur); cur = []; cost = 0; } };
+    const put = (b, c) => {
+      if (cur.length && cost + c > budget) flush();
+      cur.push(b);
+      cost += c;
+    };
+    for (const b of p.blocks || []) {
+      let rest = b;
+      while (rest) {
+        const c = frCost(rest);
+        // 一整块装不下、又是可拆的 list：按条目切，宁可多一页，也不压字
+        if (c > budget && rest.t === 'list' && (rest.items || []).length > 1) {
+          const items = rest.items.slice();
+          let n = 0, acc = 0;
+          while (n < items.length) {
+            const one = frCost({ ...rest, items: [items[n]] });
+            if (n > 0 && acc + one + 0.8 > budget) break;
+            acc += one;
+            n += 1;
+          }
+          put({ ...rest, items: items.slice(0, n) }, acc);
+          const tail = items.slice(n);
+          rest = tail.length ? { ...rest, items: tail } : null;
+          continue;
+        }
+        put(rest, c);
+        rest = null;
+      }
+    }
+    flush();
+    if (out.length && head > budget * 0.4 && out[0].length > 1) {
+      // head 太大时首块单独成页，避免「标题 + 一块」就已顶满
+      const first = out[0].shift();
+      if (first) out.unshift([first]);
+    }
+    return out.length ? out : [[]];
+  }
+
+  function frPages(fr, opt) {
+    if (!fr || !Array.isArray(fr.plates) || !fr.plates.length) return [];
+    const pages = [];
+    fr.plates.forEach((p) => {
+      const chunks = frChunks(p);
+      chunks.forEach((blocks, ci) => {
+        pages.push(sheet({
+          plate: `PLATE ${p.no}${p.kicker ? ' · ' + p.kicker : ''}`,
+          right: ci ? `${p.no} 续` : (p.right || p.no),
+          sys: fr.system === 'ziwei' ? '紫微' : '八字', page: PG, foot: opt.foot
+        }, `
+          ${ci === 0 ? `<h1 class="fr-title">${esc(p.title)}</h1>
+            ${p.lead ? `<p class="fr-lead">${esc(p.lead)}</p>` : ''}`
+            : `<h1 class="fr-title">${esc(p.title)}（续）</h1>`}
+          ${blocks.map(frBlock).join('')}
+        `));
+      });
+    });
+    return pages;
+  }
+
+  /* ── 总览：Front matter，一页 ───────────────────────────── */
+  function overviewPage(o, r, opt) {
+    if (!o || !o.rows) return '';
+    const crossList = o.cross || [];
+    const tally = crossList.reduce((a, c) => {
+      const k2 = c.conclusion === '一致' ? 'same' : c.conclusion === '同向' ? 'along' : c.conclusion === '待核' ? 'pending' : 'tension';
+      a[k2] += 1;
+      return a;
+    }, { same: 0, along: 0, tension: 0, pending: 0 });
+    const cards = ['strength', 'medicine', 'pattern', 'agreement']
+      .map((k) => [k, o.scores && o.scores[k]]).filter((x) => x[1])
+      .map(([k, s]) => {
+        const foot = k === 'agreement' && crossList.length
+          ? [tally.same && `${tally.same} 一致`, tally.along && `${tally.along} 同向`,
+             tally.tension && `${tally.tension} 张力`, tally.pending && `${tally.pending} 待核`]
+              .filter(Boolean).join(' · ') + ` → ${s.score}（加权）` : ''
+        return `<div class="ov-card"><b>${esc(s.label)}</b><i>${esc(s.score)}</i><s>${esc(s.level.label)}</s>`
+          + `<p>${esc(s.note || '')}</p>${foot ? `<em>${esc(foot)}</em>` : ''}</div>`;
+      }).join('');
+
+    const cross = crossList.map((c) =>
+      `<tr><th>${esc(c.topic)}</th><td>${esc(c.bazi)}</td><td class="dim">${esc(c.ziwei)}</td><td>${esc(c.conclusion)}</td></tr>`).join('');
+
+    const head = `<tr><th>维度</th>${(o.stages || []).map((s) => `<th>${esc(s.label)}</th>`).join('')}</tr>`;
+    const trend = (o.rows || []).map((row) =>
+      `<tr><th>${esc(row.label)}</th>${row.cells.map((c) =>
+        `<td class="lv-${c.level}"><b>${c.score}</b><s>${esc(c.levelLabel)}</s></td>`).join('')}</tr>`).join('');
+
+    // 关键年落在哪个阶段：柱顶打三角。stage 的 from/to 是年龄，keyYears 是公历年，先折算。
+    const stages = o.stages || [];
+    const birthY = Number(String((o.meta && o.meta.birth) || '').slice(0, 4)) || 0;
+    const kyIdx = new Set((o.keyYears || []).map((k) => {
+      const age = k.year - birthY;
+      return stages.findIndex((s) => age >= s.from && age <= s.to);
+    }).filter((i) => i >= 0));
+    const allScores = (o.rows || []).flatMap((row) => row.cells.map((c) => c.score));
+    const loS = Math.min(...allScores), hiS = Math.max(...allScores);
+    // 柱高按本盘 30 格相对归一；分差不足 20 时不拉伸，免得把平盘画成大起伏
+    const normH = (v) => {
+      if (!allScores.length) return 60;
+      if (hiS - loS >= 20) return Math.round(25 + (v - loS) / (hiS - loS) * 75);
+      return Math.round(20 + Math.max(0, Math.min(100, v)) * 0.8);
+    };
+    const band = (o.rows || []).map((row) =>
+      `<div><span>${esc(row.label)}</span><div class="ov-g5">${row.cells.map((c, i) =>
+        `<i class="${c.level === 'shun' || c.level === 'ping' ? 'hi ' : ''}${kyIdx.has(i) ? 'k' : ''}"`
+        + ` style="height:${normH(c.score)}%"></i>`).join('')}</div></div>`).join('');
+
+    const concl = (o.conclusion || []).map((s, i) =>
+      `<p><b>${['定', '看', '界'][i] || '·'}</b>${esc(s)}</p>`).join('');
+
+    const years = (o.keyYears || []).slice(0, 5);
+    const yearsText = years.length ? years.map((k) => `${k.year}（${k.title}）`).join('　·　') : '—';
+
+    return sheet({
+      plate: 'FRONT MATTER · 总览', right: esc((o.meta && o.meta.structureText) || '').slice(0, 40),
+      sys: SYS_LABEL[r.system] || r.system || '', page: PG, foot: opt.foot,
+    }, `
+      <div class="eyebrow">Overview</div>
+      <h1 class="rt ov-h1">总览</h1>
+      <p class="dim" style="font-size:8.2pt;margin:0 0 3.2mm">
+        ${esc((o.meta && o.meta.pillars) || '')}　·　${esc((o.meta && o.meta.birth) || '')}　·　${esc((o.meta && o.meta.gender) === 'female' ? '坤造' : '乾造')}
+        　·　结构分是清晰度，不是概率。
+      </p>
+      <div class="ov">
+        <div><div class="ov-scores">${cards}</div>
+          <p class="ov-legend"><b>结构分</b> ≥75 顺　60–74 平　40–59 紧　&lt;40 弱　·　柱底竖线＝关键年落在这一段　·　柱高为本盘相对高低，非绝对分</p>
+        </div>
+
+        <div><p class="ov-h">两套系统，对得上吗</p>
+          <table class="ov ov-x">
+            <colgroup><col style="width:18%"><col style="width:30%"><col style="width:36%"><col style="width:16%"></colgroup>
+            <thead><tr><th>议题</th><th>八字给出的</th><th>紫微给出的</th><th>结论</th></tr></thead>
+          <tbody>${cross}</tbody></table></div>
+
+        <div><p class="ov-h">五个阶段，六处看什么</p>
+          <table class="ov ov-t">
+            <colgroup><col style="width:15mm">${(o.stages || []).map(() => '<col>').join('')}</colgroup>
+            <thead>${head}</thead><tbody>${trend}</tbody></table></div>
+
+        <div><p class="ov-h">走势</p><div class="ov-band">${band}</div></div>
+
+        <div class="ov-concl">${concl}</div>
+        <p class="ov-foot">要紧的年份：${esc(yearsText)}</p>
+      </div>
+    `);
+  }
+
   /* ── 逐年页 ─────────────────────────────────────────────── */
   function yearPage(r, opt) {
     const list = (r.liunian || []).slice(0, 10);
@@ -517,7 +1048,7 @@
       <td class="nowrap">${esc(p.status === 'broken' ? '破格' : p.status === 'ok' ? '成格' : (p.status || ''))}</td>
       <td class="dim" style="font-size:8pt">${esc((p.breaks || []).join('；') || '—')}</td></tr>`).join('');
 
-    return sheet({ plate: 'PLATE · 十二宫', right: `${esc((r.soul && r.soul.ganzhi) || '')}`, sys: '紫微', page: PG, foot: opt.foot }, `
+    return sheet({ plate: 'PLATE · 十二宫', right: `${esc((r.soul && r.soul.ganzhi) || '')}`, sys: '紫微', page: PG, foot: opt.foot, cls: 'zw-page' }, `
       <div class="eyebrow">The Twelve Palaces</div>
       <h1 class="rt">十二宫全图</h1>
       <div class="zw">
@@ -560,7 +1091,7 @@
       </div>
       <p class="dim" style="margin-top:8mm;font-size:8.6pt">内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
       <div style="margin-top:auto;text-align:center">
-        <div style="font:600 16pt/1.6 'Songti SC','STSong',serif;letter-spacing:.4em;color:#c9a86a">烛微命盘</div>
+        <div class="brand-mark">烛微命盘</div>
         <div class="dim" style="font-size:7.5pt;letter-spacing:.24em;margin-top:2mm">ZHUWEI YANXI · LOCAL COMPUTATION</div>
       </div>
     `);
@@ -589,16 +1120,28 @@
     const pages = [];
     const total = () => pages.length;
     const push = (html) => { if (html) pages.push(html); };
+    // 全解优先：有它时导出的是「十版」那册，旧的结构/解读/逐年页不再重复排一遍
+    const fr = (it && it.fullRead) || null;
+    if (fr) opt.fr = fr;
 
     push(coverPage(r, it, opt));
+    // 总览在封面之后、Plate I 之前：它是 front matter，占一页，不进十二版。
+    // 两条来源：单页版里 full-read 自带 overview；分块版里它另在 client.overview.js，
+    // 由 openPDF 补到 it.overview 上（那一趟可能失败，失败就当没有总览）。
+    const ov = (it && it.overview) || (fr && fr.overview) || null;
+    if (ov) push(overviewPage(ov, r, opt));
     if (r.system === 'bazi') {
       push(baziPlate(r, opt));
-      push(baziStructure(r, it, opt));
     } else if (r.system === 'ziwei') {
       push(ziweiPage(r, opt));
     }
-    interpretPages(it, opt).forEach(push);
-    if (r.system === 'bazi') push(yearPage(r, opt));
+    if ((r.system === 'bazi' || r.system === 'ziwei') && fr) {
+      frPages(fr, opt).forEach(push);
+    } else {
+      if (r.system === 'bazi') push(baziStructure(r, it, opt));
+      interpretPages(it, opt).forEach(push);
+      if (r.system === 'bazi') push(yearPage(r, opt));
+    }
 
     // 页数要等全部页拼完才知道，所以页码先占位、最后统一回填
     const n = pages.length + 1; // 尾页
@@ -612,6 +1155,10 @@
   /* ── 屏幕预览 + 打印 ────────────────────────────────────── */
   let root = null;
   let styled = false;
+  // mode = 用户这一次的选择（auto 跟随 / dark / light）；theme = 实际落到纸面上的那一套
+  const state = { last: null, mode: 'auto', theme: 'dark', mq: null, onMq: null, mo: null, docs: Object.create(null),
+    scale: 1, fit: true, onResize: null };
+  const ZOOM_MIN = 0.4, ZOOM_MAX = 2.4;
 
   /** 样式只注入一次：预览可能开合多次，重复插 <style> 会让页面越来越重 */
   function ensureStyle() {
@@ -636,66 +1183,277 @@
     return root;
   }
 
+  /**
+   * 当前宿主是深色还是浅色。
+   *
+   * dsh 换主题有三条路径，这里按可靠度依次认：① html/body 上的 data-theme / class；
+   * ② 渲染后的底色与字色（只换 --dsw-alias-* 变量、不挂标记时，只有这个能说明问题）；
+   * ③ 系统偏好。任一条能给出答案就返回，量不到才往下掉。
+   */
+  function detectTheme() {
+    const LUM = (r, g, b) => {
+      const lin = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+      return .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b);
+    };
+    const parse = (c) => {
+      const m = c && c.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(',').map(Number);
+      return { r: p[0], g: p[1], b: p[2], a: p[3] == null ? 1 : p[3] };
+    };
+    try {
+      const de = document.documentElement;
+      const bd = document.body;
+      const flag = [de && de.getAttribute('data-theme'), de && de.getAttribute('data-color-mode'),
+        bd && bd.getAttribute('data-theme')].filter(Boolean).join(' ').toLowerCase();
+      if (/dark|night|black/.test(flag)) return 'dark';
+      if (/light|day|white/.test(flag)) return 'light';
+      const cls = [de && de.className, bd && bd.className].filter(Boolean).join(' ').toLowerCase();
+      if (/(?:^|[\s-])(dark|night|theme-dark|dsh-dark)(?:$|[\s-])/.test(cls)) return 'dark';
+      if (/(?:^|[\s-])(light|theme-light|dsh-light)(?:$|[\s-])/.test(cls)) return 'light';
+      // ② 量渲染结果：先底色，再看字色（深色主题的字一定偏亮）
+      let bg = null;
+      for (let n = bd; n && !bg; n = n.parentElement) {
+        const c = parse(getComputedStyle(n).backgroundColor);
+        if (c && c.a > .5) bg = c;
+      }
+      if (bg) {
+        const l = LUM(bg.r, bg.g, bg.b);
+        if (l < .25) return 'dark';
+        if (l > .72) return 'light';
+      }
+      if (bd) {
+        const fg = parse(getComputedStyle(bd).color);
+        if (fg && LUM(fg.r, fg.g, fg.b) > .6) return 'dark';
+      }
+    } catch (e) { /* 取不到样式就退回系统偏好 */ }
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch (e) { return 'light'; }
+  }
+
+  /** 只重排纸面，不重建壳：切外观时滚动位置与按钮状态都保住 */
+  function paint() {
+    if (!root || !state.last) return;
+    state.theme = state.mode === 'auto' ? detectTheme() : state.mode;
+    // 先把外观类切过去：颜色立刻变，用户点下去就有反馈，
+    // 不必等下面那一次 build（插件面板里那份排版要几百毫秒，等它就会像“没反应”）
+    root.classList.toggle('lt', state.theme === 'light');
+    document.body.classList.toggle('mp-lt', state.theme === 'light');
+    const tip = root.querySelector('.mp-rt-bar .tip');
+    if (tip) tip.textContent = state.theme === 'light' ? '浅色纸面 · 直接打印，省墨' : '深色纸面 · 打印时勾选「背景图形」';
+    root.querySelectorAll('[data-rt-theme]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-rt-theme') === state.mode));
+    });
+
+    const stage = root.querySelector('.mp-rt-stage');
+    if (!stage) return;
+    // 深浅两套纸面的正文结构一样，只有颜色与个别色板不同——按外观各存一份，
+    // 第二次起切换只换 HTML，不再重排。原来每次点外观都重跑 build + autofit，
+    // 12 页逐档试字号要触发布局几十次，插件面板里就是几秒的假死。
+    let slot = state.docs[state.theme];
+    if (!slot) {
+      let doc = null;
+      try { doc = build(state.last, { theme: state.theme }); } catch (e) { console.error('[metaphysics] 排版导出失败', e); }
+      if (!doc) return;
+      slot = state.docs[state.theme] = { html: doc.html, pfs: null };
+    }
+    const y = root.scrollTop;
+    stage.innerHTML = slot.html; // html-sink:ok slot.html 由 build() 内 esc()/rich() 逐段转义
+    // 量过的档位直接套用；没量过才走一遍逐档试排（只在新外观第一次出现时发生）
+    if (slot.pfs) applyPf(root, slot.pfs);
+    else slot.pfs = autofit(root);
+    fitScale(root);
+    root.scrollTop = y;
+  }
+
+  /** 空闲时把另一套外观也排好，用户点「浅色」时就不用等那一次 build */
+  function warmTheme() {
+    const other = state.theme === 'light' ? 'dark' : 'light';
+    if (!state.last || state.docs[other]) return;
+    const run = () => {
+      if (!state.last || state.docs[other]) return;
+      try {
+        const doc = build(state.last, { theme: other });
+        if (doc) state.docs[other] = { html: doc.html, pfs: null };
+      } catch (e) { /* 预热失败不影响当前预览，真切换时会再试一次并把错误抛给调用方 */ }
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2500 });
+    else setTimeout(run, 400);
+  }
+
+
+  /** 跟随模式下的重判：系统偏好变了、宿主换了主题类，都重排一次 */
+  function bindThemeWatch() {
+    unbindThemeWatch();
+    try {
+      const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq && typeof mq.addEventListener === 'function') {
+        state.mq = mq;
+        state.onMq = () => { if (state.mode === 'auto') paint(); };
+        mq.addEventListener('change', state.onMq);
+      }
+    } catch (e) { /* 老宿主没有 matchMedia */ }
+    try {
+      if (typeof MutationObserver === 'function') {
+        state.mo = new MutationObserver(() => { if (state.mode === 'auto') paint(); });
+        state.mo.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['class', 'data-theme', 'data-color-mode', 'style'],
+        });
+      }
+    } catch (e) { /* 没有 MutationObserver 就只在系统偏好变化时重判 */ }
+  }
+
+  function unbindThemeWatch() {
+    if (state.mq && state.onMq) {
+      try { state.mq.removeEventListener('change', state.onMq); } catch (e) { /* 忽略 */ }
+    }
+    state.mq = null;
+    state.onMq = null;
+    if (state.mo) { try { state.mo.disconnect(); } catch (e) { /* 忽略 */ } }
+    state.mo = null;
+  }
+
   function close() {
-    document.body.classList.remove('mp-reporting');
+    unbindThemeWatch();
+    document.body.classList.remove('mp-reporting', 'mp-lt');
     if (root) { root.remove(); root = null; }
     document.removeEventListener('keydown', onKey);
+    if (state.onResize) { window.removeEventListener('resize', state.onResize); state.onResize = null; }
+    state.last = null;
+    state.fit = true;
+    state.scale = 1;
+    // 排版缓存跟着这张盘走：换了盘再开，旧 HTML 不能留着
+    state.docs = Object.create(null);
   }
 
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
   }
 
-  function open(last) {
-    let doc = null;
-    try { doc = build(last); } catch (e) { console.error('[metaphysics] 排版导出失败', e); }
-    if (!doc) { alert('这张盘还没有可导出的结果。'); return; }
+  function onClick(e) {
+    const t = e.target && e.target.closest ? e.target.closest('[data-rt],[data-rt-theme],[data-rt-zoom]') : null;
+    if (!t) return;
+    if (t.dataset.rtTheme) {
+      state.mode = t.dataset.rtTheme;
+      paint();
+      return;
+    }
+    if (t.dataset.rtZoom) { zoomBy(t.dataset.rtZoom); return; }
+    if (t.dataset.rt === 'close') close();
+    if (t.dataset.rt === 'print') { try { window.print(); } catch (err) { console.error(err); } }
+  }
+
+  // 缩放两档手动 + 一档适应。手动倍率只活在这一次预览里，关掉就复位，
+  // 免得下次打开还停在上次的怪倍率上。
+  function zoomBy(kind) {
+    if (!root) return;
+    const stage = root.querySelector('.mp-rt-stage');
+    if (!stage) return;
+    if (kind === 'fit') {
+      state.fit = true;
+    } else {
+      const cur = Number(stage.style.getPropertyValue('--rt-scale')) || state.scale || 1;
+      state.fit = false;
+      const next = kind === 'in' ? cur * 1.15 : cur / 1.15;
+      state.scale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    }
+    fitScale(root);
+  }
+
+  function open(last, opts) {
+    // 先试排一次：没有结果就别开空壳
+    let probe = null;
+    try { probe = build(last); } catch (e) { console.error('[metaphysics] 排版导出失败', e); }
+    if (!probe) { alert('这张盘还没有可导出的结果。'); return; }
     close();
+    state.last = last;
+    state.mode = (opts && opts.theme) || 'auto';
+    state.fit = true;
+    state.scale = 1;
     const el = ensureRoot();
     const shell = `<div class="mp-rt-bar">
         <b>精装 PDF · 预览</b>
         <span class="sp"></span>
-        <span class="tip">深色纸面 · 打印时勾选「背景图形」</span>
+        <span class="seg" role="group" aria-label="纸面外观">
+          <button type="button" data-rt-theme="auto" aria-pressed="true" title="跟随宿主的深浅外观">跟随外观</button>
+          <button type="button" data-rt-theme="dark" aria-pressed="false" title="墨底鎏金，适合屏幕阅读">深色</button>
+          <button type="button" data-rt-theme="light" aria-pressed="false" title="宣纸赭石，直接打印省墨">浅色</button>
+        </span>
+        <span class="tip"></span>
+        <span class="zoom" role="group" aria-label="预览缩放">
+          <button type="button" data-rt-zoom="out" title="缩小纸面">−</button>
+          <span class="zoom-val">100%</span>
+          <button type="button" data-rt-zoom="in" title="放大纸面">＋</button>
+          <button type="button" data-rt-zoom="fit" aria-pressed="true" title="撑满可视宽度">适应</button>
+        </span>
         <button type="button" class="pri" data-rt="print">打印 / 存为 PDF</button>
         <button type="button" data-rt="close">关闭</button>
       </div>
-      <div class="mp-rt-stage">${doc.html}</div>`;
-    // 纸面 HTML 由 build() 内的 esc()/rich() 逐段转义，doc.html 是它的返回值
-    el.innerHTML = shell; // html-sink:ok doc.html 全部经 esc()/rich() 生成
+      <div class="mp-rt-stage"></div>`;
+    el.innerHTML = shell; // html-sink:ok 静态壳，不含任何用户输入
     document.body.classList.add('mp-reporting');
     document.addEventListener('keydown', onKey);
-    el.addEventListener('click', (e) => {
-      const b = e.target && e.target.closest ? e.target.closest('[data-rt]') : null;
-      if (!b) return;
-      if (b.dataset.rt === 'close') close();
-      if (b.dataset.rt === 'print') { try { window.print(); } catch (err) { console.error(err); } }
-    });
-    // 窄屏：把 A4 纸面等比缩到可视宽度，避免横向滚动
-    fitScale(el);
-    autofit(el);
-    window.addEventListener('resize', () => fitScale(el), { once: true });
+    el.addEventListener('click', onClick);
+    paint();
     el.scrollTop = 0;
+    bindThemeWatch();
+    warmTheme();
+    // 拖动窗口（或拉起侧栏）时跟着重算，否则纸面会悬在角落不跟手
+    if (state.onResize) window.removeEventListener('resize', state.onResize);
+    state.onResize = () => { if (root) fitScale(root); };
+    window.addEventListener('resize', state.onResize);
   }
 
   // 纸面高 296.5mm，内容若略超就按档微缩字号与行距，避免任何一页被切断
+  // （浅色版字数一样、字宽略窄，所以两套外观都走这一步）
+  // 返回值是每页最终用的档位：同一套外观第二次出现时直接套用，别再逐档试一遍。
   function autofit(el) {
     const steps = [1, 0.96, 0.92, 0.88, 0.84];
-    el.querySelectorAll('.sheet').forEach((sh) => {
+    const pfs = [];
+    el.querySelectorAll('.sheet').forEach((sh, i) => {
+      let used = 1;
       for (const s of steps) {
         if (sh.scrollHeight - sh.clientHeight <= 2) break;
         sh.style.setProperty('--pf', String(s));
+        used = s;
       }
+      pfs[i] = used;
+    });
+    return pfs;
+  }
+
+  function applyPf(el, pfs) {
+    let i = 0;
+    el.querySelectorAll('.sheet').forEach((sh) => {
+      const v = pfs[i];
+      i += 1;
+      if (v && v !== 1) sh.style.setProperty('--pf', String(v));
     });
   }
 
+  // 纸面缩放：适应模式下只缩不放（窄容器贴边、宽容器保持 100%），
+  // 手动模式下按用户档位走，两种都把当前比例写回工具栏，别让人猜。
   function fitScale(el) {
     const stage = el.querySelector('.mp-rt-stage');
     if (!stage) return;
-    const w = stage.clientWidth - 20;
+    const box = stage.clientWidth - 20;
     const mm = 210 * 96 / 25.4;
-    const s = Math.min(1, w / mm);
+    let s = state.fit ? Math.min(1, box / mm) : state.scale;
+    if (!isFinite(s) || s <= 0) s = 1;
+    state.scale = s;
     stage.style.setProperty('--rt-scale', s.toFixed(4));
+    const lab = el.querySelector('.mp-rt-bar .zoom-val');
+    if (lab) lab.textContent = Math.round(s * 100) + '%';
+    const fitBtn = el.querySelector('.mp-rt-bar [data-rt-zoom="fit"]');
+    if (fitBtn) fitBtn.setAttribute('aria-pressed', state.fit ? 'true' : 'false');
   }
 
-  window.__MP_REPORT = { build, open, close, CSS };
+  window.__MP_REPORT = { build, open, close, detectTheme, CSS };
 })();
+
+
+
+
+

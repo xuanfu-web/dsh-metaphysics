@@ -107,10 +107,10 @@ header{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-bo
   border:0;background:none;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-align:left}
 .rc-main b{font-weight:600}
 .rc-main span{font-size:11.5px;color:var(--dim)}
-.rc-main i{font-style:normal;font-size:10.5px;color:var(--faint)}
-.rc-del{width:26px;border:0;border-left:1px solid var(--line);background:none;color:var(--faint);
+.rc-main i{font-style:normal;font-size:10.5px;color:var(--dim)}
+.rc-del{width:26px;border:0;border-left:1px solid var(--line);background:none;color:var(--dim);
   font:inherit;font-size:15px;line-height:1;cursor:pointer}
-.rc-del:hover{color:var(--red);background:var(--panel)}
+.rc-del:hover{color:var(--bad);background:var(--panel)}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:12px}
 .tgroup{padding:14px 14px 12px;border:1px solid var(--line);border-radius:14px;
   background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--bg)));box-shadow:var(--shadow)}
@@ -483,6 +483,8 @@ function page() {
   const compose = fs.readFileSync(path.join(root, 'src', 'compose.js'), 'utf8');
   // 精装排版导出：只进单文件页（宿主面板不印整本报告），自带样式与打印分页
   const report = fs.readFileSync(path.join(root, 'src', 'report.js'), 'utf8');
+  // 全解的页面内渲染：只进单文件页，宿主面板没有这份样式时自动跳过
+  const fullView = fs.readFileSync(path.join(root, 'src', 'full-read-view.js'), 'utf8');
   // 图标内联成 data URI：单文件页经常被单独拷到桌面/微信里打开，旁边没有 icon.svg 时
   // Chrome 会对 favicon 发一次请求并报 ERR_FILE_NOT_FOUND——功能无恙，但控制台永远一条红。
   // 894 B 的 SVG 转 base64 约 1.2 KB，换掉一条噪音和一个额外请求，值。
@@ -922,7 +924,9 @@ ${core}
 ${kit}
 ${compose}
 ${report}
+${fullView}
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: window.__PP.CSS }));
+if (window.__MP_FULL) window.__MP_FULL.install();
 </script>
 <script>
 ${ui}

@@ -90,26 +90,18 @@ const ensureEngine = typeof window.__mpEnsureEngine === 'function'
   ? window.__mpEnsureEngine
   : async () => window.Engine;
 const CSS = `
-/* 整个侧栏面板铺宣纸：暖白渐变为底 + feTurbulence 纤维噪点平铺。
-   background-attachment:local 让纹理跟着滚动内容走，长页面不会下半截露白。
-   噪点用 colorMatrix 压到很低的 alpha（0.09），只做纸感不糊字。 */
+/* 侧栏底色跟宿主令牌走：宿主换主题时，字色与表面一起换，不会出现“字跟宿主、底跟系统”。
+   纹理只留一层中性灰噪点，深浅底上都只是极轻的纤维，不再写死暖白/墨黑两套图。 */
 .mp-wrap{height:100%;width:100%;box-sizing:border-box;overflow:auto;padding:20px 24px 40px;color:var(--dsw-alias-label-primary);font-size:14px;container-type:inline-size;
-  background-color:#f5f1e8;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.28 0 0 0 0 0.25 0 0 0 0 0.20 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E"),linear-gradient(180deg,#f8f5ee,#f1ede3);
-  background-attachment:local,local}
-/* 暗色主题：纸换成墨底，纹理改浅色纤维，别把整侧栏刷成白纸 */
-@media screen and (prefers-color-scheme:dark){
-  .mp-wrap{background-color:#171714;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.82 0 0 0 0 0.80 0 0 0 0 0.75 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1c1b18,#141311)}
-}
+  background-color:var(--dsw-alias-bg-base,var(--dsw-alias-bg-layer-1,#f5f1e8));
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E");
+  background-attachment:local}
 /* 内容统一收在同一列居中，避免宽屏下输入框拉成一条 */
 .mp-wrap>*{max-width:940px;margin-left:auto;margin-right:auto}
 /* ── 表单卡片：等宽栅格，问题独占一行，按钮落在右下 ── */
-.mp-panel{position:relative;background:
-  linear-gradient(180deg,#f7f4ec,color-mix(in srgb,#f2eee4 88%,#ece7da));border:1px solid #d8d2c2;border-radius:16px;padding:18px 20px 16px;margin-bottom:16px;
+.mp-panel{position:relative;background:var(--dsw-alias-bg-layer-1,#f7f4ec);border:1px solid var(--dsw-alias-border-l1,#d8d2c2);border-radius:16px;padding:18px 20px 16px;margin-bottom:16px;
   box-shadow:0 1px 2px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent),0 16px 34px -30px color-mix(in srgb,var(--dsw-alias-label-primary) 45%,transparent)}
 .mp-panel>*{position:relative;z-index:1}
-@media screen and (prefers-color-scheme:dark){.mp-panel{background:linear-gradient(180deg,#1c1b18,#24221d);border-color:#4a453a}}
 .mp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:end}
 .mp-lbl{display:block;height:18px;line-height:18px;font-size:12.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mp-checks{display:flex;gap:20px;flex-wrap:wrap;margin-top:13px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}
@@ -135,10 +127,9 @@ const CSS = `
 .mp-viewsw button:hover{color:var(--dsw-alias-label-primary)}
 .mp-viewsw button.on{background:var(--dsw-alias-brand-primary);color:var(--mp-on-brand,#fff)}
 .mp-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:10px}
-.mp-tgroup{padding:12px 12px 10px;border:1px solid #ded7c7;border-radius:14px;
-  background:linear-gradient(180deg,rgba(253,251,246,.82),rgba(247,243,234,.72));
+.mp-tgroup{padding:12px 12px 10px;border:1px solid var(--dsw-alias-border-l1,#ded7c7);border-radius:14px;
+  background:var(--dsw-alias-bg-layer-2,#f7f3ea);
   box-shadow:0 1px 2px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
-@media screen and (prefers-color-scheme:dark){.mp-tgroup{border-color:#4a453a;background:linear-gradient(180deg,rgba(38,37,32,.82),rgba(30,29,25,.72))}}
 .mp-tgroup-head h2{display:flex;align-items:center;gap:7px;margin:0;font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary);letter-spacing:.06em}
 .mp-tgroup-head h2::before{content:"";flex:none;width:7px;height:7px;border-radius:2px;background:var(--dsw-alias-brand-primary)}
 .mp-tgroup-head p{margin:3px 0 9px;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary)}
@@ -192,7 +183,7 @@ const CSS = `
 .mp-wl-z{font-weight:600;color:var(--dsw-alias-brand-primary,#3b6fe0)}
 .mp-wl-m,.mp-wl-tm,.mp-wl-tg,.mp-wl-no{font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8f9a)}
 .mp-wl-tag{display:inline-block;margin:0 6px 4px 0;padding:1px 8px;border-radius:999px;background:var(--dsw-alias-fill-tertiary,#eceef2)}
-.mp-wl-tag.on{background:var(--dsw-alias-brand-primary,#3b6fe0);color:#fff}
+.mp-wl-tag.on{background:var(--dsw-alias-brand-primary,#3b6fe0);color:var(--mp-on-brand,#fff)}
 .mp-wl-sec,.mp-wl-note{font-size:13px;line-height:1.6;padding-bottom:5px}
 .mp-wl-sec em{font-style:normal;margin-right:6px}
 .mp-wl-steps{display:flex;flex-direction:column;gap:3px}
@@ -206,13 +197,13 @@ const CSS = `
 .mp-ty-cell{position:relative;border-radius:8px;background:var(--dsw-alias-fill-tertiary,#eceef2);padding:7px 6px;text-align:center;font-size:12px;min-height:50px}
 .mp-ty-cell b{display:block;font-size:13px}
 .mp-ty-cell em{font-style:normal;font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8f9a)}
-.mp-ty-cell.on{background:var(--dsw-alias-brand-primary,#3b6fe0);color:#fff}
-.mp-ty-cell.on em{color:rgba(255,255,255,.82)}
+.mp-ty-cell.on{background:var(--dsw-alias-brand-primary,#3b6fe0);color:var(--mp-on-brand,#fff)}
+.mp-ty-cell.on em{color:var(--mp-on-brand,#fff)}
 .mp-ty-cell.mid{opacity:.5}
-.mp-ty-mark{position:absolute;top:3px;right:4px;font-style:normal;font-size:10px;padding:0 4px;border-radius:999px;background:#fff;color:var(--dsw-alias-brand-primary,#3b6fe0)}
+.mp-ty-mark{position:absolute;top:3px;right:4px;font-style:normal;font-size:10px;padding:0 4px;border-radius:999px;background:var(--mp-on-brand,#fff);color:var(--dsw-alias-brand-primary,#3b6fe0)}
 .mp-ty-jx{font-weight:600}
-.mp-ty-jx.xiong{color:#b3261e}
-.mp-ty-jx.buhe{color:#a86a00}
+.mp-ty-jx.xiong{color:var(--dsw-alias-state-error-primary,#b3261e)}
+.mp-ty-jx.buhe{color:var(--dsw-alias-state-warning-primary,#a86a00)}
 .mp-ty-jx.daji{color:var(--dsw-alias-brand-primary,#3b6fe0);font-weight:700}
 .mp-ty-jx.ji{color:var(--dsw-alias-brand-primary,#3b6fe0)}
 .mp-ty-mark.s{top:19px;background:var(--dsw-alias-fill-tertiary,#eceef2);color:var(--dsw-alias-label-secondary,#5a6070)}
@@ -312,6 +303,8 @@ const CSS = `
   box-shadow:0 10px 20px -14px var(--dsw-alias-brand-primary);transition:transform .14s,filter .14s,box-shadow .14s}
 .mp-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .mp-btn:active{transform:none;filter:brightness(.98)}
+.mp-btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;filter:none!important}
+.mp-btn.ghost:disabled:hover{background:transparent;color:var(--dsw-alias-label-secondary)}
 .mp-btn.ghost{background:transparent;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);box-shadow:none}
 .mp-btn.ghost:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);filter:none}
 .mp-seg{display:flex;width:100%;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;overflow:hidden;height:36px}
@@ -716,12 +709,20 @@ function storeSet(key, val) { window.__PP.storeSet(key, val); }
 // 拼表单指纹一定会漏字段（漏一个就串盘）；args 本来就是计算的输入，哈希它最准。
 // 条目存整份 result（含 it / trend / caliber 等），命中就 setResult 直出，不重算。
 const RESULT_KEY = 'mp.panel.result.v1';
-const RESULT_SCHEMA = 1;
+// 2：0.88.0 起 it 多了 fullRead。旧缓存条目没有这一层，命中就会退回五维解析，
+// 把 schema 抬一格让它们自然过期，比在读取处逐条补算便宜。
+// 3：紫微也接全解；旧紫微条目同样没有 fullRead，再抬一格。
+const RESULT_SCHEMA = 3;
 const RESULT_MAX = 6;
 const RESULT_ITEM_MAX = 500000;
 // 单条 500k × 6 条就可能越过 localStorage 的配额；总预算再压一道，
 // 存不下时按时间从旧到新退场，至少保证这次的结果一定进得去。
 const RESULT_TOTAL_MAX = 1600000;
+
+// 精装 PDF 预览是独立分块：只点「存 PDF」时才取；在途请求共用一次，失败清空可重试
+let REPORT_PENDING = null;
+// 总览的数据层（client.overview.js，8KB gzip）也只取一次：点过一回「存 PDF」之后就不再拉
+let OVERVIEW_PENDING = null;
 
 // 自检计数：实机验「同参数不重算」不必靠猜，控制台读 window.__MPStats 即可。
 // 只记次数，不记任何输入内容。
@@ -1476,6 +1477,20 @@ function App() {
       if (it && r.cross && Engine.crossSection) {
         it.sections = [...(it.sections || []), Engine.crossSection(r.cross)];
       }
+      // 全解：八字与紫微各一套。版次叙事与独立页共用 full-read；八字按同一组出生信息现算紫微，
+      // 紫微直接读当前盘。算不出来就退化成原解析，失败静默。
+      if (it && k === 'bazi' && Engine.buildFullRead) {
+        try {
+          let zw = null;
+          try {
+            zw = Engine.compute({ system: 'ziwei', datetime, gender: genderV, trueSolar: tsV });
+          } catch (e) { zw = null; }
+          it.fullRead = Engine.buildFullRead(r, { zw });
+        } catch (e) { it.fullRead = null; }
+      }
+      if (it && k === 'ziwei' && Engine.buildZiweiFullRead) {
+        try { it.fullRead = Engine.buildZiweiFullRead(r); } catch (e) { it.fullRead = null; }
+      }
       // timed：这次结果是否真的用到了「起卦时刻」（梅花数字起卦不用）
       const timed = kindOf(k) === 'cast' && (k !== 'meihua' || mh === 'time');
       // 生时校正要按「这张盘用的出生信息」反推，而不是表单此刻的值：用户改完没重排时
@@ -1888,9 +1903,30 @@ function App() {
 
   const copyResult = () => {
     try {
-      const text = result && result.r && result.r.summary ? result.r.summary : '';
+      // 与「存 .md」同一份文字：盘面 + 解析；只复制 summary 会让用户以为解析被截断了
+      const text = result && result.r
+        ? (Engine.renderText ? Engine.renderText(result.r) : (result.r.summary || ''))
+        : '';
       if (!text) return;
-      navigator.clipboard.writeText(text).then(() => setCopied('已复制'), () => setCopied('复制失败'));
+      const legacy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = !!(document.execCommand && document.execCommand('copy'));
+          ta.remove();
+          return ok;
+        } catch (e) { return false; }
+      };
+      const done = (ok) => setCopied(ok ? '已复制' : '复制失败');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => done(true), () => done(legacy()));
+        return;
+      }
+      done(legacy());
     } catch (e) { setCopied('复制失败'); }
   };
   /** 复制问事提示：把当前盘 + 问题打包，方向映射到问事类型；命盘类不会渲染这个按钮 */
@@ -2086,21 +2122,111 @@ function App() {
     }
   };
 
-  /** 存长图：Canvas 直出 PNG（一页读懂 + 首张表），零依赖 */
-  const downloadCard = () => {
-    if (!result || !result.r) return;
-    try {
-      const url = PP.summaryCardPNG ? PP.summaryCardPNG(result.r, result.it) : '';
-      if (!url) { setCopied('当前环境不支持 Canvas 导出'); return; }
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `烛微命盘摘要-${result.r.system}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch (e) {
-      console.error('[metaphysics] 长图导出失败', e);
+  /**
+   * 存长图：Canvas 直出 PNG（一页读懂 + 首张表），零依赖。
+   *
+   * 这里原来只有一句 a.download，在桌面壳里等于没保存：<a download> 遇到 data: URL
+   * 常常被宿主静默拦掉，既不落盘也不抛错，用户只看到「点了没反应」。现在生成与保存
+   * 分开做，保存走 PP.saveDataURL 的三级降级，每一步都给得出话。
+   */
+  const downloadCard = async () => {
+    if (!result || !result.r) { setNotice('还没有可导出的结果，先排一次盘'); return; }
+    if (!PP || typeof PP.summaryCardPNG !== 'function') {
+      setNotice('当前宿主缺少长图组件，可以改用「存 PDF」');
+      return;
     }
+    setNotice('正在生成长图…');
+    let url = '';
+    try { url = PP.summaryCardPNG(result.r, result.it); } catch (e) { url = ''; }
+    if (!url) {
+      const why = PP.summaryCardPNG.lastError ? '：' + PP.summaryCardPNG.lastError : '';
+      setNotice('长图生成失败' + why + '；可以先点「存 PDF」');
+      return;
+    }
+    const name = `烛微命盘摘要-${result.r.system}.png`;
+    let res;
+    try {
+      res = typeof PP.saveDataURL === 'function'
+        ? await PP.saveDataURL(url, name)
+        : { ok: false, how: '', reason: '当前版本缺少保存组件' };
+    } catch (e) {
+      res = { ok: false, how: '', reason: (e && e.message) || String(e) };
+    }
+    if (res.ok) {
+      if (res.how === 'desktop' || res.how === 'picker') {
+        setNotice(`已保存：${res.path ? res.path : name}`);
+      } else {
+        setNotice(`已交给下载：${name}；没看到文件就再点一次，或用「存 PDF」`);
+      }
+      return;
+    }
+    if (res.how === 'window') {
+      setNotice('宿主没有下载通道，已在新窗口打开图片，右键「图片另存为」即可');
+      return;
+    }
+    if (res.how === 'cancel') { setNotice('已取消保存'); return; }
+    setNotice('长图保存失败：' + (res.reason || '未知原因') + '；可以改用「存 PDF」');
+  };
+
+  /** 打开精装 PDF 预览：报告模块按需取 client.report.js，不排盘也绝不加载 20KB */
+  const openPDF = async () => {
+    if (!result || !result.r) return;
+    const at = result.at || {};
+    const snapshot = Object.assign({}, result, {
+      date: at.date || result.date || '',
+      time: at.time || result.time || '',
+      gender: result.gender || gender,
+    });
+    const open = (R) => {
+      try { R.open(snapshot); }
+      catch (e) { setNotice('PDF 预览打开失败：' + (e && e.message ? e.message : String(e))); }
+    };
+    // 总览单独成块（client.overview.js），点开时才补这一趟。
+    // 紫微现算一次，是为了让「两套系统对得上吗」那张表不全是「待核」；算不出来就退成待核，不挡 PDF。
+    const ensureOverview = async () => {
+      const it = snapshot.it;
+      if (!it) return;
+      if (!it.overview && it.fullRead && it.fullRead.overview) it.overview = it.fullRead.overview;
+      if (it.overview) return;
+      try {
+        if (!window.__MP_OVERVIEW && typeof require === 'function' && typeof require.async === 'function') {
+          OVERVIEW_PENDING = OVERVIEW_PENDING || require.async('./client.overview.js')
+            .catch((e) => { OVERVIEW_PENDING = null; throw e; });
+          await OVERVIEW_PENDING;
+        }
+        const OV = window.__MP_OVERVIEW;
+        if (!OV || typeof OV.buildOverview !== 'function' || !snapshot.r) return;
+        let zw = null;
+        if (snapshot.r.system === 'bazi' && window.Engine && typeof window.Engine.compute === 'function') {
+          try {
+            zw = window.Engine.compute({
+              system: 'ziwei',
+              datetime: [snapshot.date, snapshot.time].filter(Boolean).join('T'),
+              gender: snapshot.gender,
+              trueSolar: snapshot.trueSolar !== false,
+            });
+          } catch (e) { zw = null; }
+        }
+        it.overview = OV.buildOverview({ bazi: snapshot.r, ziwei: zw });
+      } catch (e) { /* 少的是一页总览，不是十二版；这里不拦 */ }
+    };
+    await ensureOverview();
+    if (window.__MP_REPORT && typeof window.__MP_REPORT.open === 'function') { open(window.__MP_REPORT); return; }
+    if (typeof require !== 'function' || typeof require.async !== 'function') {
+      setNotice('当前宿主不支持 PDF 预览；先点「存 .md」或「存长图」，或到网页版导出。');
+      return;
+    }
+    if (!REPORT_PENDING) {
+      REPORT_PENDING = require.async('./client.report.js')
+        .then(() => {
+          if (!window.__MP_REPORT || typeof window.__MP_REPORT.open !== 'function') throw new Error('报告模块未注册');
+          return window.__MP_REPORT;
+        })
+        .catch((e) => { REPORT_PENDING = null; throw e; });
+    }
+    REPORT_PENDING.then(open, (e) => {
+      setNotice('PDF 预览加载失败：' + (e && e.message ? e.message : String(e)) + '；可先存 .md。');
+    });
   };
 
   const btnStyle = { fontSize: 12, padding: '5px 12px' };
@@ -2898,11 +3024,17 @@ function App() {
     }) : null,
 
     result ? h('div', { key: 'bar', className: 'mp-bar' },
-      h('button', { className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px' }, onClick: copyResult },
-        copied || '复制文字结果'),
+      h('button', {
+        className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px' },
+        onClick: copyResult, title: '复制盘面 + 原解析文字；十版全解请用「存 PDF」',
+      }, copied || '复制文字结果'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
-        onClick: downloadReport, title: '导出盘面 + 解析（含一页读懂、三张表）为 Markdown',
+        onClick: openPDF, title: '打开 A4 精装预览：封面、盘面、十版全解、方法页；可打印或另存为 PDF',
+      }, '存 PDF'),
+      h('button', {
+        className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
+        onClick: downloadReport, title: '导出盘面 + 原解析为 Markdown；十版全解请用「存 PDF」',
       }, '存 .md'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
@@ -2910,7 +3042,8 @@ function App() {
       }, '存长图'),
       result.kind !== 'guanyin' ? h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
-        onClick: saveToCases, title: '把这张盘的参数存进卦例库，日后可回填重排、标应验',
+        onClick: saveToCases, disabled: !!caseSaved,
+        title: caseSaved ? '这张盘已经在本机卦例库里，不用重复存' : '把这张盘的参数存进卦例库，日后可回填重排、标应验',
       }, caseSaved ? '已存入卦例库' : '存入卦例库') : null) : null,
 
     // 应验提示：说清「只在本地」，给一个关掉的口子。不自动存盘、不催、不问第二遍
@@ -2940,7 +3073,7 @@ function App() {
       }, '问进对话'),
       // 桥接自检只给一句人话：真的点不出去时也有退路（复制提问）。诊断数字只在 dev 视图露。
       (COMPOSER.ref ? null : h('div', { key: 'bridgediag', className: 'mp-note', style: { marginTop: 6, fontSize: 11, flexBasis: '100%' } },
-        '本机对话窗没接上：点「问进对话」会把提问复制到剪贴板，自己粘进对话窗就行。'
+        '本机对话窗没接上：下面「问进对话」和「复制提问」都会把提问放进剪贴板，选一条粘进对话窗就行。'
         + (devView() ? '（' + bridgeDiagText() + '）' : ''))),
       chatNote ? h('div', { key: 'chatnote', className: 'mp-note', style: { marginTop: 6, fontSize: 12, flexBasis: '100%' } }, chatNote) : null) : null,
 
@@ -3016,7 +3149,7 @@ function App() {
           style: { color: 'inherit' },
           title: '点开直接写邮件，不用复制任何东西',
         }, '1129440028@qq.com'),
-        '　·　GitHub issues　·　',
+        '　·　',
         // 腾讯频道：排盘求助 / 命例交流 / 功能与bug / 术语与依据 四个版块都在那儿，
         // 比在邮件里来回问更快，也比 issue 更适合贴盘面截图。
         h('a', {
@@ -3026,7 +3159,8 @@ function App() {
           style: { color: 'inherit' },
           title: '腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据',
         }, '交流频道'),
-        '　·　微信群 dsh-metaphysics',
+        // GitHub 已在上面「开 issue」里（会先复制反馈报告）；微信群二维码在页脚落款里，
+        // 这里不再重复第三个入口。
         fbNote ? h('span', { className: 'mp-fb-note' }, '　' + fbNote) : null)),
     // 卦例抽屉：不占 tab——tab 是「排盘体系」，卦例是查看类入口，混进 TABS 会被当成要出生时辰的体系
     casesOpen ? h('div', {
@@ -3111,21 +3245,71 @@ function syncOnBrand() {
     // 量不到（无 body / getComputedStyle 不可用）就让 CSS 的 #fff 兜底，不抛
   }
 }
+
+// 宿主主题不一定是系统主题：DSH 可能在 html/body 上挂 class、data-theme、
+// data-color-mode，或者只改内联变量。结果卡的纸面色要跟宿主走，不能跟系统走。
+// 先读显式标记；没有标记就看 body/html 的实际底色亮度；都没有才退回系统偏好。
+function detectHostTheme() {
+  try {
+    const de = document.documentElement;
+    const bd = document.body;
+    const flags = [
+      de && de.className, de && de.getAttribute('data-theme'), de && de.getAttribute('data-color-mode'),
+      bd && bd.className, bd && bd.getAttribute('data-theme'), bd && bd.getAttribute('data-color-mode'),
+    ].filter(Boolean).join(' ');
+    if (/(^|[\s_-])(dark|night|dim)([\s_-]|$)/i.test(flags)) return 'dark';
+    if (/(^|[\s_-])(light|day)([\s_-]|$)/i.test(flags)) return 'light';
+    const read = (node) => {
+      if (!node) return '';
+      try { return getComputedStyle(node).backgroundColor || ''; } catch (e) { return ''; }
+    };
+    // body 常常是 transparent，真正铺底的是 html；逐个试，别在第一层就停。
+    for (const node of [bd, de]) {
+      const bg = read(node);
+      const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/.exec(bg);
+      if (!m || (m[4] !== undefined && parseFloat(m[4]) <= 0.4)) continue;
+      const c = [m[1], m[2], m[3]].map((v) => {
+        v = parseInt(v, 10) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      return lum < 0.45 ? 'dark' : 'light';
+    }
+  } catch (e) { /* 量不到就走系统偏好 */ }
+  try {
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  } catch (e) { return 'light'; }
+}
+function syncHostTheme() {
+  try {
+    const root = document.documentElement;
+    if (!root) return;
+    const theme = detectHostTheme();
+    if (root.getAttribute('data-mp-theme') !== theme) root.setAttribute('data-mp-theme', theme);
+  } catch (e) { /* 没有 documentElement 就交给 CSS 的媒体查询兜底 */ }
+}
 function watchOnBrand() {
   if (onBrandWatched) return;
   onBrandWatched = true;
-  syncOnBrand();
+  const syncAll = () => { syncHostTheme(); syncOnBrand(); };
+  syncAll();
   try {
     const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-    if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', syncOnBrand);
+    if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', syncAll);
   } catch (e) { /* 老宿主没有 matchMedia，忽略 */ }
-  // 宿主切换主题不一定是改系统偏好，也可能换 html 上的 class / data-theme
+  // 宿主切换主题不一定是改系统偏好，也可能换 html/body 上的 class、data-theme、data-color-mode，
+  // 或只改内联 CSS 变量。两处都看，别漏了 body 级主题。
   try {
-    if (typeof MutationObserver === 'function' && document.documentElement) {
-      new MutationObserver(syncOnBrand).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'data-theme'],
-      });
+    if (typeof MutationObserver === 'function') {
+      const observe = (node) => {
+        if (!node) return;
+        new MutationObserver(syncAll).observe(node, {
+          attributes: true,
+          attributeFilter: ['class', 'data-theme', 'data-color-mode', 'style'],
+        });
+      };
+      observe(document.documentElement);
+      observe(document.body);
     }
   } catch (e) { /* 没有 MutationObserver 就只在首次与系统偏好变化时同步 */ }
 }
