@@ -999,7 +999,7 @@ function SeatSwitch() {
   };
   return h('label', { className: 'mp-chk', title: locked ? '由宿主 profile 配置指定，要改请改 profile' : '关「命理·问」，重启生效' },
     h('input', { type: 'checkbox', checked: on, disabled: locked, onChange: toggle }),
-    on ? ' 入口开关' : ' 关');
+    on ? ' 对话入口：开' : ' 对话入口：关');
 }
 
 function App() {

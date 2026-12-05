@@ -116,3 +116,7 @@ ok('SeatSwitch 在 profile 指定时禁用并按生效值显示',
   && /locked\s*\?\s*COMPOSER\.conversationSeats !== false/.test(appSrc)
   && /checked: on, disabled: locked, onChange: toggle/.test(appSrc));
 ok('注释里不再提不存在的 setConversationSeats', !appSrc.includes('setConversationSeats'));
+// 开关的文案要带状态。原来开着写「入口开关」（像个栏目名）、关掉只写「关」，
+// 用户找不到也没法确认自己点的是哪一个——实测有人问「我怎么就没看到」。
+ok('开关文案带当前状态', appSrc.includes("on ? ' 对话入口：开' : ' 对话入口：关'"));
+ok('不再出现无状态的裸「关」标签', !/on \? ' 入口开关' : ' 关'/.test(appSrc));
