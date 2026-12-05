@@ -80,6 +80,8 @@ log(`origin：${remoteUrl || '(未设置)'}`);
 log(`私钥：${fs.existsSync(keyPath) ? '已存在' : '不存在'} ${keyPath}`);
 const cfgText = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
 log(`ssh config 托管块：${cfgText.includes(MARK) ? '已装' : '未装'}`);
+const sc = spawnSync('git', ['config', 'core.sshCommand'], { cwd: root, encoding: 'utf8' });
+log(`core.sshCommand：${(sc.stdout || '').trim() || '(未设，会退回随包 ssh，必崩)'}`);
 
 if (checkOnly) {
   const r = spawnSync('git', ['ls-remote', 'origin', '-h', 'refs/heads/main'],
@@ -144,6 +146,21 @@ if (/^\s*Host\s+github\.com\b/m.test(cleaned)) {
 }
 fs.writeFileSync(configPath, head + block, 'utf8');
 log('ssh config 已写入托管块');
+
+// ── 3.5 让 git 用原生 ssh ───────────────────────────────────
+// git 随包带的 ssh.exe 和 sh.exe 在同一个 bash-ipc 目录，同样死在
+// "couldn't create signal pipe, Win32 error 5" 上——只把 origin 改成 SSH 还不够，
+// 必须用 core.sshCommand 把它指到 System32 里那份原生 OpenSSH。
+const sshExe = findSsh();
+const cur = spawnSync('git', ['config', 'core.sshCommand'], { cwd: root, encoding: 'utf8' });
+const curVal = (cur.stdout || '').trim();
+if (curVal !== sshExe) {
+  const set = spawnSync('git', ['config', 'core.sshCommand', sshExe], { cwd: root, encoding: 'utf8' });
+  if (set.status !== 0) die(`设 core.sshCommand 失败：${set.stderr || ''}`);
+  log(`core.sshCommand 已设为 ${sshExe}`);
+} else {
+  log('core.sshCommand 已经是原生 ssh');
+}
 
 // ── 4. origin 改 SSH ────────────────────────────────────────
 const want = `git@github.com:${slug.owner}/${slug.repo}.git`;
