@@ -22,6 +22,12 @@ _*.png
 _panel-harness.html
 _panel-react.js
 _panel-client.js
+_panel-full.js
+# 按键审计的临时宿主（_r9-btn.mjs 生成，与 e2e 同一套 harness）
+_btn-react.js
+_btn-client.js
+_btn-full.js
+_btn-harness.html
 
 # 自动发布：状态/锁/日志（配置在 ~/.dsh，不入库）
 .autopublish-state.json

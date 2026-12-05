@@ -84,6 +84,10 @@ ok('独立页存档案与载入都恢复两个开关', /trueSolar: !\(tsBox && !
   && /tsBox\.checked = p\.trueSolar !== false/.test(ui) && /lzBox\.checked = p\.lateZi !== false/.test(ui));
 ok('塔罗不入历史（随机抽牌不可复现）', /k !== 'tarot'/.test(app));
 ok('历史可清空', /const clearHist = /.test(app) && /saveHistory\(\[\]\)/.test(app));
+// 「清空」和「卦例库」并排，读起来像「清空卦例库」；它清的只是「最近排过」。
+ok('清空按钮写明清的是什么', /'清空最近'/.test(app) && /卦例库不动/.test(app));
+// 追问框空着点「追问」原来直接 return，按钮像坏的；现在给一句提示。
+ok('空输入点追问有提示', /if \(!askText\.trim\(\)\) \{ setNotice\(/.test(app));
 
 if (fail > 0) { console.log(`FAIL ${fail} 项`); process.exit(1); }
 console.log(`\n${pass} 项全部通过`);

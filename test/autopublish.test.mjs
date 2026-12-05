@@ -10,6 +10,9 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 // 测试自己也可能被「自动发布」调度起来跑（它会把整套测试跑一遍）：
 // 用独立的锁文件，避免外层实例占着锁、内层实例直接跳过而误判成通过。
 const TEST_LOCK = path.join(root, '.qa-autopublish-test.lock');
+// 上一次跑被中途掐掉（Ctrl-C、闸门超时）会把这个锁留下：之后每个用例都被当成「另一个实例在跑」
+// 直接跳过、退出码 0，于是 4 条断言一起红，看着像发布器坏了。开跑先清一次。
+try { fs.unlinkSync(TEST_LOCK); } catch { /* 本来就没有 */ }
 const run = (args) => spawnSync(process.execPath, ['tools/autopublish.mjs', ...args], {
   cwd: root, encoding: 'utf8', env: { ...process.env, AUTOPUBLISH_LOCK: TEST_LOCK },
 });

@@ -2136,7 +2136,9 @@ h3.mp-env-adv-h{display:block}
    * select / checkbox 没有 readOnly 只能 disabled；disabled 不改 value，
    * collectArgs() 读到的参数不会因此失真，缓存键也不会漂。
    */
-  const ASK_FREE = '.mp-askfree,.mp-askbox,.mp-askblock,.mp-askonly';
+  // 「对话入口」是开关设置、不是出生参数：它跟着出生信息一起被锁，出盘后就再也改不动，
+  // 而它的标题还写着「点这里关」——所以和问事层一样列进豁免名单。
+  const ASK_FREE = '.mp-askfree,.mp-askbox,.mp-askblock,.mp-askonly,.mp-seat';
   pp.ASK_FREE = ASK_FREE;
   pp.lockParams = function (root, locked) {
     if (!root || !root.querySelectorAll) return 0;

@@ -244,6 +244,8 @@ const CSS = `
    缩进用的是面板自己那一套网格，这里只压视觉，不动布局。 */
 .mp-panel.mp-locked .mp-input,.mp-panel.mp-locked .mp-textarea{opacity:.62;cursor:default}
 .mp-panel.mp-locked .mp-input:hover,.mp-panel.mp-locked .mp-textarea:hover{border-color:var(--dsw-alias-border-l1)}
+/* 勾选框只有 disabled、没有 readOnly，锁住后照样黑字可点 */
+.mp-panel.mp-locked .mp-chk{cursor:default;opacity:.62}
 /* ── 人格问卷：4 题一页，1–5 单选；题面与刻度说明都来自引擎 ── */
 .mp-quiz-wrap{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px}
 .mp-quiz-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -997,7 +999,7 @@ function SeatSwitch() {
     setOn(!on);
     try { window.localStorage.setItem('metaphysics.conversationSeats', on ? 'off' : 'on'); } catch (e) { /* 存储被禁用 */ }
   };
-  return h('label', { className: 'mp-chk', title: locked ? '由宿主 profile 配置指定，要改请改 profile' : '关「命理·问」，重启生效' },
+  return h('label', { className: 'mp-chk mp-seat', title: locked ? '由宿主 profile 配置指定，要改请改 profile' : '关「命理·问」，重启生效' },
     h('input', { type: 'checkbox', checked: on, disabled: locked, onChange: toggle }),
     on ? ' 对话入口：开' : ' 对话入口：关');
 }
@@ -1963,7 +1965,8 @@ STATS.cacheHits++;
 
   /** 追问：只从已算好的盘面取数，不重排 */
   const doAsk = () => {
-    if (!result || !result.r || !askText.trim()) return;
+    if (!result || !result.r) return;
+    if (!askText.trim()) { setNotice('先写一句要问的，再点追问'); return; }
     try {
       setFx(Engine.followup ? Engine.followup(result.r, askText.trim()) : null);
     } catch (e) { setFx({ question: askText.trim(), ok: false, answer: '追问失败：' + (e && e.message ? e.message : e), evidence: [], confidence: '弱' }); }
@@ -2968,7 +2971,7 @@ STATS.cacheHits++;
       h('div', { className: 'mp-hist-h' },
         h('span', null, hist.length ? '最近排过' : '卦例库'),
         h('span', { className: 'mp-hist-acts' },
-          hist.length ? h('button', { className: 'mp-hist-clear', onClick: clearHist }, '清空') : null,
+          hist.length ? h('button', { className: 'mp-hist-clear', onClick: clearHist, title: '只清「最近排过」，卦例库不动' }, '清空最近') : null,
           h('button', { className: 'mp-hist-clear mp-hist-more', onClick: openCases },
             cases.length ? `卦例库 ${cases.length}` : '卦例库'))),
       h('div', { className: 'mp-hist-list' }, hist.map((x, i) =>

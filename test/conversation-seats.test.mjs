@@ -116,6 +116,14 @@ ok('SeatSwitch 在 profile 指定时禁用并按生效值显示',
   && /locked\s*\?\s*COMPOSER\.conversationSeats !== false/.test(appSrc)
   && /checked: on, disabled: locked, onChange: toggle/.test(appSrc));
 ok('注释里不再提不存在的 setConversationSeats', !appSrc.includes('setConversationSeats'));
+
+// 面板出盘后整片参数区转只读（PP.lockParams 扫 input/select/textarea 加 disabled）。
+// 这个开关不是出生参数，被一起锁住就再也点不动，而它的 title 还写着「点这里关」。
+const kitSrc = fs.readFileSync(new URL('../src/panel-kit.js', import.meta.url), 'utf8');
+ok('对话入口挂 mp-seat 标记', /className: 'mp-chk mp-seat'/.test(appSrc));
+ok('mp-seat 进了参数锁豁免名单', /const ASK_FREE = [^\n]*\.mp-seat/.test(kitSrc));
+ok('只读态下勾选框有禁用外观（不能只有 disabled）',
+  /\.mp-panel\.mp-locked \.mp-chk\{[^}]*opacity/.test(appSrc));
 // 开关的文案要带状态。原来开着写「入口开关」（像个栏目名）、关掉只写「关」，
 // 用户找不到也没法确认自己点的是哪一个——实测有人问「我怎么就没看到」。
 ok('开关文案带当前状态', appSrc.includes("on ? ' 对话入口：开' : ' 对话入口：关'"));
