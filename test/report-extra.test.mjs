@@ -117,6 +117,20 @@ const BZ = compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male
   ok('结论排在四柱之前', bz.drawn.indexOf('结论') < bz.drawn.indexOf('四柱'));
   ok('解释不再整段搬上卡：不再有「一页读懂」，也没有首张表', !bz.drawn.includes('一页读懂') && !bz.drawn.some((t) => t.includes('大运表')));
 
+  // 折行：101 个字正好占满一行（桩里 1 字 = 8px、行宽 812），第 102 个字是「，」。
+  // 旧写法直接换行，卡上就出现一行以「，」开头；现在要把前一个字一起带下去。
+  const CR = '甲'.repeat(101) + '，' + '乙'.repeat(30);
+  const cr = makeCard({
+    r: { system: 'star', factHead: { headline: '一句结论' }, brief: { lead: CR } },
+    it: null,
+  });
+  ok('折行不把逗号甩到行首', !cr.drawn.some((t) => /^[，。、；：]/.test(t)), cr.drawn.filter((t) => t.includes('甲')).map((t) => t.slice(-2)).join('|'));
+  ok('逗号跟着前一个字一起走', cr.drawn.some((t) => t.includes('甲，')));
+  // 整行只剩一个字（六爻的「爻」、合盘的「。」）比少画一个字更难看
+  const ONE = '丙'.repeat(101) + '丁';
+  const one = makeCard({ r: { system: 'star', factHead: { headline: '一句结论' }, brief: { lead: ONE } }, it: null });
+  ok('折行不留下单字行', !one.drawn.some((t) => /^[丙丁]$/.test(t.trim())), one.drawn.filter((t) => t.includes('丙') || t.includes('丁')).map((t) => t.slice(-2)).join('|'));
+
   // 紫微：十二宫逐格画，主星带亮度与四化
   const ZW = compute({ system: 'ziwei', datetime: '1990-05-12T09:30', gender: 'male', address: '河北石家庄', withInterpret: true });
   const zw = makeCard({ r: ZW, it: ZW.interpret });

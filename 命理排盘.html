@@ -14857,7 +14857,9 @@ function buildHepan(input) {
     score: { total: pct, level },
     detail,
     dimensions: [
-      dim('stem', '日主关系', stemScore, `你的日主 ${aStem}${aWx}，对方 ${bStem}${bWx}。${aToB.text}；${bToA.text}。`),
+      // 双向都写，但两边说的是同一件事的两面：不点明就像「对方克我…；我克对方…」自相矛盾。
+      // 也不能拆成「你这边看 / 对方那边看」——后半句里的「对方」会变成读者自己，绕。
+      dim('stem', '日主关系', stemScore, `你的日主 ${aStem}${aWx}，对方 ${bStem}${bWx}。${aToB.text}（以对方为主看，是同一件事的另一面：${bToA.text}）。`),
       dim('gong', '夫妻宫（日支）', gong.score, `${gong.name}：${gong.text}。你日支 ${aZhi}，对方日支 ${bZhi}。`),
       dim('wuxing', '五行互补', compScore, compNotes.join('；') + '。'),
     ],
@@ -35458,8 +35460,17 @@ function trendSummary(r) {
     system: 'trend',
     title: '先看这一条线：这些年大致什么走势',
     chips: uniq([seg.ganZhi, `${seg.startAge}–${seg.endAge} 岁`, cur ? `${cur.age} 岁` : '']),
-    lead: `这条线按 ${(r.meta && r.meta.toAge) || pts.length} 岁排到 ${pts[pts.length - 1].year} 年，共 ${segs.length} 步大运。`
-      + nowLine,
+    // 线只画到 100 岁，大运却排到 108 岁（十步），原来一句「按 100 岁排到 2089 年，共 10 步大运」
+    // 与下面的「辛卯 99–108 岁」自相矛盾。这两个数各自是对的，分开说清。
+    lead: (() => {
+      const toAge = (r.meta && r.meta.toAge) || pts.length;
+      const lastY = pts.length ? pts[pts.length - 1].year : '';
+      const lastSegEnd = segs.length ? segs[segs.length - 1].endAge : 0;
+      return (lastSegEnd > toAge
+        ? `这条线画到 ${toAge} 岁（${lastY} 年），大运排到 ${lastSegEnd} 岁，共 ${segs.length} 步。`
+        : `这条线按 ${toAge} 岁排到 ${lastY} 年，共 ${segs.length} 步大运。`)
+        + nowLine;
+    })(),
     sections: [
       { h: '这一步的基调', t: `这一步里各年的平均分是 ${avg.toFixed(0)}，${tone}（全盘平均 ${allAvg.toFixed(0)}）。分数是相对刻度，不是绝对值。` },
       { h: '这些年里最亮和最闷的', t: `${best.length ? `高点：${best.slice(0, 2).join('、')}` : '没有特别高的点'}；${worst.length ? `低点：${worst.slice(0, 2).join('、')}` : '没有特别低的点'}。高点适合推进，低点适合收口。` },
@@ -44005,7 +44016,8 @@ function convertText(r) {
 function numerologyText(r) {
   return [
     `【生命数字】${r.meta.date}（西方数字学，与八字/紫微不可互证）`,
-    ...r.parts.map((p) => `${p.name}：${p.number}（${p.meaning.title}）　${p.meaning.keywords}\n　倾向：${p.meaning.tendency}\n　课题：${p.meaning.lesson}`),
+    // lesson 原文以「课题是」起头，前面已经标了「课题：」，不剥掉就是「课题：课题是落地与界限…」
+    ...r.parts.map((p) => `${p.name}：${p.number}（${p.meaning.title}）　${p.meaning.keywords}\n　倾向：${p.meaning.tendency}\n　课题：${String(p.meaning.lesson).replace(/^课题是/, '')}`),
   ].join('\n');
 }
 
@@ -50126,7 +50138,10 @@ h3.mp-env-adv-h{display:block}
         numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
         wuyunliuqi: '五运六气', convert: '公农历换算', mbti: '十六型人格', constitution: '中医体质',
       };
-      const systemLabel = (cardIt && cardIt.systemLabel) || SYS_NAME[sys] || sys || '命理报告';
+      // 信封里的 systemLabel 只是 SYSTEM_LABEL 查不到时回落的 r.system（奇门、合盘就没有中文名），
+      // 所以纯 ASCII 的标签一律换成上表的中文名，别让卡上写着「qimen · 盘面」。
+      const rawLabel = String((cardIt && cardIt.systemLabel) || '');
+      const systemLabel = /^[\x20-\x7e]+$/.test(rawLabel) ? (SYS_NAME[sys] || rawLabel) : (rawLabel || SYS_NAME[sys] || sys || '命理报告');
       const W = 900;
       const PAD = 44;
       const CW = W - PAD * 2;
@@ -50148,14 +50163,57 @@ h3.mp-env-adv-h{display:block}
       tmp.height = 4200;
       const ctx = tmp.getContext ? tmp.getContext('2d') : null;
       if (!ctx) return '';
+      // 折行不能只管宽度：标点落在行首（「，所以这一卦不取用神」）、整行只剩一个「。」、
+      // 用空格分组的串被切在组中间（黄历十二时辰切成「酉」/「辛·朱雀凶」），
+      // 单看都像排版事故。三条规则依次是：避头尾、优先在空格处断、别留单字行。
+      const NO_HEAD = '，。、；：？！）〕】》」』”’…·%,.;:?!)]}';
+      const NO_TAIL = '（〔【《「『“‘([{';
       const wrap = (text, maxWidth) => {
+        const s = String(text);
         const out = [];
         let cur = '';
-        for (const ch of String(text)) {
-          const test = cur + ch;
-          if (ctx.measureText(test).width > maxWidth && cur) { out.push(cur); cur = ch; } else cur = test;
+        const fits = (t) => ctx.measureText(t).width <= maxWidth;
+        for (let i = 0; i < s.length; i += 1) {
+          const ch = s[i];
+          if (cur && !fits(cur + ch)) {
+            // ① 标点不许起头：把上一字一起带下去
+            if (NO_HEAD.includes(ch) && cur.length > 1) {
+              const carry = cur.slice(-1);
+              out.push(cur.slice(0, -1));
+              cur = carry + ch;
+              continue;
+            }
+            // ② 前括号不许留在行末：一起带下去
+            if (NO_TAIL.includes(cur.slice(-1)) && cur.length > 1) {
+              const carry = cur.slice(-1);
+              out.push(cur.slice(0, -1));
+              cur = carry + ch;
+              continue;
+            }
+            // ③ 用空格分组的串（奇门九宫、黄历十二时辰、大运条）优先在组间断，
+            //    否则「酉辛·朱雀凶」会被切成「酉」+「辛·朱雀凶」。
+            const gap = Math.max(cur.lastIndexOf('　'), cur.lastIndexOf(' '));
+            if (gap > cur.length * 0.5) {
+              out.push(cur.slice(0, gap));
+              cur = cur.slice(gap + 1) + ch;
+            } else {
+              out.push(cur);
+              cur = ch;
+            }
+            continue;
+          }
+          cur += ch;
         }
         if (cur) out.push(cur);
+        // ④ 单字成行（「爻」「。」单独一行）比少画一个字更难看：从上一行借一个字下来
+        for (let i = 1; i < out.length; i += 1) {
+          if (out[i].length > 2 || out[i - 1].length < 2) continue;
+          const borrow = out[i - 1].slice(-1) + out[i];
+          if (fits(borrow)) {
+            out[i - 1] = out[i - 1].slice(0, -1);
+            out[i] = borrow;
+          }
+        }
         return out.length ? out : [''];
       };
       const mark = (text, maxWidth) => {

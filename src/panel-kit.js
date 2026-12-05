@@ -5704,7 +5704,10 @@ h3.mp-env-adv-h{display:block}
         numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
         wuyunliuqi: '五运六气', convert: '公农历换算', mbti: '十六型人格', constitution: '中医体质',
       };
-      const systemLabel = (cardIt && cardIt.systemLabel) || SYS_NAME[sys] || sys || '命理报告';
+      // 信封里的 systemLabel 只是 SYSTEM_LABEL 查不到时回落的 r.system（奇门、合盘就没有中文名），
+      // 所以纯 ASCII 的标签一律换成上表的中文名，别让卡上写着「qimen · 盘面」。
+      const rawLabel = String((cardIt && cardIt.systemLabel) || '');
+      const systemLabel = /^[\x20-\x7e]+$/.test(rawLabel) ? (SYS_NAME[sys] || rawLabel) : (rawLabel || SYS_NAME[sys] || sys || '命理报告');
       const W = 900;
       const PAD = 44;
       const CW = W - PAD * 2;
@@ -5726,14 +5729,57 @@ h3.mp-env-adv-h{display:block}
       tmp.height = 4200;
       const ctx = tmp.getContext ? tmp.getContext('2d') : null;
       if (!ctx) return '';
+      // 折行不能只管宽度：标点落在行首（「，所以这一卦不取用神」）、整行只剩一个「。」、
+      // 用空格分组的串被切在组中间（黄历十二时辰切成「酉」/「辛·朱雀凶」），
+      // 单看都像排版事故。三条规则依次是：避头尾、优先在空格处断、别留单字行。
+      const NO_HEAD = '，。、；：？！）〕】》」』”’…·%,.;:?!)]}';
+      const NO_TAIL = '（〔【《「『“‘([{';
       const wrap = (text, maxWidth) => {
+        const s = String(text);
         const out = [];
         let cur = '';
-        for (const ch of String(text)) {
-          const test = cur + ch;
-          if (ctx.measureText(test).width > maxWidth && cur) { out.push(cur); cur = ch; } else cur = test;
+        const fits = (t) => ctx.measureText(t).width <= maxWidth;
+        for (let i = 0; i < s.length; i += 1) {
+          const ch = s[i];
+          if (cur && !fits(cur + ch)) {
+            // ① 标点不许起头：把上一字一起带下去
+            if (NO_HEAD.includes(ch) && cur.length > 1) {
+              const carry = cur.slice(-1);
+              out.push(cur.slice(0, -1));
+              cur = carry + ch;
+              continue;
+            }
+            // ② 前括号不许留在行末：一起带下去
+            if (NO_TAIL.includes(cur.slice(-1)) && cur.length > 1) {
+              const carry = cur.slice(-1);
+              out.push(cur.slice(0, -1));
+              cur = carry + ch;
+              continue;
+            }
+            // ③ 用空格分组的串（奇门九宫、黄历十二时辰、大运条）优先在组间断，
+            //    否则「酉辛·朱雀凶」会被切成「酉」+「辛·朱雀凶」。
+            const gap = Math.max(cur.lastIndexOf('　'), cur.lastIndexOf(' '));
+            if (gap > cur.length * 0.5) {
+              out.push(cur.slice(0, gap));
+              cur = cur.slice(gap + 1) + ch;
+            } else {
+              out.push(cur);
+              cur = ch;
+            }
+            continue;
+          }
+          cur += ch;
         }
         if (cur) out.push(cur);
+        // ④ 单字成行（「爻」「。」单独一行）比少画一个字更难看：从上一行借一个字下来
+        for (let i = 1; i < out.length; i += 1) {
+          if (out[i].length > 2 || out[i - 1].length < 2) continue;
+          const borrow = out[i - 1].slice(-1) + out[i];
+          if (fits(borrow)) {
+            out[i - 1] = out[i - 1].slice(0, -1);
+            out[i] = borrow;
+          }
+        }
         return out.length ? out : [''];
       };
       const mark = (text, maxWidth) => {

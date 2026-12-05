@@ -260,7 +260,9 @@ export function buildHepan(input) {
     score: { total: pct, level },
     detail,
     dimensions: [
-      dim('stem', '日主关系', stemScore, `你的日主 ${aStem}${aWx}，对方 ${bStem}${bWx}。${aToB.text}；${bToA.text}。`),
+      // 双向都写，但两边说的是同一件事的两面：不点明就像「对方克我…；我克对方…」自相矛盾。
+      // 也不能拆成「你这边看 / 对方那边看」——后半句里的「对方」会变成读者自己，绕。
+      dim('stem', '日主关系', stemScore, `你的日主 ${aStem}${aWx}，对方 ${bStem}${bWx}。${aToB.text}（以对方为主看，是同一件事的另一面：${bToA.text}）。`),
       dim('gong', '夫妻宫（日支）', gong.score, `${gong.name}：${gong.text}。你日支 ${aZhi}，对方日支 ${bZhi}。`),
       dim('wuxing', '五行互补', compScore, compNotes.join('；') + '。'),
     ],

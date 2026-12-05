@@ -2041,7 +2041,8 @@ function convertText(r) {
 function numerologyText(r) {
   return [
     `【生命数字】${r.meta.date}（西方数字学，与八字/紫微不可互证）`,
-    ...r.parts.map((p) => `${p.name}：${p.number}（${p.meaning.title}）　${p.meaning.keywords}\n　倾向：${p.meaning.tendency}\n　课题：${p.meaning.lesson}`),
+    // lesson 原文以「课题是」起头，前面已经标了「课题：」，不剥掉就是「课题：课题是落地与界限…」
+    ...r.parts.map((p) => `${p.name}：${p.number}（${p.meaning.title}）　${p.meaning.keywords}\n　倾向：${p.meaning.tendency}\n　课题：${String(p.meaning.lesson).replace(/^课题是/, '')}`),
   ].join('\n');
 }
 

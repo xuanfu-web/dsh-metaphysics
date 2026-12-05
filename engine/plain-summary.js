@@ -769,8 +769,17 @@ function trendSummary(r) {
     system: 'trend',
     title: '先看这一条线：这些年大致什么走势',
     chips: uniq([seg.ganZhi, `${seg.startAge}–${seg.endAge} 岁`, cur ? `${cur.age} 岁` : '']),
-    lead: `这条线按 ${(r.meta && r.meta.toAge) || pts.length} 岁排到 ${pts[pts.length - 1].year} 年，共 ${segs.length} 步大运。`
-      + nowLine,
+    // 线只画到 100 岁，大运却排到 108 岁（十步），原来一句「按 100 岁排到 2089 年，共 10 步大运」
+    // 与下面的「辛卯 99–108 岁」自相矛盾。这两个数各自是对的，分开说清。
+    lead: (() => {
+      const toAge = (r.meta && r.meta.toAge) || pts.length;
+      const lastY = pts.length ? pts[pts.length - 1].year : '';
+      const lastSegEnd = segs.length ? segs[segs.length - 1].endAge : 0;
+      return (lastSegEnd > toAge
+        ? `这条线画到 ${toAge} 岁（${lastY} 年），大运排到 ${lastSegEnd} 岁，共 ${segs.length} 步。`
+        : `这条线按 ${toAge} 岁排到 ${lastY} 年，共 ${segs.length} 步大运。`)
+        + nowLine;
+    })(),
     sections: [
       { h: '这一步的基调', t: `这一步里各年的平均分是 ${avg.toFixed(0)}，${tone}（全盘平均 ${allAvg.toFixed(0)}）。分数是相对刻度，不是绝对值。` },
       { h: '这些年里最亮和最闷的', t: `${best.length ? `高点：${best.slice(0, 2).join('、')}` : '没有特别高的点'}；${worst.length ? `低点：${worst.slice(0, 2).join('、')}` : '没有特别低的点'}。高点适合推进，低点适合收口。` },
