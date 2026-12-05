@@ -629,14 +629,14 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
       <p>本页由插件在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
       <h2 class="rt">这套算法固定在哪几条上</h2>
       <ul style="margin:0 0 3mm;padding-left:5mm;font-size:8.8pt;line-height:1.8;color:#b9b1a0">
-        <li>取格看月令、透干优先；旺衰按「得令即旺」再看得地得势——所以身强偏强占一半以上，这是口径，不是人人都强。喜忌扶抑为主、调候为辅，从格只认真从。</li>
+        <li>取格看月令、透干优先；旺衰按得令、得地、得势三项加权判定——得令权重最大，所以身强偏强占一半以上，这是口径，不是人人都强。喜忌按「调候优先、扶抑校验」：气候没到失衡时，仍以扶抑为主；从格只认真从。</li>
         <li>紫微按《全书》安星与十干四化，亮度用六位对称那一版；格局只对会照立，判不了的写「未判」。</li>
         <li>与别家最可能差的三处：旺衰是否加权、贪狼亮度用逐宫表还是对称表、从格是否反转喜忌。都没有唯一解，选一个并写明。</li>
       </ul>
       <h2 class="rt">已知边界</h2>
       ${n.length?`<ul style="margin:0 0 4mm;padding-left:5mm;font-size:9.4pt;line-height:1.9;color:#b9b1a0">
         ${n.map(r=>`<li>${a(typeof r=="string"?r:r.text||r.note||"")}</li>`).join("")}
-      </ul>`:'<p class="dim">未附边界说明，以页面「方法与验证」为准。</p>'}
+      </ul>`:'<p class="dim">本盘没有计算：流月与流日、神煞折算、藏干动态引化；真太阳时不含历史时区与夏令时。取用按「调候优先、扶抑校验」。所以这一版只给方向与区间，不给日子。</p>'}
       <h2 class="rt">出处</h2>
       <div class="meta">
         <div><span>版本</span><b>v${a(e.ver||"")}</b></div>

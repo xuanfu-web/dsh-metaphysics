@@ -132,3 +132,85 @@ function plateTexts(fr, id) {
   ok('还没出生的盘讲清出生年', futTxt.includes('才出生'), futTxt.slice(0, 80));
   eq('未出生不印两位数以上的「离下一步还有」', /离下一步还有\s*\d{2,}/.test(futTxt) ? 1 : 0, 0);
 }
+
+// ── 十二、健康页「五行对应」第 4 列说的是分量，不是优先级
+//      （原来叫「优先级」，按占比给高/中/低：金 0%、结论要「把金补回来」，那一格却印「低」）
+{
+  const fr = fullRead('1900-01-05T08:00');
+  const p = (fr.plates || []).find((x) => x.id === 'health');
+  const tbl = (p && p.blocks ? p.blocks.filter((b) => b.t === 'table')[0] : null);
+  eq('第 4 列叫「分量」', tbl && tbl.cols[3], '分量');
+  eq('断语版第 4 列叫「多还是少」', tbl && tbl.plainCols[3], '多还是少');
+  const zero = ((tbl && tbl.rows) || []).find((r) => / 0%$/.test(r[0]));
+  ok('0% 的一路在表里', !!zero, JSON.stringify(tbl && tbl.rows && tbl.rows.map((r) => r[0])));
+  eq('0% 的一路标「偏少」，不标「低」', zero && zero[3], '偏少');
+}
+
+// ── 十三、健康页的气候说法不许跟结构页相反（原来是两页各写一套，
+//      燥/温热/湿滞/寒四种盘一边说「偏」，一边说「气候不偏」）
+{
+  const { proseOf } = await import('../engine/prose.js');
+  const cold = fullRead('1900-01-05T08:00');
+  const coldTxt = JSON.stringify(proseOf('health', cold.ctxBrief));
+  ok('寒湿盘的调养冲着寒湿说', coldTxt.includes('寒湿'), coldTxt.slice(0, 60));
+  eq('寒湿盘不说「气候不偏」', /气候不偏/.test(coldTxt) ? 1 : 0, 0);
+  const hot = fullRead('1990-05-12T14:30');
+  const hotTxt = JSON.stringify(proseOf('health', hot.ctxBrief));
+  ok('燥热盘仍说燥', /燥/.test(hotTxt), hotTxt.slice(0, 60));
+  eq('燥热盘也不说「气候不偏」', /气候不偏/.test(hotTxt) ? 1 : 0, 0);
+}
+
+// ── 十四、封面不许出现「命宫 寅（—）」这种空占位
+{
+  for (const [dt, g] of [['1900-01-05T08:00', 'male'], ['2099-12-31T23:30', 'female']]) {
+    const fr = fullRead(dt, g);
+    eq(`封面无空占位（${dt.slice(0, 4)}）`, /（—）/.test(JSON.stringify(fr.meta)) ? 1 : 0, 0);
+  }
+}
+
+// ── 十五、长文引七件事，标题和位次都得跟当场那张页对齐
+//      （原来写死「排第三的『资质与技术的窄门』」，排序一变就指错条）
+{
+  const { proseOf } = await import('../engine/prose.js');
+  const fr = fullRead('1990-05-12T14:30');
+  const seven = (fr.plates || []).find((x) => x.id === 'seven');
+  const items = (seven.blocks.filter((b) => b.t === 'list')[0] || {}).items || [];
+  const titles = items.map((x) => x.title);
+  for (const pid of ['career', 'marriage', 'health', 'decade', 'actions']) {
+    const txt = JSON.stringify(proseOf(pid, fr.ctxBrief));
+    eq(`第 ${pid} 页不再写死位次`, /七件事里排[一二三四五六七]/.test(txt) ? 1 : 0, 0);
+    const refs = [...txt.matchAll(/七件事里那条[「『]([^」』]{2,40})[」』]/g)].map((m) => m[1]);
+    eq(`第 ${pid} 页引的标题都在七件事里`, refs.filter((t) => !titles.some((x) => x.startsWith(t))).length, 0);
+  }
+}
+
+// ── 十六、标题自带「」时，外面改套『』：不许出现两层角标叠在一起
+{
+  const { proseOf } = await import('../engine/prose.js');
+  const fr = fullRead('1990-05-12T14:30');
+  let nested = 0;
+  for (const pid of ['seven', 'career', 'marriage', 'health', 'decade', 'actions']) {
+    const txt = JSON.stringify(proseOf(pid, fr.ctxBrief));
+    nested += (txt.match(/「[^「」]{0,20}「/g) || []).length;
+  }
+  eq('长文里没有嵌套角标', nested, 0);
+}
+
+// ── 十七、窗外的盘（大运走完、基准年不在运程里）不假装有流年表
+{
+  const fr = fullRead('1900-01-05T08:00');
+  const p = (fr.plates || []).find((x) => x.id === 'decade');
+  eq('十年页标题不承诺「接下来的十年」', /接下来的十年/.test(String(p && p.title)) ? 1 : 0, 0);
+  ok('十年页讲清了为什么不排表', JSON.stringify(p && p.blocks).includes('不排流年表'), String(p && p.title));
+}
+
+// ── 十八、年表没覆盖基准年时，健康页不许说「近十年不集中」
+{
+  const fr = fullRead('1900-01-05T08:00');
+  const txt = JSON.stringify((fr.plates || []).find((x) => x.id === 'health'));
+  ok('说清年表没覆盖', txt.includes('年表没覆盖基准年'), txt.slice(0, 60));
+  eq('不说近十年不集中', /近十年没有特别集中/.test(txt) ? 1 : 0, 0);
+  const old = fullRead('1990-05-12T14:30');
+  eq('常规盘仍给具体忌年', /忌年：\d{4}/.test(JSON.stringify((old.plates || []).find((x) => x.id === 'health'))) ? 1 : 0, 1);
+}
+

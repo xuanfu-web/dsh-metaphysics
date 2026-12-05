@@ -504,7 +504,7 @@ export function buildOverview(input = {}) {
   const drift = timeline && timeline.drift ? timeline.drift : { shifted: 0, total: 0, maxAbs: 0 };
   const conclusion = [
     `${(bazi.strength && bazi.strength.level) || '旺衰未定'}，${(bazi.frame && bazi.frame.primary && bazi.frame.primary.name) || '格局未定'}，调候需要${(bazi.climate && bazi.climate.need && bazi.climate.need.element) || '未明'}。`,
-    `六处里 ${top ? top.label + '底分最高' : '—'}（${top ? top.score : '—'}），${low ? low.label + '底分最低' : '—'}（${low ? low.score : '—'}）；这两处是静态底子，不随后面的运走，先说清它们，其余跟着看。`,
+    `把运的部分去掉、只看静态底子：${top ? top.label + '最高' : '—'}（${top ? top.score : '—'}），${low ? low.label + '最低' : '—'}（${low ? low.score : '—'}）；这两处不随后面的运走，先说清它们，其余跟着看。`,
     `回测样本不足，当前仅作结构总览；${drift.shifted
       ? `大运起点按交运日算，与「出生年 + 起运虚岁」在 ${drift.total} 步里有 ${drift.shifted} 步差 ${drift.maxAbs} 年，总览一律取交运日。`
       : `本盘 ${drift.total} 步大运，交运日与起运虚岁两种口径一致。`}`,
@@ -529,7 +529,7 @@ export function buildOverview(input = {}) {
   const tensionCount = crossList.filter((c) => c.conclusion === '有张力').length;
   const plainConclusion = [
     `${lvPlain}，${patPlain}，${needEl ? `${needEl}这一路要补` : '缺哪一路还看不准'}。`,
-    `六处里 ${top ? `${top.label}底分最高（${top.score}）` : '—'}，${low ? `${low.label}底分最低（${low.score}）` : '—'}；这两处是静态底子，不随后面的运走，先说清它们，其余跟着看。`,
+    `把运的部分去掉、只看静态底子：${top ? `${top.label}最高（${top.score}）` : '—'}，${low ? `${low.label}最低（${low.score}）` : '—'}；这两处不随后面的运走，先说清它们，其余跟着看。`,
     `回测样本不足，这一页只是骨架；${drift.shifted
       ? `每十年一段的起点，两种算法在 ${drift.total} 段里差 ${drift.shifted} 段、最多差 ${drift.maxAbs} 年，这一页按较晚的那个算。`
       : '每十年一段的起点，两种算法对得上。'}`,

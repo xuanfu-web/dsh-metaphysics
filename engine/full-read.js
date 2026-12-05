@@ -321,7 +321,9 @@ function buildContext(r, opts) {
     birth: [birth.year, birth.month, birth.day].filter(Boolean).join('.') + (birth.hour != null ? ` · ${['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'][Math.floor((Number(birth.hour) + 1) / 2) % 12]}时` : ''),
     age: ageShown,
     pillars: ps.map((p) => p.ganzhi).join(' '),
-    minggong: zw ? `${zw.soul && zw.soul.branch}（${zwStarText('命宫') || '—'}）` : (r.palaces && r.palaces.minggong && r.palaces.minggong.ganzhi) || '',
+    // 命宫无正曜时原来印成「寅（—）」：括号里一个破折号，等于在封面上写「这里缺点东西」。
+    // 没有主星就只写地支，括号连同里面的横线一起不出。
+    minggong: zw ? `${zw.soul && zw.soul.branch}${zwStarText('命宫') ? `（${zwStarText('命宫')}）` : ''}` : (r.palaces && r.palaces.minggong && r.palaces.minggong.ganzhi) || '',
     shengong: zw && zw.body ? `${zw.body.lands || ''}${zw.body.branch ? `（${zw.body.branch}）` : ''}` : (r.palaces && r.palaces.shengong && r.palaces.shengong.ganzhi) || '',
     structure: `${st.level || ''} ${n1(st.score)} · ${strongest} ${n1(wxPct[strongest])}% · 印 ${n1(g.印)} · 官杀 ${n1(g.官杀)}`,
     baseline: `${nowY}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}（${ageShown != null ? `周岁 ${ageShown}` : '早于出生日'}）`,
@@ -503,7 +505,7 @@ function plateSkeleton(c) {
           + `${diff.length ? `${diff.join('、')}：一边看得重一边看得轻，谈不上谁错，按体感取近的那边。` : ''}`;
       })(),
       note: diff
-        ? `明显不一致的一处是${diff[0]}：不是谁对谁错，是两套在同一个位置给了不同的力度。把它当作一条可自检的开关：哪一种更像你今年以来的实际感受，就先按哪一种读。`
+        ? `明显不一致的一处是${diff[0]}：不是谁对谁错，是两套在同一个位置给了不同的力度。把它当作一条可自检的开关：哪一种更贴你自己的实际感受，就先按哪一种读。`
         : '两套没有真正打架的地方：同向的几项，是同一张盘被两种语言各说了一遍；力度不同处，按八字看结构、按紫微看落点。',
     });
   }
@@ -689,7 +691,7 @@ function sevenThings(c) {
       action: '给「想」设一个时限：十分钟没有结论，就做一个最小动作去换信息。每年只立一个主目标：多目标对你是毒药。',
       actionPlain: '给「想」定个时限：十分钟没结论，就做一个最小的动作去换真实信息。一年只立一个主目标。目标一多，对你是负担。',
       steps: [
-        '把今年想做的事写满一页，只留一件，其余划掉',
+        '把眼下想做的事写满一页，只留一件，其余划掉',
         '纠结超过十分钟，就发一条消息或打一个电话，去换真实信息',
         '每季度末回看一次：留下那件推进了没有，没有就换方法',
       ],
@@ -744,7 +746,7 @@ function sevenThings(c) {
       plainTitle: loveStory(c).plainTitle,
       actionTitle: c.spouseW < 2 ? '界线由你亲口划' : '给「定下来」一个年份',
       sub: c.spouseW < 2 ? '人是对的，节奏是错的' : `关系里${LOVE_PAIR}`,
-      plainSub: c.spouseW < 2 ? '人对不对另说，节奏先错位了' : LOVE_PAIR_PLAIN,
+      plainSub: c.spouseW < 2 ? '人对不对另说，节奏先错位了' : '关系里你出力多，被照顾得少',
       body: `${spouseLabel}（${c.spouseGod}）${n1(c.spouseW * 10)}%${spousePos ? `，落在${spousePos}` : '，原局不显'}；日支${c.dayBranch}${zh ? `坐${zh}` : ''}。` +
         (c.spouseW < 2 ? '配偶星不重，问题在「用力不对」：你用力在标准上，不在相处上。' : '配偶星不弱，感情里有实际助益，不只靠感觉。') +
         (c.zw ? `紫微夫妻宫 ${c.zwStarText('夫妻') || '—'}：本体的质量不差，卡点在节奏与边界。` : ''),
@@ -904,7 +906,7 @@ function sevenThings(c) {
     lead: '排序依据不是「哪条更玄」，而是三条硬标准：动到的宫位权重、是否到位、两个系统是否同时指向。右侧是置信度，不是概率预测：它表示「这条结构有多确定」，不是「一定会发生」。',
     plainLead: '这七条按「要紧程度」排，不看哪条更玄，看三件事：牵扯的面有多大、是不是已经发生、两套说法是不是都指向它。右边的三个字只说明这条有多确定，跟会不会发生没关系。',
     blocks: [
-      { t: 'list', items: items.map((x) => ({ p: x.p, title: x.title, sub: x.sub, text: x.body, ev: x.ev, conf: x.conf, plainTitle: x.plainTitle, plainSub: x.plainSub, plainText: x.plainBody })) },
+      { t: 'list', items: items.map((x) => ({ key: x.key, p: x.p, title: x.title, sub: x.sub, text: x.body, ev: x.ev, conf: x.conf, plainTitle: x.plainTitle, plainSub: x.plainSub, plainText: x.plainBody })) },
       evidence([
         `排序前二：${items[0].title}（${items[0].conf}%） / ${items[1].title}（${items[1].conf}%）`,
         `七条置信度：${items.map((x) => `${x.p} ${x.conf}%`).join(' / ')}`,
@@ -1033,7 +1035,7 @@ function plateReview(c) {
   // 依据版同页第二次的口吻与断语版不同：它不解释情绪，只交代「这一回落在哪」。
   // 每条留 4 个说法：一页最多能塞四五个同类节点（C09 的干合就出现四次）。
   const EV_AGAIN = {
-    自刑: ['自刑再叠：同一处又磨一遍。先收旧账，别再加新承诺。', '第三次绕回同一处：这一回先停手，别再往前推。', '第四次还在原地：把旧账一次结清，别再添新的。', '第五回又磨同一处：先停下来，等这一轮自己过去。'],
+    自刑: ['自刑再叠：同一处又磨一遍。先收旧账，别再加新承诺。', '第三次绕回同一处：这一回先停手，别再往前推。', '第四次还在原地：把旧账一次结清，别再添新的。'],
     伏吟: ['伏吟再来：同一件事第二次走，考的是这次怎么接。', '第三次绕回来，多半是上一回没收尾：先把旧账清掉。', '第四次又走一遍：说明同一套办法一直没换，换一种接法。', '第五回还是它：别再按老路子接，先停一轮。'],
     干合: ['再合一次：合同续签、岗位再调，或又添一笔投入，落定的是同一类事。', '第三次还是同一处：先算清账，再谈新的。', '第四次又落在这：把上一笔的收尾做完，再谈下一笔。', '第五回仍是这一处：别再添新合同，先把手里的做完。'],
     合: ['又一次「定」：这回定的是早就该定的那件。', '第三次还是「定」：手续、名分要再走一遍。', '第四次仍是「定」：这回把上次没走完的手续补齐。', '第五回还在「定」：说明前面几回都没真正落地。'],
@@ -1108,7 +1110,13 @@ function plateReview(c) {
             : major.type === '合' ? '合主定：关系、岗位或一笔投入，会在这一年被按下来。' : '三合把几股力气并到一处，适合成事。';
     // 尾句按「第几次冲」轮换（MOVE_TAIL 四条）。原来六条冲全用 noteBase 那一句，
     // 只有前半句换地支，读下来是同一段话刷了六遍。
-    const note = `${major.text}，动到的多是${eff}。${evAgain || (major.type === '冲' && mv ? mv.tail : noteBase)}`;
+    // 同一宫位在这一页第 2 次以后被冲，不再重复「动到的多是X」那半句：
+    // X01 一页四个冲日支，四行都写着「冲日支，动到的多是你自己或身边最亲的人」，
+    // 只是尾句不同——一眼就能看出是同一个模板套了四遍。改成本页按「第几趟」轮换的短句，
+    // 用的是 MOVE_HEAD 那几条现成说法，不新增词条。
+    const note = isMove && targetSeen[major.target]
+      ? `${major.text}——${mv.head}。${MOVE_TAIL[(targetSeen[major.target] + 'ymhd'.indexOf(major.target[0])) % 4]}`
+      : `${major.text}，动到的多是${eff}。${evAgain || (isMove ? mv.tail : noteBase)}`;
     pushNode(y, `${yearGz(y)}年　${head}`, note, major.type === '冲' ? 85 : (major.type === '自刑' ? 80 : 70), w,
       `${yearGz(y)}年　${plainHead}`, plainNote);
   }
@@ -1466,7 +1474,7 @@ function plateMarriage(c) {
     } else if (STEM_HE[yearGz(y)[0]] === ((c.r.pillars && c.r.pillars.day && c.r.pillars.day.stem) || '')) {
       windows.push({ year: y, age: c.ageAt(y), kind: 'stem', title: y <= c.nowY ? '定下来，或一笔大投入' : '下一次「被定下来」', conf: 65, note: '流年天干与日主相合：一段关系、一个岗位或一笔钱被按下来，过程未必顺，结果留下了。',
         plainTitle: y <= c.nowY ? '被定下来，或一笔大投入' : '下一次会「被定下来」',
-        plainNote: '一段关系、一个岗位或一笔钱被按下来：过程未必顺，但结果留下了。' });
+        plainNote: '这一年会被「定」下来：关系、岗位或一笔钱，过程未必顺，结果留下。' });
     }
   }
   // 取窗同样带上运程上界：winEnd 是纸面上还在运的一侧，nowY+8 只是「往前后各看几年」的习惯值。
@@ -1589,10 +1597,13 @@ function plateHealth(c) {
     : (c.strongest === '水' && (c.wxPct['火'] || 0) < 20 ? '火' : c.weakest);
   const SHORT = { 木: '肝', 火: '心', 土: '脾', 金: '肺', 水: '肾' };
   const order = ['火', '水', '土', '金', '木'];
+  // 这一列原来叫「优先级」，而它的档位是按占比给的（35% 以上高、15% 以上中、其余低）：
+  // 于是「金 0%、要把金补回来」的那一格被标成「低」，跟同一页的结论正好相反。
+  // 改成直接说多与少，档位只描述分量，不假装是建议顺序。
   const rows = order.map((el) => {
     const p = c.wxPct[el] || 0;
     const o = EL_ORGAN[el];
-    const lvl = p >= 35 ? '高' : (p >= 15 ? '中' : '低');
+    const lvl = p >= 25 ? '偏多' : (p >= 8 ? '适中' : '偏少');
     return [`${el} ${n1(p)}%`, o.organ, o.sign, lvl];
   });
 
@@ -1639,16 +1650,16 @@ function plateHealth(c) {
     plainRight: `${c.strongest} 偏多 · ${axisEl} 偏少`,
     lead: `${c.strongest} ${n1(c.wxPct[c.strongest])}%、${axisEl} ${n1(c.wxPct[axisEl])}%${((c.wxPct[c.weakest] || 0) === 0 && c.weakest !== axisEl) ? `、${c.weakest} 0%` : ''}。在传统取象里，这几样其实是一件事：${({ 火: '燥', 水: '寒', 土: '湿', 木: '滞', 金: '干' })[c.strongest] || '旺'}。` +
       `${c.strongest === '火' ? '燥在上则失眠心悸、眼干口苦；燥在下则便秘、小便不畅、皮肤干。' : ''}所以调这件事只有一个方向：把${axisEl}补回来，把${c.strongest}降下去。` +
-      ((c.wxPct[c.weakest] || 0) === 0 ? ` ${c.weakest === axisEl ? '' : c.weakest}这一路是零，不是「命里没有」，是原局缺一个泄压阀：情绪与筋骨的账，会从别处冒出来。` : ''),
-    plainLead: `${hs.gap}。${hs.root}。${hs.organs}${hs.fix}` +
-      ((c.wxPct[c.weakest] || 0) === 0 ? ` ${c.weakest === axisEl ? '' : c.weakest}这一路是零，缺的是一个泄压阀：命里并非没有这一路，是憋住的情绪和筋骨上的账会从别处冒出来。` : ''),
+      ((c.wxPct[c.weakest] || 0) === 0 ? `${c.weakest === axisEl ? axisEl : c.weakest}这一路是零，不是「命里没有」，是原局缺一个泄压阀：情绪与筋骨的账，会从别处冒出来。` : ''),
+    plainLead: `${hs.gap}。${hs.organs}` +
+      ((c.wxPct[c.weakest] || 0) === 0 ? `${c.weakest === axisEl ? axisEl : c.weakest}这一路是零，缺的是一个泄压阀：命里并非没有这一路，是憋住的情绪和筋骨上的账会从别处冒出来。` : ''),
     blocks: [
-      { t: 'table', h: '五行对应', cols: ['五行', '对应', '可能的表现', '优先级'], plainCols: ['五行', '对应', '容易先反应在哪', '先看这个'], rows },
+      { t: 'table', h: '五行对应', cols: ['五行', '对应', '可能的表现', '分量'], plainCols: ['五行', '对应', '容易先反应在哪', '多还是少'], rows },
       {
         t: 'cols',
         items: [
-          { k: '高危年份', text: `${!lnScope.length ? '这张盘的年表还没走到眼下这一段，具体年份这一页不点，只看上面的结构。' : (risk.length ? `${risk.join('、')}：${risk.length === 1 ? '这一年' : (risk.length === 2 ? '这两年' : '这几年')}的问题多半是「累出来的」，不是病出来的。` : '近十年没有特别集中的忌年，按作息走即可。')}${chongYear.length ? ` ${chongYear.join('；')}：冲日支的年份，突发性问题更值得留意。` : ''}`,
-            plainText: `${!lnScope.length ? '这张盘的年表还没走到眼下这一段，具体年份这一页先不点，只看上面那几行。' : (riskYears.length ? `${riskYears.join('、')}${riskYears.length === 1 ? '这一年' : (riskYears.length === 2 ? '这两年' : '这几年')}出的问题，大多是「累出来的」，不是病出来的。` : '近十年没有特别集中的难年，按作息走就行。')}${chongYears.length ? ` ${chongYears.join('、')}${chongYears.length === 1 ? '这一年' : (chongYears.length === 2 ? '这两年' : '这几年')}如果有突发状况，更值得留意。` : ''}` },
+          { k: '高危年份', text: `${!lnScope.length ? '年表没覆盖基准年，这一页不点具体年份，只看结构。' : (risk.length ? `${risk.join('、')}：${risk.length === 1 ? '这一年' : (risk.length === 2 ? '这两年' : '这几年')}的问题多半是「累出来的」，不是病出来的。` : '近十年没有特别集中的忌年，按作息走即可。')}${chongYear.length ? ` ${chongYear.join('；')}：冲日支的年份，突发性问题更值得留意。` : ''}`,
+            plainText: `${!lnScope.length ? '年表没覆盖基准年，这一页不点年份，只看上面几行。' : (riskYears.length ? `${riskYears.join('、')}${riskYears.length === 1 ? '这一年' : (riskYears.length === 2 ? '这两年' : '这几年')}出的问题，大多是「累出来的」，不是病出来的。` : '近十年没有特别集中的难年，按作息走就行。')}${chongYears.length ? ` ${chongYears.join('、')}${chongYears.length === 1 ? '这一年' : (chongYears.length === 2 ? '这两年' : '这几年')}如果有突发状况，更值得留意。` : ''}` },
           { k: '检查清单',
   text: checks.map((x) => `□ ${x}`).join('　')
     + `　这一份每年一次；${slowItem}两年一次`
@@ -1660,11 +1671,11 @@ function plateHealth(c) {
       { t: 'cols', h: '一年节律', items: seasons.map((s) => ({ k: s[0], v: s[1], text: s[2], plainText: s[3] })), kind: 'season' },
       evidence([
         `最强 ${c.strongest} ${n1(c.wxPct[c.strongest])}% / 轴线 ${axisEl} ${n1(c.wxPct[axisEl])}%`,
-        `最弱 ${c.weakest} ${n1(c.wxPct[c.weakest] || 0)}%`,
+        c.weakest === axisEl ? '' : `最弱 ${c.weakest} ${n1(c.wxPct[c.weakest] || 0)}%`,
         `检查：${checks.join('、')}`,
-        risk.length ? `忌年：${risk.join('、')}` : '忌年：近十年不集中',
+        risk.length ? `忌年：${risk.join('、')}` : (lnScope.length ? '忌年：近十年不集中' : '忌年：年表未覆盖'),
       ]),
-      { t: 'note', text: '这一节只作生活提醒：哪一路偏亢、哪一路偏虚、哪几年容易累。不诊断、不建议用药、不替代体检。「火旺」不等于「心脏有病」，只等于「这一路容易用力过头」；真正的判断交给医生和化验单。', plain: '这一节只是生活提醒：哪一路偏多、哪一路偏少、哪几年容易累。不诊断、不推荐用药、不替代体检。「火旺」不等于「心脏有病」，只等于「这一路容易用力过头」；真要判断，交给医生和化验单。' },
+      { t: 'note', text: '这一节只作生活提醒：哪一路偏亢、哪一路偏虚、哪几年容易累。不诊断、不替代体检。「火旺」不等于「心脏有病」，只等于「这一路容易用力过头」；真正的判断交给医生和化验单。', plain: '这一节只是生活提醒：哪一路偏多、哪一路偏少、哪几年容易累。不诊断、不替代体检。「火旺」不等于「心脏有病」；真要判断，交给医生和化验单。' },
     ],
   };
 }
@@ -1682,13 +1693,13 @@ function plateDecade(c) {
   const win10 = c.liunian.filter((x) => x.year >= c.birthY && x.year <= endY).slice(0, 10);
   if (!win10.length) {
     return {
-      id: 'decade', no: 'X', kicker: 'THE WINDOWS', title: '接下来的十年，哪几年该动',
-      plainTitle: '往后十年，哪几年适合动',
+      id: 'decade', no: 'X', kicker: 'THE WINDOWS', title: '哪一年在动，看的是什么',
+      plainTitle: '哪一年会有动静',
       right: '—', plainRight: '—',
       lead: '「档位」说的是这一年顺不顺手，不是会发生什么。年份不顺时，把重要动作挪到顺的年份，比硬扛省事得多。',
       plainLead: '「档位」只说明这一年顺不顺手，不说明会发生什么。年份不顺的时候，把重要的事挪到顺的年份，比硬扛省事得多。',
       blocks: [
-        { t: 'note', text: `本盘出生 ${c.birthY} 年，大运走到 ${lastDxAge} 岁（${c.birthY}–${endY} 年），基准年 ${c.nowY} 年不在这段运程里，所以这一页不排流年表——排出来只会是越界的年份。要看这一段，把基准年调进本盘运程再算。`, plain: `这张盘出生在 ${c.birthY} 年，${c.nowY} 年不在这张盘的运程里，所以这一页不排年份表。` },
+        { t: 'note', text: `本盘出生 ${c.birthY} 年，大运走到 ${lastDxAge} 岁（${c.birthY}–${endY} 年），基准年 ${c.nowY} 年不在这段运程里，所以这一页不排流年表。要看这一段，把基准年调进本盘运程再算。`, plain: `这张盘出生在 ${c.birthY} 年，${c.nowY} 年不在这张盘的运程里，所以这一页不排年份表。` },
       ],
     };
   }
@@ -1929,7 +1940,7 @@ function plateTiming(c) {
       lead: TIMING_LEAD,
       plainLead: TIMING_PLEAD,
       blocks: [
-        { t: 'note', text: `本盘出生 ${c.birthY} 年，基准年 ${c.nowY} 年不在 ${c.birthY}–${c.birthY + 90} 这段运程里，所以这一页不给应期窗口：硬给就是拿越界年份当应期讲。要看这一段，把基准年调进本盘运程再算。`, plain: `这张盘出生在 ${c.birthY} 年，${c.nowY} 年不在这张盘的运程里，所以这一页不给年份窗口。` },
+        { t: 'note', text: `本盘出生 ${c.birthY} 年，基准年 ${c.nowY} 年不在 ${c.birthY}–${c.birthY + lifeEnd(c)} 这段运程里，所以这一页不给应期窗口：硬给就是拿越界年份当应期讲。`, plain: `这张盘出生在 ${c.birthY} 年，${c.nowY} 年不在这张盘的运程里，所以这一页不给年份窗口。` },
       ],
     };
   }
@@ -2160,7 +2171,7 @@ export function buildFullRead(r, opts = {}) {
     // 明细正文留在 seven 版的 blocks 里，长文不复述，只串逻辑。
     seven: ((platesBase.find((p) => p.id === 'seven') || {}).blocks || [])
       .filter((x) => x.t === 'list')[0]
-      ? platesBase.find((p) => p.id === 'seven').blocks.filter((x) => x.t === 'list')[0].items.map((x) => ({ p: x.p, title: x.title, conf: x.conf }))
+      ? platesBase.find((p) => p.id === 'seven').blocks.filter((x) => x.t === 'list')[0].items.map((x) => ({ p: x.p, title: x.title, conf: x.conf, key: x.key }))
       : [],
     zw: c.zw ? {
       ming: c.zwStarText('命宫'), spouse: c.zwStarText('夫妻'), career: c.zwStarText('官禄'),
