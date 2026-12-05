@@ -187,9 +187,13 @@ function npm(rest, label, opts) {
   // pnpm 不认 --userconfig 参数，只认 npm_config_userconfig 环境变量。
   // 这台机器没有 npm CLI（PATH 里没有，node 发行版也没带），发布只能走 pnpm，
   // 所以把同一个文件同时以参数和环境变量两种方式交给它，两边都覆盖。
+  // 只用环境变量传 userconfig，不用 --userconfig 参数：pnpm 直接报
+  // "Unknown option: 'userconfig'"，而 npm 同样认 npm_config_userconfig。两边都能走。
   const i = rest.indexOf('--userconfig');
-  const env = i >= 0 ? { npm_config_userconfig: rest[i + 1], NPM_CONFIG_USERCONFIG: rest[i + 1] } : undefined;
-  return env ? run(plan.cmd, plan.args(rest), label, { ...opts, env }) : run(plan.cmd, plan.args(rest), label, opts);
+  if (i < 0) return run(plan.cmd, plan.args(rest), label, opts);
+  const rc = rest[i + 1];
+  const rest2 = rest.filter((_, k) => k !== i && k !== i + 1);
+  return run(plan.cmd, plan.args(rest2), label, { ...opts, env: { npm_config_userconfig: rc, NPM_CONFIG_USERCONFIG: rc } });
 }
 
 // ── 0. 版本与工作区 ──────────────────────────────────────────
