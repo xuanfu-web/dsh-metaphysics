@@ -85,45 +85,57 @@ const BZ = compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male
   ok('面板复制文字结果不再只复制 summary', /function copyResult|const copyResult/.test(app) && /Engine\.renderText/.test(app));
   ok('面板存入卦例库成功后禁用，避免重复', /disabled: !!caseSaved/.test(app));
   ok('导出文件名带体系', /烛微命盘报告-/.test(app));
-  ok('独立页有存长图按钮', /data-act="png"/.test(ui) && /downloadCard/.test(ui));
-  ok('面板有存长图按钮', /'存长图'/.test(app) && /summaryCardPNG/.test(app));
+  ok('独立页有存盘面图按钮', /data-act="png"/.test(ui) && /downloadCard/.test(ui));
+  ok('面板有存盘面图按钮', /'存盘面图'/.test(app) && /summaryCardPNG/.test(app));
+  ok('旧名「存长图」已全站清掉', !/存长图/.test(app) && !/存长图/.test(ui));
 
-  // Canvas 桩：验证 summaryCardPNG 真的画了摘要与首张表，而不是返回空
-  const drawn = [];
-  const ctx = {
-    font: '', fillStyle: '', strokeStyle: '',
-    measureText: (t) => ({ width: String(t).length * 8 }),
-    fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-    fillText: (t) => { drawn.push(String(t)); },
+  // Canvas 桩：验证 summaryCardPNG 真的把盘画上去了，而不是返回空
+  const makeCard = (payload) => {
+    const drawn = [];
+    const ctx = {
+      font: '', fillStyle: '', strokeStyle: '', lineWidth: 1,
+      measureText: (t) => ({ width: String(t).length * 8 }),
+      fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, drawImage() {},
+      fillText: (t) => { drawn.push(String(t)); },
+    };
+    const canvas = { width: 0, height: 0, getContext: () => ctx, toDataURL: () => 'data:image/png;base64,TEST' };
+    const sandbox = { window: {}, console, document: { createElement: (tag) => (tag === 'canvas' ? canvas : {}) } };
+    vm.runInNewContext(read('src/panel-kit.js'), sandbox, { filename: 'panel-kit.js' });
+    const url = sandbox.window.__PP.summaryCardPNG(payload && payload.r, payload && payload.it);
+    return { url, drawn, canvas, PP: sandbox.window.__PP };
   };
-  const canvas = { width: 0, height: 0, getContext: () => ctx, toDataURL: () => 'data:image/png;base64,TEST' };
-  const sandbox = { window: {}, console, document: { createElement: (tag) => (tag === 'canvas' ? canvas : {}) } };
-  vm.runInNewContext(read('src/panel-kit.js'), sandbox, { filename: 'panel-kit.js' });
-  const PP = sandbox.window.__PP;
-  const url = PP.summaryCardPNG(BZ, BZ.interpret);
-  ok('摘要长图返回 PNG dataURL', url === 'data:image/png;base64,TEST', String(url).slice(0, 30));
-  ok('长图有尺寸', canvas.width > 0 && canvas.height > 0, `${canvas.width}x${canvas.height}`);
-  ok('长图画了一页读懂与摘要', drawn.some((t) => t.includes('一页读懂')) && drawn.some((t) => t.includes('摘要')));
-  ok('长图画了首张表', drawn.some((t) => t.includes('大运表')), drawn.join('|').slice(0, 60));
-  ok('长图带免责声明', drawn.some((t) => t.includes('不构成医疗')));
-  // 结论块：这张卡会被单独转发，对方第一眼得看到一句人话，而不是先看宫位表
-  ok('长图有结论块', drawn.some((t) => t === '结论'));
-  ok('长图画出信封结论原文', drawn.some((t) => t.includes('身强') || t.includes('命宫')), drawn.join('|').slice(0, 80));
-  ok('结论排在一页读懂之前', drawn.indexOf('结论') < drawn.indexOf('一页读懂'));
+
+  const bz = makeCard({ r: BZ, it: BZ.interpret });
+  ok('盘面图返回 PNG dataURL', bz.url === 'data:image/png;base64,TEST', String(bz.url).slice(0, 30));
+  ok('盘面图宽 900、高度按内容裁（>900）', bz.canvas.width === 900 && bz.canvas.height > 900, `${bz.canvas.width}x${bz.canvas.height}`);
+  ok('八字画了四柱', bz.drawn.includes('四柱') && bz.drawn.includes('年柱') && bz.drawn.includes('时柱'));
+  ok('四柱画的是本盘干支', bz.drawn.includes('庚') && bz.drawn.includes('丁') && bz.drawn.includes('正财'), bz.drawn.join('').slice(0, 40));
+  ok('八字画了五行占比与大运', bz.drawn.includes('五行占比') && bz.drawn.some((t) => t.includes('大运 · 起运')));
+  ok('盘面图带免责声明', bz.drawn.some((t) => t.includes('不构成医疗')));
+  // 结论块：这张卡会被单独转发，对方第一眼得看到一句人话，而不是先看四柱
+  ok('盘面图有结论块', bz.drawn.includes('结论'));
+  ok('结论排在四柱之前', bz.drawn.indexOf('结论') < bz.drawn.indexOf('四柱'));
+  ok('解释不再整段搬上卡：不再有「一页读懂」，也没有首张表', !bz.drawn.includes('一页读懂') && !bz.drawn.some((t) => t.includes('大运表')));
+
+  // 紫微：十二宫逐格画，主星带亮度与四化
+  const ZW = compute({ system: 'ziwei', datetime: '1990-05-12T09:30', gender: 'male', address: '河北石家庄', withInterpret: true });
+  const zw = makeCard({ r: ZW, it: ZW.interpret });
+  ok('紫微画了十二宫', zw.drawn.includes('十二宫'));
+  const cellCount = ZW.palaces.filter((p) => zw.drawn.includes(p.palace)).length;
+  ok('十二个宫名都画上去了', cellCount === 12, `${cellCount} 宫`);
+  ok('主星带亮度与四化', zw.drawn.some((t) => /太阳|太阴|紫微/.test(t) && /[庙旺得利平陷]/.test(t)), zw.drawn.slice(0, 12).join('|'));
+  ok('紫微也画了摘要', zw.drawn.includes('摘要'));
+
   // 无信封、无 brief 的体系走事实型头卡兜底，同样要有一句头条
-  const drawn2 = [];
-  const ctx2 = { ...ctx, fillText: (t) => { drawn2.push(String(t)); } };
-  const canvas2 = { width: 0, height: 0, getContext: () => ctx2, toDataURL: () => 'data:image/png;base64,T2' };
-  const sb2 = { window: {}, console, document: { createElement: (tag) => (tag === 'canvas' ? canvas2 : {}) } };
-  vm.runInNewContext(read('src/panel-kit.js'), sb2, { filename: 'panel-kit.js' });
-  sb2.window.__PP.summaryCardPNG(
-    { system: 'almanac', factHead: { kicker: '当日一览', headline: '农历丙午年十月初七，值神勾陈', facts: [], note: '' } },
-    { outline: [], tables: [], systemLabel: '黄历' }
-  );
-  ok('无信封时用头卡头条兜底', drawn2.some((t) => t.includes('丙午年')), drawn2.join('|').slice(0, 60));
-  const headsBefore = drawn2.filter((t) => t === '结论').length;
-  sb2.window.__PP.summaryCardPNG({ system: 'x' }, null);
-  ok('什么都没有时不出结论块也不炸', drawn2.filter((t) => t === '结论').length === headsBefore);
+  const al = makeCard({
+    r: { system: 'almanac', factHead: { kicker: '当日一览', headline: '农历丙午年十月初七，值神勾陈', facts: [], note: '' } },
+    it: { outline: [], tables: [{ title: '当月表', columns: ['日', '宜'], rows: [['初一', '祭祀']] }], systemLabel: '黄历' },
+  });
+  ok('无信封时用头卡头条兜底', al.drawn.some((t) => t.includes('丙午年')), al.drawn.join('|').slice(0, 60));
+  ok('没有盘面可画时才退回首张表', al.drawn.includes('当月表') && al.drawn.some((t) => t.includes('初一')), al.drawn.join('|').slice(0, 80));
+  const headsBefore = al.drawn.filter((t) => t === '结论').length;
+  al.PP.summaryCardPNG({ system: 'x' }, null);
+  ok('什么都没有时不出结论块也不炸', al.drawn.filter((t) => t === '结论').length === headsBefore);
   // 没有 document 时必须安全返回空串
   const noDoc = { window: {}, console };
   vm.runInNewContext(read('src/panel-kit.js'), noDoc, { filename: 'panel-kit.js' });

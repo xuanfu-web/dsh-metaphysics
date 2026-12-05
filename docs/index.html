@@ -50093,9 +50093,13 @@ h3.mp-env-adv-h{display:block}
   };
 
   /**
-   * 生成「摘要卡」PNG（dataURL）。零依赖：用 Canvas 2D 画，不引第三方库、不做 DOM→SVG 截图。
-   * 内容：标题 + 一页读懂五条 + 三张表里第一张的前 6 行 + 免责声明。
-   * 浏览器不支持 canvas 时返回空串，调用方据此禁用「存长图」。
+   * 生成「盘面图」PNG（dataURL）。零依赖：用 Canvas 2D 画，不引第三方库、不做 DOM→SVG 截图。
+   *
+   * 这张图是拿去发的，不是拿去读的：八字画四柱 + 五行占比 + 前八步大运，紫微画十二宫，
+   * 其余体系退回「五条摘要 + 首张表」。解释一律不画——解释在 PDF 里，图上放不下，也不该放。
+   * 0.90.3 之前它只画「一页读懂 + 首张表」，900 宽、一千出头高，用户点「存长图」拿到的
+   * 是一张小卡；按钮已改名「存盘面图」，名字与内容对上。
+   * 浏览器不支持 canvas 时返回空串，调用方据此提示改用 PDF。
    * @param {object} r compute 的结果
    * @param {object} it interpret 的结果（要 outline / tables）
    * @returns {string} data:image/png;base64,… 或 ''
@@ -50103,8 +50107,7 @@ h3.mp-env-adv-h{display:block}
   pp.summaryCardPNG = function (r, it) {
     try {
       if (typeof document === 'undefined' || !document.createElement) return '';
-      // 灵签没有解读信封（interpret 返回 null）：不补一份，摘要卡就只剩一个标题。
-      // 只补这一种情况，其余体系仍按原来的 it 画，福签等结果不受影响。
+      // 灵签没有解读信封（interpret 返回 null）：不补一份，卡上就只剩一个标题。
       let cardIt = it;
       if ((!cardIt || !cardIt.outline) && r && r.system === 'guanyin' && r.brief) {
         const b = r.brief;
@@ -50118,12 +50121,27 @@ h3.mp-env-adv-h{display:block}
       const outline = (cardIt && cardIt.outline) || [];
       const tables = ((cardIt && cardIt.tables) || []).filter((t) => Array.isArray(t.rows) && t.rows.length);
       const systemLabel = (cardIt && cardIt.systemLabel) || (r && r.system) || '命理报告';
+      const sys = String((r && r.system) || '');
       const W = 900;
       const PAD = 44;
-      const line = 26;
+      const CW = W - PAD * 2;
+      const LINE = 24;
+      const INK = 'rgb(27,27,27)';
+      const BODY = 'rgb(63,58,51)';
+      const SEC = 'rgb(31,111,63)';
+      const MUTE = 'rgb(111,106,96)';
+      const FAINT = 'rgb(138,131,120)';
+      const RULE = 'rgb(229,225,216)';
+      const TRACK = 'rgb(238,235,228)';
       const font = (size, bold) => `${bold ? '600 ' : ''}${size}px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif`;
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+
+      // 先画在一张够高的临时画布上，画完量到多高再裁成最终尺寸。
+      // 原来按「标题 + 五条 + 六行表」的固定公式算高度，加一块盘面就得重推一遍公式；
+      // 推错一次就是裁掉半张表，或者底下留一大片白。
+      const tmp = document.createElement('canvas');
+      tmp.width = W;
+      tmp.height = 4200;
+      const ctx = tmp.getContext ? tmp.getContext('2d') : null;
       if (!ctx) return '';
       const wrap = (text, maxWidth) => {
         const out = [];
@@ -50135,122 +50153,247 @@ h3.mp-env-adv-h{display:block}
         if (cur) out.push(cur);
         return out.length ? out : [''];
       };
-      // 量高度：标题区 + 五条摘要（每条最多两行）+ 表（6 行）+ 页脚
-      // 结论块：这张卡会被单独转发出去，对方第一眼看到的必须是一句人话，
-      // 而不是「命宫身宫」这种技术要点。三个来源依次兜底：信封结论 → brief → 事实型头卡。
       const env = (cardIt && cardIt.envelope) || null;
       const v = (env && env.verdict) || null;
       const headText = String((v && v.headline) || (r && r.brief && r.brief.headline) || (r && r.factHead && r.factHead.headline) || '').trim();
       const subText = String((r && r.brief && r.brief.lead) || (v && v.condition) || (r && r.factHead && r.factHead.note) || '').trim();
-      ctx.font = font(22, true);
-      const headLines = headText ? wrap(headText, W - PAD * 2).slice(0, 3) : [];
-      ctx.font = font(14);
-      const subLines = subText ? wrap(subText, W - PAD * 2).slice(0, 2) : [];
-      const headH = headLines.length ? 26 + headLines.length * 32 + (subLines.length ? 8 + subLines.length * 24 : 0) + 16 : 0;
-      ctx.font = font(15);
-      let bodyH = 0;
-      const outlineBlocks = outline.map((o) => {
-        const lines = wrap(o.text, W - PAD * 2 - 70);
-        bodyH += Math.min(lines.length, 2) * line + 10;
-        return { o, lines: lines.slice(0, 2) };
-      });
-      const table = tables[0] || null;
-      const tableRows = table ? table.rows.slice(0, 6) : [];
-      const tableH = table ? 54 + tableRows.length * 34 : 0;
-      const H = 150 + headH + bodyH + (outlineBlocks.length ? 34 : 0) + tableH + 120;
 
-      canvas.width = W;
-      canvas.height = H;
-      ctx.fillStyle = 'rgb(255,255,255)';
-      ctx.fillRect(0, 0, W, H);
-      // 顶部色条
-      ctx.fillStyle = 'rgb(31,111,63)';
-      ctx.fillRect(0, 0, W, 8);
+      // ── 抬头 ──
+      ctx.fillStyle = INK;
+      ctx.font = font(26, true);
+      let y = 54;
+      ctx.fillText(`${systemLabel} · 盘面`, PAD, y);
+      const metaBits = [];
+      if (r && r.input && r.input.datetime) metaBits.push(`出生/起局 ${r.input.datetime}`);
+      if (r && r.input && r.input.gender) metaBits.push(r.input.gender === 'male' ? '男' : '女');
+      if (r && r.input && r.input.address) metaBits.push(String(r.input.address));
+      metaBits.push('本机计算 · 可复现');
+      ctx.fillStyle = MUTE;
+      ctx.font = font(13);
+      ctx.fillText(metaBits.join('　'), PAD, y + 24);
+      y += 62;
 
-      let y = 52;
-      ctx.fillStyle = 'rgb(27,27,27)';
-      ctx.font = font(28, true);
-      ctx.fillText(`${systemLabel} · 摘要`, PAD, y);
-      y += 30;
-      ctx.fillStyle = 'rgb(111,106,96)';
-      ctx.font = font(14);
-      const meta = [r && r.input && r.input.datetime ? `出生/起局：${r.input.datetime}` : '', '本地计算 · 可复现'].filter(Boolean).join('　');
-      ctx.fillText(meta, PAD, y);
-      y += 34;
+      const sectionTitle = (text) => {
+        ctx.fillStyle = SEC;
+        ctx.font = font(16, true);
+        ctx.fillText(text, PAD, y);
+        y += 26;
+      };
 
-      if (headLines.length) {
-        ctx.fillStyle = 'rgb(31,111,63)';
+      // ── 结论：单独转发出去时，第一眼看到的必须是这一句 ──
+      if (headText) {
+        ctx.fillStyle = SEC;
         ctx.font = font(15, true);
         ctx.fillText('结论', PAD, y);
         y += 26;
-        ctx.fillStyle = 'rgb(27,27,27)';
+        ctx.fillStyle = INK;
         ctx.font = font(22, true);
-        headLines.forEach((text, i) => ctx.fillText(text, PAD, y + i * 32));
-        y += headLines.length * 32;
-        if (subLines.length) {
-          y += 8;
-          ctx.fillStyle = 'rgb(111,106,96)';
+        const heads = wrap(headText, CW).slice(0, 3);
+        heads.forEach((text, i) => ctx.fillText(text, PAD, y + i * 32));
+        y += heads.length * 32;
+        if (subText) {
+          const subs = wrap(subText, CW).slice(0, 2);
+          ctx.fillStyle = MUTE;
           ctx.font = font(14);
-          subLines.forEach((text, i) => ctx.fillText(text, PAD, y + i * 24));
-          y += subLines.length * 24;
+          subs.forEach((text, i) => ctx.fillText(text, PAD, y + 4 + i * 24));
+          y += 4 + subs.length * 24;
         }
-        y += 16;
+        y += 20;
       }
 
-      if (outlineBlocks.length) {
-        ctx.fillStyle = 'rgb(31,111,63)';
-        ctx.font = font(16, true);
-        ctx.fillText('一页读懂', PAD, y);
-        y += 26;
-        for (const { o, lines } of outlineBlocks) {
-          ctx.fillStyle = 'rgb(138,131,120)';
-          ctx.font = font(14, true);
-          ctx.fillText(o.label, PAD, y);
-          ctx.fillStyle = 'rgb(63,58,51)';
-          ctx.font = font(15);
-          lines.forEach((text, i) => ctx.fillText(text, PAD + 70, y + i * line));
-          y += lines.length * line + 10;
+      // ── 盘面：只画盘，不画解释 ──
+      const drawBazi = () => {
+        sectionTitle('四柱');
+        const order = ['year', 'month', 'day', 'hour'];
+        const names = ['年柱', '月柱', '日柱', '时柱'];
+        const colW = CW / 4;
+        const boxTop = y + 6;
+        ctx.font = font(13);
+        names.forEach((n, i) => { ctx.fillStyle = FAINT; ctx.fillText(n, PAD + i * colW + 14, y - 4); });
+        order.forEach((k, i) => {
+          const p = r.pillars[k];
+          if (!p) return;
+          const x = PAD + i * colW;
+          ctx.strokeStyle = RULE;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 2, boxTop, colW - 8, 150);
+          ctx.fillStyle = INK;
+          ctx.font = font(30, true);
+          ctx.fillText(p.stem, x + 16, boxTop + 42);
+          ctx.fillText(p.branch, x + 16, boxTop + 80);
+          ctx.fillStyle = FAINT;
+          ctx.font = font(12.5);
+          ctx.fillText(p.stemTenGod || '', x + 68, boxTop + 40);
+          ctx.fillStyle = BODY;
+          ctx.font = font(12.5);
+          ctx.fillText('藏 ' + (p.hidden || []).map((h) => h.stem).join('·'), x + 16, boxTop + 108);
+          ctx.fillStyle = FAINT;
+          ctx.font = font(11.5);
+          ctx.fillText(p.nayin || '', x + 16, boxTop + 132);
+        });
+        y = boxTop + 150 + 22;
+
+        const wx = (r && r.wuxing) || {};
+        const els = ['木', '火', '土', '金', '水'];
+        const vals = els.map((e) => Number(wx[e]) || 0);
+        const tot = vals.reduce((a, b) => a + b, 0);
+        if (tot > 0) {
+          sectionTitle('五行占比');
+          const maxV = Math.max.apply(null, vals) || 1;
+          // 各自四舍五入后常常加出 101%：把误差挂到最大的一路上，别让图上出现加不满的数
+          const pcts = vals.map((v) => Math.round((v / tot) * 100));
+          const drift = 100 - pcts.reduce((a, b) => a + b, 0);
+          if (drift) pcts[vals.indexOf(maxV)] += drift;
+          els.forEach((e, i) => {
+            const vv = vals[i];
+            const pct = pcts[i];
+            const yy = y + i * 24;
+            ctx.fillStyle = BODY;
+            ctx.font = font(13);
+            ctx.fillText(e, PAD, yy + 10);
+            ctx.fillStyle = TRACK;
+            ctx.fillRect(PAD + 24, yy, 600, 11);
+            if (vv > 0) {
+              ctx.fillStyle = SEC;
+              ctx.fillRect(PAD + 24, yy, Math.max(2, 600 * (vv / maxV)), 11);
+            }
+            ctx.fillStyle = MUTE;
+            ctx.font = font(12);
+            ctx.fillText(`${pct}%`, PAD + 636, yy + 10);
+          });
+          y += els.length * 24 + 12;
         }
+
+        const dy = (r.dayun && r.dayun.list) || [];
+        if (dy.length) {
+          const startYr = (r.dayun.startAge && r.dayun.startAge.years) || 0;
+          sectionTitle(`大运 · 起运 ${startYr} 岁`);
+          const show = dy.slice(0, 8);
+          const cw = CW / show.length;
+          show.forEach((d, i) => {
+            const x = PAD + i * cw;
+            ctx.fillStyle = INK;
+            ctx.font = font(16, true);
+            ctx.fillText(d.ganzhi, x, y + 14);
+            ctx.fillStyle = MUTE;
+            ctx.font = font(11.5);
+            ctx.fillText(`${d.startAge} 岁`, x, y + 34);
+          });
+          y += 64;
+        }
+      };
+
+      const drawZiwei = () => {
+        sectionTitle('十二宫');
+        const cols = 4;
+        const gap = 8;
+        const cellW = (CW - gap * (cols - 1)) / cols;
+        const cellH = 100;
+        r.palaces.forEach((p, i) => {
+          const cx = PAD + (i % cols) * (cellW + gap);
+          const cy = y + Math.floor(i / cols) * (cellH + gap);
+          ctx.strokeStyle = RULE;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx, cy, cellW, cellH);
+          ctx.fillStyle = INK;
+          ctx.font = font(13.5, true);
+          ctx.fillText(String(p.palace || ''), cx + 8, cy + 18);
+          ctx.fillStyle = FAINT;
+          ctx.font = font(11.5);
+          const right = `${p.branch || ''}${p.isBody ? ' · 身' : ''}`;
+          ctx.fillText(right, cx + cellW - 8 - ctx.measureText(right).width, cy + 18);
+          const mains = (p.stars || []).filter((s) => s.type === '主星');
+          const others = (p.stars || []).filter((s) => s.type !== '主星');
+          ctx.fillStyle = BODY;
+          ctx.font = font(12.5);
+          const mainTxt = mains.length
+            ? mains.map((s) => `${s.name}${s.brightness ? ' ' + s.brightness : ''}${s.mutagen ? '·' + s.mutagen : ''}`).join('　')
+            : '（无主星）';
+          wrap(mainTxt, cellW - 16).slice(0, 2).forEach((text, k) => ctx.fillText(text, cx + 8, cy + 38 + k * 17));
+          if (others.length) {
+            ctx.fillStyle = MUTE;
+            ctx.font = font(11);
+            ctx.fillText(wrap(others.map((s) => s.name).join('·'), cellW - 16)[0], cx + 8, cy + 76);
+          }
+          if (p.daxian) {
+            ctx.fillStyle = FAINT;
+            ctx.font = font(10.5);
+            ctx.fillText(`${p.daxian.start}–${p.daxian.end}`, cx + 8, cy + 92);
+          }
+        });
+        const rows = Math.ceil(r.palaces.length / cols);
+        y += rows * cellH + (rows - 1) * gap + 34;
+      };
+
+      const hasPlate = (sys === 'bazi' && r && r.pillars) || (sys === 'ziwei' && r && Array.isArray(r.palaces) && r.palaces.length);
+      if (sys === 'bazi' && r && r.pillars) drawBazi();
+      else if (sys === 'ziwei' && r && Array.isArray(r.palaces) && r.palaces.length) drawZiwei();
+
+      // ── 摘要：解释只留五条，每条最多三行 ──
+      if (outline.length) {
+        sectionTitle('摘要');
+        outline.slice(0, 5).forEach((o) => {
+          const lines = wrap(o.text, CW - 78).slice(0, 3);
+          ctx.fillStyle = FAINT;
+          ctx.font = font(13.5, true);
+          ctx.fillText(String(o.label || ''), PAD, y);
+          ctx.fillStyle = BODY;
+          ctx.font = font(15);
+          lines.forEach((text, i) => ctx.fillText(text, PAD + 78, y + i * LINE));
+          y += lines.length * LINE + 10;
+        });
         y += 8;
       }
 
+      // 没有盘面可画（六爻、塔罗、黄历……）才退回「首张表」，最多八行
+      const table = hasPlate ? null : (tables[0] || null);
       if (table) {
-        ctx.fillStyle = 'rgb(31,111,63)';
+        const rows = table.rows.slice(0, 8);
+        ctx.fillStyle = SEC;
         ctx.font = font(16, true);
         ctx.fillText(table.title, PAD, y);
         y += 24;
-        ctx.fillStyle = 'rgb(138,131,120)';
+        ctx.fillStyle = FAINT;
         ctx.font = font(13);
         ctx.fillText(table.columns.join(' · '), PAD, y);
-        y += 8;
-        ctx.strokeStyle = 'rgb(229,225,216)';
+        y += 10;
+        ctx.strokeStyle = RULE;
         ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
         y += 22;
-        ctx.fillStyle = 'rgb(63,58,51)';
+        ctx.fillStyle = BODY;
         ctx.font = font(14);
-        for (const row of tableRows) {
-          const text = row.filter(Boolean).join(' · ');
-          const clipped = wrap(text, W - PAD * 2)[0];
-          ctx.fillText(clipped, PAD, y);
-          y += 34;
-        }
+        rows.forEach((row) => {
+          ctx.fillText(wrap(row.filter(Boolean).join(' · '), CW)[0], PAD, y);
+          y += 32;
+        });
       }
 
-      y = H - 62;
-      ctx.strokeStyle = 'rgb(229,225,216)';
-      ctx.beginPath(); ctx.moveTo(PAD, y - 18); ctx.lineTo(W - PAD, y - 18); ctx.stroke();
-      ctx.fillStyle = 'rgb(138,131,120)';
-      ctx.font = font(12);
-      ctx.fillText('内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。', PAD, y + 6);
-      ctx.fillText('dsh-metaphysics · 本机计算，未上传任何数据', PAD, y + 26);
-
-      return canvas.toDataURL ? canvas.toDataURL('image/png') : '';
+      // ── 裁到实际高度，再补色条与页脚 ──
+      const H = Math.min(Math.round(y + 78), tmp.height);
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const octx = out.getContext ? out.getContext('2d') : null;
+      if (!octx) return '';
+      octx.fillStyle = 'rgb(255,255,255)';
+      octx.fillRect(0, 0, W, H);
+      if (octx.drawImage) octx.drawImage(tmp, 0, 0, W, H, 0, 0, W, H);
+      octx.fillStyle = SEC;
+      octx.fillRect(0, 0, W, 8);
+      octx.strokeStyle = RULE;
+      octx.lineWidth = 1;
+      octx.beginPath(); octx.moveTo(PAD, H - 56); octx.lineTo(W - PAD, H - 56); octx.stroke();
+      octx.fillStyle = FAINT;
+      octx.font = font(12);
+      octx.fillText('内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。', PAD, H - 34);
+      octx.fillText('dsh-metaphysics · 本机计算，未上传任何数据 · 完整解读见 PDF', PAD, H - 16);
+      return out.toDataURL ? out.toDataURL('image/png') : '';
     } catch (e) {
       // 原来这里直接 return ''，调用方只能看到「空串」，顶上提示「当前环境不支持 Canvas 导出」——
       // 把真正的异常留在函数上，调用方才能把「为什么没生成」如实告诉用户。
       pp.summaryCardPNG.lastError = (e && e.message) || String(e);
       if (typeof console !== 'undefined' && console.warn) {
-        console.warn('[metaphysics] 摘要卡生成失败：' + pp.summaryCardPNG.lastError);
+        console.warn('[metaphysics] 盘面图生成失败：' + pp.summaryCardPNG.lastError);
       }
       return '';
     }
@@ -55396,7 +55539,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
 
   function exportBar() {
     // 按钮统一「动词 + 对象」、四字以内：手机上这一排会折成两行，
-    // 「存长图」三个字，一行能并两个；原来六字写法把后面的按钮挤出屏幕。
+    // 「存盘面图」四个字，一行能并两个；原来六字写法把后面的按钮挤出屏幕。
     // 灵签是随机一支、没有可回放参数，「存卦例 / 记准 / 记不准」对它没有意义
     const gy = !!(last && last.tab === 'guanyin');
     const cases = gy ? '' : `
@@ -55407,9 +55550,9 @@ if (window.__MP_FULL) window.__MP_FULL.install();
       <button type="button" data-act="reform" title="回到上面的条件，改完再排一次">改条件</button>
       <button type="button" data-act="pdf" title="排成一份 A4 精装文档：封面、盘面、结构、解读、逐年各一页；深色/浅色跟随当前外观，预览里也可切换">存 PDF</button>
       <button type="button" data-act="md">存 .md</button>
-      <button type="button" data-act="png">存长图</button>
+      <button type="button" data-act="png">存盘面图</button>
       <button type="button" data-act="link" title="把这张盘的参数编进链接：打开就还原同一张盘，也能直接发给别人">复制链接</button>${cases}
-      <span class="hint">长图是 PNG 摘要卡（一页读懂 + 首张表）；.md 存档；深链还原同一张盘（编码不是加密，别公开贴）<br>有疑问？<a href="${feedbackMail()}" title="邮件里已经带好版本、盘号、输入与开关，直接写哪里不对就行">1129440028@qq.com</a>　·　<a href="https://pd.qq.com/s/Nb18ikqqfl" target="_blank" rel="noopener noreferrer" title="腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据">交流频道</a></span>
+      <span class="hint">盘面图是 PNG：四柱 / 十二宫 + 一句结论 + 五条摘要，解释在 PDF 里；.md 存档；深链还原同一张盘（编码不是加密，别公开贴）<br>有疑问？<a href="${feedbackMail()}" title="邮件里已经带好版本、盘号、输入与开关，直接写哪里不对就行">1129440028@qq.com</a>　·　<a href="https://pd.qq.com/s/Nb18ikqqfl" target="_blank" rel="noopener noreferrer" title="腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据">交流频道</a></span>
     </div>${nudgeHTML()}`;
   }
 
@@ -55502,7 +55645,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     return (last && last.date) || '';
   }
 
-  /** 存长图：Canvas 直出 PNG，零依赖；保存走三级降级，失败如实说明 */
+  /** 存盘面图：Canvas 直出 PNG，零依赖；保存走三级降级，失败如实说明 */
   async function downloadCard(btn) {
     if (!last || !last.r) return;
     const PP = window.__PP || {};
@@ -55522,7 +55665,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
       alert('长图生成失败' + why + '\n可以先用「存 PDF」。');
       return;
     }
-    const name = `烛微命盘摘要-${last.r.system}-${fileStamp()}.png`;
+    const name = `烛微命盘盘面-${last.r.system}-${fileStamp()}.png`;
     let res = { ok: false, how: '', reason: '' };
     try {
       res = typeof PP.saveDataURL === 'function'

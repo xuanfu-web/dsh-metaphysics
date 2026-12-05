@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 导出界面探针：把「存长图」「存 PDF 预览工具栏」「深浅色切换」这三处
+// 导出界面探针：把「存盘面图」「存 PDF 预览工具栏」「深浅色切换」这三处
 // 放进真浏览器里，量出实际几何与命中结果，而不是靠读 CSS 猜。
 //
 // 用法：node tools/probe-export-ui.mjs [--out probe.json] [--keep]
@@ -111,7 +111,7 @@ const MEASURE = () => {
   };
 };
 
-// ① 存长图：拦掉真正落盘的两条路（另存为对话框 / <a download>），看按钮到底做了什么事。
+// ① 存盘面图：拦掉真正落盘的两条路（另存为对话框 / <a download>），看按钮到底做了什么事。
 //    前置：先把精装预览关掉——浮层开着时 body.mp-reporting 会把面板藏起来，
 //    [data-act="png"] 虽然还能派发 click，但那不是用户真实场景。
 async function probeLongCard(page) {
@@ -219,7 +219,7 @@ for (const [k, v] of Object.entries(report.viewports)) {
 if (report.longCard) {
   // probeLongCard 返回的就是页面里的 log（btn 缺失时是 { missing:true, log }），两种形状都认
   const lc = report.longCard.log && !report.longCard.clicks ? report.longCard.log : report.longCard;
-  console.log(`  存长图: clicks=${(lc.clicks || []).length} canvas=${lc.canvasOk} picker=${lc.savePicker} 提示=${JSON.stringify(lc.notices || [])}${lc.reason ? ' reason=' + lc.reason : ''}${report.longCard.missing ? ' [按钮没找到]' : ''}`);
+  console.log(`  存盘面图: clicks=${(lc.clicks || []).length} canvas=${lc.canvasOk} picker=${lc.savePicker} 提示=${JSON.stringify(lc.notices || [])}${lc.reason ? ' reason=' + lc.reason : ''}${report.longCard.missing ? ' [按钮没找到]' : ''}`);
 }
 if (report.theme) console.log('  主题: ' + report.theme.map((t) => `${t.mode}:${t.pressed}/${t.sheetBg}`).join('  '));
 if (report.errors.length) console.log('  页面错误: ' + report.errors.slice(0, 4).join(' | '));

@@ -1302,7 +1302,7 @@
 
   function exportBar() {
     // 按钮统一「动词 + 对象」、四字以内：手机上这一排会折成两行，
-    // 「存长图」三个字，一行能并两个；原来六字写法把后面的按钮挤出屏幕。
+    // 「存盘面图」四个字，一行能并两个；原来六字写法把后面的按钮挤出屏幕。
     // 灵签是随机一支、没有可回放参数，「存卦例 / 记准 / 记不准」对它没有意义
     const gy = !!(last && last.tab === 'guanyin');
     const cases = gy ? '' : `
@@ -1313,9 +1313,9 @@
       <button type="button" data-act="reform" title="回到上面的条件，改完再排一次">改条件</button>
       <button type="button" data-act="pdf" title="排成一份 A4 精装文档：封面、盘面、结构、解读、逐年各一页；深色/浅色跟随当前外观，预览里也可切换">存 PDF</button>
       <button type="button" data-act="md">存 .md</button>
-      <button type="button" data-act="png">存长图</button>
+      <button type="button" data-act="png">存盘面图</button>
       <button type="button" data-act="link" title="把这张盘的参数编进链接：打开就还原同一张盘，也能直接发给别人">复制链接</button>${cases}
-      <span class="hint">长图是 PNG 摘要卡（一页读懂 + 首张表）；.md 存档；深链还原同一张盘（编码不是加密，别公开贴）<br>有疑问？<a href="${feedbackMail()}" title="邮件里已经带好版本、盘号、输入与开关，直接写哪里不对就行">1129440028@qq.com</a>　·　<a href="https://pd.qq.com/s/Nb18ikqqfl" target="_blank" rel="noopener noreferrer" title="腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据">交流频道</a></span>
+      <span class="hint">盘面图是 PNG：四柱 / 十二宫 + 一句结论 + 五条摘要，解释在 PDF 里；.md 存档；深链还原同一张盘（编码不是加密，别公开贴）<br>有疑问？<a href="${feedbackMail()}" title="邮件里已经带好版本、盘号、输入与开关，直接写哪里不对就行">1129440028@qq.com</a>　·　<a href="https://pd.qq.com/s/Nb18ikqqfl" target="_blank" rel="noopener noreferrer" title="腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据">交流频道</a></span>
     </div>${nudgeHTML()}`;
   }
 
@@ -1408,7 +1408,7 @@
     return (last && last.date) || '';
   }
 
-  /** 存长图：Canvas 直出 PNG，零依赖；保存走三级降级，失败如实说明 */
+  /** 存盘面图：Canvas 直出 PNG，零依赖；保存走三级降级，失败如实说明 */
   async function downloadCard(btn) {
     if (!last || !last.r) return;
     const PP = window.__PP || {};
@@ -1428,7 +1428,7 @@
       alert('长图生成失败' + why + '\n可以先用「存 PDF」。');
       return;
     }
-    const name = `烛微命盘摘要-${last.r.system}-${fileStamp()}.png`;
+    const name = `烛微命盘盘面-${last.r.system}-${fileStamp()}.png`;
     let res = { ok: false, how: '', reason: '' };
     try {
       res = typeof PP.saveDataURL === 'function'

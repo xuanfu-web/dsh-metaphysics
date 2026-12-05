@@ -326,7 +326,7 @@ ok(bootFull && bootFull.tables >= 10, '紫微全解补齐三方四正 / 六亲�
 }
 ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/错误块');
 
-// ── 四·一、存长图：优先走 DSH 桌面桥，拿到绝对路径；取消时给明确回执 ──
+// ── 四·一、存盘面图：优先走 DSH 桌面桥，拿到绝对路径；取消时给明确回执 ──
 {
   await page.evaluate(() => {
     window.__SAVE_MODE = 'saved';
@@ -337,12 +337,12 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
           window.__SAVE_CALLS.push({ name: req.name, mediaType: req.mediaType, mode: req.mode, url: String(req.url).slice(0, 12) });
           return window.__SAVE_MODE === 'cancel'
             ? { status: 'cancelled' }
-            : { status: 'saved', path: 'C:\\Users\\Administrator\\Documents\\烛微-长图.png' };
+            : { status: 'saved', path: 'C:\\Users\\Administrator\\Documents\\烛微-盘面.png' };
         },
       },
     };
   });
-  const longBtn = page.locator('button.mp-btn').filter({ hasText: '存长图' }).first();
+  const longBtn = page.locator('button.mp-btn').filter({ hasText: '存盘面图' }).first();
   await longBtn.click();
   await page.waitForFunction(() => window.__SAVE_CALLS && window.__SAVE_CALLS.length, { timeout: 30000 }).catch(() => {});
   const saved = await page.evaluate(() => ({
@@ -351,15 +351,15 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
   }));
   const call = saved.calls[0] || {};
   ok(saved.calls.length === 1 && call.mode === 'saveAs' && call.mediaType === 'image/png' && /\.png$/.test(call.name || ''),
-    '存长图 · 走桌面桥「另存为」并带 PNG 文件名', JSON.stringify(saved.calls));
-  ok(saved.notice.includes('已保存') && saved.notice.includes('烛微-长图.png'), '存长图 · 成功后显示绝对路径', saved.notice);
+    '存盘面图 · 走桌面桥「另存为」并带 PNG 文件名', JSON.stringify(saved.calls));
+  ok(saved.notice.includes('已保存') && saved.notice.includes('烛微-盘面.png'), '存盘面图 · 成功后显示绝对路径', saved.notice);
 
   await page.evaluate(() => { window.__SAVE_MODE = 'cancel'; window.__SAVE_CALLS = []; });
   await longBtn.click();
   await page.waitForFunction(() => window.__SAVE_CALLS && window.__SAVE_CALLS.length, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(400);
   const cancelled = await page.evaluate(() => (document.querySelector('.mp-note') || {}).textContent || '');
-  ok(cancelled.includes('已取消保存'), '存长图 · 用户在系统对话框取消时给明确回执', cancelled);
+  ok(cancelled.includes('已取消保存'), '存盘面图 · 用户在系统对话框取消时给明确回执', cancelled);
 }
 
 // ── 四·二、宿主面板「存 PDF」：真的打开精装预览，而不是只挂一个按钮 ──

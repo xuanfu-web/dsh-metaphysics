@@ -59,7 +59,8 @@ const KIT_SRC = fs.readFileSync(path.join(root, 'src', 'panel-kit.js'), 'utf8');
   // 预算同步到 135KB。cap 是随功能走的旋钮；真正的硬线是下面那条「余量 ≥10KB」——它不许动。
   // 0.90.3 按键审计又加了四面修复（对话入口解出参数锁、只读态勾选框压暗、追问空输入的提示、
   // 「清空最近」文案），gzip +0.3KB 正好吃掉余量，按惯例把旋钮抬到 136KB。
-  const cap = 136 * 1024;
+  // 紧接着「存长图」改成「存盘面图」：卡上真画四柱 / 十二宫，入口又多 1.2KB，抬到 137KB。
+  const cap = 137 * 1024;
   ok(`client.js gzip ${Math.round(gzip / 1024)}KB / 预算 ${cap / 1024}KB`, gzip < cap, `${gzip}`);
   const slack = cap - gzip;
   ok(`余量 ≥10KB（现 ${Math.round(slack / 1024)}KB）——不够就得先减肥再加东西`, slack >= 10 * 1024, `${slack}`);

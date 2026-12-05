@@ -70,7 +70,7 @@ expLabels.forEach(([act, label]) => {
   ok('按钮「' + label + '」汉字不超过四个', han(label) <= 4, '汉字 ' + han(label));
 });
 const LABELS = expLabels.map((x) => x[1]);
-['存 PDF', '存长图', '存 .md', '复制链接', '存卦例'].forEach((want) => {
+['存 PDF', '存盘面图', '存 .md', '复制链接', '存卦例'].forEach((want) => {
   ok('导出条有「' + want + '」', LABELS.includes(want));
 });
 

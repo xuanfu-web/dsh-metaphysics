@@ -2148,7 +2148,10 @@ STATS.cacheHits++;
   };
 
   /**
-   * 存长图：Canvas 直出 PNG（一页读懂 + 首张表），零依赖。
+   * 存盘面图：Canvas 直出 PNG（四柱 / 十二宫 + 一句结论 + 五条摘要），零依赖。
+   *
+   * 名字改过：旧名两个字的反义叫法，画的却是 900×一千出头的小卡（五项摘要 + 首张表），
+   * 用户点完以为存了整本。现在图上画的是盘面本身，解释一行不放——解释在 PDF 里。
    *
    * 这里原来只有一句 a.download，在桌面壳里等于没保存：<a download> 遇到 data: URL
    * 常常被宿主静默拦掉，既不落盘也不抛错，用户只看到「点了没反应」。现在生成与保存
@@ -2157,18 +2160,18 @@ STATS.cacheHits++;
   const downloadCard = async () => {
     if (!result || !result.r) { setNotice('还没有可导出的结果，先排一次盘'); return; }
     if (!PP || typeof PP.summaryCardPNG !== 'function') {
-      setNotice('当前宿主缺少长图组件，可以改用「存 PDF」');
+      setNotice('当前宿主缺少盘面图组件，可以改用「存 PDF」');
       return;
     }
-    setNotice('正在生成长图…');
+    setNotice('正在生成盘面图…');
     let url = '';
     try { url = PP.summaryCardPNG(result.r, result.it); } catch (e) { url = ''; }
     if (!url) {
       const why = PP.summaryCardPNG.lastError ? '：' + PP.summaryCardPNG.lastError : '';
-      setNotice('长图生成失败' + why + '；可以先点「存 PDF」');
+      setNotice('盘面图生成失败' + why + '；可以先点「存 PDF」');
       return;
     }
-    const name = `烛微命盘摘要-${result.r.system}.png`;
+    const name = `烛微命盘盘面-${result.r.system}.png`;
     let res;
     try {
       res = typeof PP.saveDataURL === 'function'
@@ -2190,7 +2193,7 @@ STATS.cacheHits++;
       return;
     }
     if (res.how === 'cancel') { setNotice('已取消保存'); return; }
-    setNotice('长图保存失败：' + (res.reason || '未知原因') + '；可以改用「存 PDF」');
+    setNotice('盘面图保存失败：' + (res.reason || '未知原因') + '；可以改用「存 PDF」');
   };
 
   /** 打开精装 PDF 预览：报告模块按需取 client.report.js，不排盘也绝不加载 20KB */
@@ -2238,7 +2241,7 @@ STATS.cacheHits++;
     await ensureOverview();
     if (window.__MP_REPORT && typeof window.__MP_REPORT.open === 'function') { open(window.__MP_REPORT); return; }
     if (typeof require !== 'function' || typeof require.async !== 'function') {
-      setNotice('当前宿主不支持 PDF 预览；先点「存 .md」或「存长图」，或到网页版导出。');
+      setNotice('当前宿主不支持 PDF 预览；先点「存 .md」或「存盘面图」，或到网页版导出。');
       return;
     }
     if (!REPORT_PENDING) {
@@ -3034,7 +3037,7 @@ STATS.cacheHits++;
 
       dangerouslySetInnerHTML: { // html-sink:ok __html 由 composeOut 拼装，实参全是 *HTML() 渲染器的输出
         // 结论卡绝对最前（打开就看见判断）；其后才是盘面。句柄、影子盘、推导链、口径对照、耗时
-        // 只在开发者视图出，用户视图里连生成都不生成——藏起来仍会被存长图与导出带出去。
+        // 只在开发者视图出，用户视图里连生成都不生成——藏起来仍会被盘面图与导出带出去。
         __html: composeOut({ // html-sink:ok 拼装入口，实参全是 *HTML() 渲染器的输出，本函数只排序与取舍
           head: PP.envHeadHTML(result.it, { folded: defaultFolded() }) || PP.factHeadHTML(result.r && result.r.factHead),
           body: PP.envBodyHTML(result.it, { folded: defaultFolded() }),
@@ -3069,8 +3072,8 @@ STATS.cacheHits++;
       }, '存 .md'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
-        onClick: downloadCard, title: '生成 PNG 摘要卡（一页读懂 + 首张表），适合直接分享',
-      }, '存长图'),
+        onClick: downloadCard, title: '生成 PNG：四柱 / 十二宫 + 一句结论 + 五条摘要，适合直接发人；解释留在 PDF 里',
+      }, '存盘面图'),
       result.kind !== 'guanyin' ? h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
         onClick: saveToCases, disabled: !!caseSaved,
