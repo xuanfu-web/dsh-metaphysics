@@ -1,3 +1,10 @@
+## 0.90.1（2026-12-05）
+
+面板可用性修正，算法与文案内容没动。
+
+- **入口开关带状态**：`src/app.js` 的 `SeatSwitch` 原来开着写「入口开关」、关掉只写「关」，12.5px 次要色，和「时辰未知」那个勾同款——实测有人问过「我怎么就没看到」。改成 `对话入口：开` / `对话入口：关`，两态都带状态词；README 里的位置也改准了（面板顶部、起卦快捷行下面、出生日期上面，不是右上角）。新增两条断言防退回（文案必须带状态、不能再出现无状态的裸「关」），`test/conversation-seats.test.mjs` 58 条。
+- **推送通道换 SSH**：这台机器的 `credential.helper = helper-selector` 会去调 `bash-ipc/…/usr/bin/sh.exe`，而该 sh 在这里起不来（`couldn't create signal pipe, Win32 error 5`），HTTPS 一需要凭据，askpass 就退出 66、git 报 could not read Username。换成 GCM 绝对路径也没用，坏的是 askpass 脚本那一层。新增 `tools/ssh-setup.mjs`：生成长期 deploy key、注册到仓库、写 `~/.ssh/config` 的 `Host github.com → ssh.github.com:443` 托管块、把 `origin` 改成 SSH；幂等可重跑，`--check` 只体检。原生 `ssh.exe` 不经 sh，推送不再靠临时钥匙兜底。
+
 ## 0.90.0（2026-12-04）
 
 两件事：把「同一张盘在四处各算一遍」的差值摆上台账（M0），再把结果页拆成「依据版 / 断语版」两套说法（M2）；中间插进一页总览与一轮版式收尾。2026-12-05 已发 npm `0.90.0`（141 个文件，shasum `04751057…`）。
