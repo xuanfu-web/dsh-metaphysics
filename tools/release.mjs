@@ -134,7 +134,7 @@ function run(cmd, cmdArgs, label, opts = {}) {
     cwd: root,
     stdio: opts.capture ? 'pipe' : 'inherit',
     encoding: 'utf8',
-    env: childEnv(),
+    env: opts.env ? { ...childEnv(), ...opts.env } : childEnv(),
     // test-all 一次输出 2.2 MB，capture 场景必须给足；继承 stdio 时不走缓冲，给了也无害。
     maxBuffer: 64 * 1024 * 1024,
     timeout: timeoutMs,
@@ -184,7 +184,12 @@ function npmPlanOf() {
 
 function npm(rest, label, opts) {
   const plan = npmPlanOf();
-  return run(plan.cmd, plan.args(rest), label, opts);
+  // pnpm 不认 --userconfig 参数，只认 npm_config_userconfig 环境变量。
+  // 这台机器没有 npm CLI（PATH 里没有，node 发行版也没带），发布只能走 pnpm，
+  // 所以把同一个文件同时以参数和环境变量两种方式交给它，两边都覆盖。
+  const i = rest.indexOf('--userconfig');
+  const env = i >= 0 ? { npm_config_userconfig: rest[i + 1], NPM_CONFIG_USERCONFIG: rest[i + 1] } : undefined;
+  return env ? run(plan.cmd, plan.args(rest), label, { ...opts, env }) : run(plan.cmd, plan.args(rest), label, opts);
 }
 
 // ── 0. 版本与工作区 ──────────────────────────────────────────
