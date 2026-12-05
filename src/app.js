@@ -2165,7 +2165,7 @@ STATS.cacheHits++;
     }
     setNotice('正在生成盘面图…');
     let url = '';
-    try { url = PP.summaryCardPNG(result.r, result.it); } catch (e) { url = ''; }
+    try { url = PP.summaryCardPNG(result.r, result.it, { time: result.timed ? datetime : '' }); } catch (e) { url = ''; }
     if (!url) {
       const why = PP.summaryCardPNG.lastError ? '：' + PP.summaryCardPNG.lastError : '';
       setNotice('盘面图生成失败' + why + '；可以先点「存 PDF」');

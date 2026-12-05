@@ -202,7 +202,9 @@ export function buildZeri(input) {
     if (grade.remains.length) reasons.push(`忌项：${grade.remains.map((g) => `${g.name}(${g.w})`).join('、')}，合凶 ${grade.xiong}`);
     if (grade.resolved.length) reasons.push(`德神可解：${grade.resolved.map((g) => g.name).join('、')}`);
     if (grade.forced.length) reasons.push(`德神犹忌（所问正在余忌）：${grade.forced.map((g) => g.name).join('、')}`);
-    reasons.push(`卷十 ${grade.label}：${grade.doctrine}，${grade.decision}`);
+    // 上吉的 doctrine 就以「从宜不从忌」收尾，再补一次决断就成了「从宜不从忌，从宜不从忌」
+    const decTail = grade.decision && !String(grade.doctrine).endsWith(grade.decision) ? '，' + grade.decision : '';
+    reasons.push(`卷十 ${grade.label}：${grade.doctrine}${decTail}`);
 
     const chongSelf = shengXiao && a.chong.shengXiao === shengXiao ? shengXiao : null;
     if (chongSelf) reasons.push(`冲${shengXiao}（当事人属相，径直排除）`);

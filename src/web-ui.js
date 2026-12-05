@@ -1421,7 +1421,9 @@
     if (typeof PP.summaryCardPNG !== 'function') { say('环境不支持导出'); return; }
     say('生成中…', false);
     let url = '';
-    try { url = PP.summaryCardPNG(last.r, last.it || null); } catch (e) { url = ''; }
+    // 奇门、六爻这些体系不把起局时间放进 r：面板那边从表单状态补，这里同样补上
+    const when = last.timed && last.date ? `${last.date}${last.time ? ' ' + last.time : ''}` : '';
+    try { url = PP.summaryCardPNG(last.r, last.it || null, { time: when }); } catch (e) { url = ''; }
     if (!url) {
       const why = PP.summaryCardPNG.lastError ? '：' + PP.summaryCardPNG.lastError : '';
       say(back);

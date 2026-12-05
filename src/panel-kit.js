@@ -5685,24 +5685,26 @@ h3.mp-env-adv-h{display:block}
    * @param {object} it interpret 的结果（要 outline / tables）
    * @returns {string} data:image/png;base64,… 或 ''
    */
-  pp.summaryCardPNG = function (r, it) {
+  pp.summaryCardPNG = function (r, it, opt) {
     try {
       if (typeof document === 'undefined' || !document.createElement) return '';
-      // 灵签没有解读信封（interpret 返回 null）：不补一份，卡上就只剩一个标题。
-      let cardIt = it;
-      if ((!cardIt || !cardIt.outline) && r && r.system === 'guanyin' && r.brief) {
-        const b = r.brief;
-        const s = r.slip || {};
-        cardIt = {
-          systemLabel: '观音灵签',
-          outline: (b.sections || []).map((x) => ({ label: x.h, text: x.t })),
-          envelope: { verdict: { headline: s.no ? `第 ${s.no} 签「${s.title}」` : String(b.title || '') } },
-        };
-      }
+      const o = opt || {};
+      // 灵签、福签没有解读信封（interpret 返回 null），别再手工补一份 outline：
+      // 补出来的第一条是「签的来处」这种说明，卡上就只剩一句闲话，真正的签文反而没上。
+      const cardIt = it;
       const outline = (cardIt && cardIt.outline) || [];
       const tables = ((cardIt && cardIt.tables) || []).filter((t) => Array.isArray(t.rows) && t.rows.length);
-      const systemLabel = (cardIt && cardIt.systemLabel) || (r && r.system) || '命理报告';
       const sys = String((r && r.system) || '');
+      // 标题不能印英文 id：奇门、起名、合盘这些体系没有解读信封，原来直接拿 r.system 当标题，
+      // 卡上就写着「qimen · 盘面」。
+      const SYS_NAME = {
+        bazi: '八字', ziwei: '紫微斗数', liuyao: '六爻', meihua: '梅花易数', qimen: '奇门遁甲',
+        daliuren: '大六壬', hepan: '合盘', tarot: '塔罗', almanac: '黄历', zeri: '择日',
+        chenggu: '称骨', xiaoliuren: '小六壬', qian: '福签', guanyin: '观音灵签', star: '星座',
+        numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
+        wuyunliuqi: '五运六气', convert: '公农历换算', mbti: '十六型人格', constitution: '中医体质',
+      };
+      const systemLabel = (cardIt && cardIt.systemLabel) || SYS_NAME[sys] || sys || '命理报告';
       const W = 900;
       const PAD = 44;
       const CW = W - PAD * 2;
@@ -5734,10 +5736,38 @@ h3.mp-env-adv-h{display:block}
         if (cur) out.push(cur);
         return out.length ? out : [''];
       };
+      const mark = (text, maxWidth) => {
+        let s = String(text).replace(/…+$/, '');
+        if (ctx.measureText(s + '…').width <= maxWidth) return s + '…';
+        while (s.length > 1 && ctx.measureText(s + '…').width > maxWidth) s = s.slice(0, -1);
+        return s.replace(/[，、；：,;:\s]+$/, '') + '…';
+      };
+      const take = (text, maxWidth, maxLines) => {
+        const all = wrap(text, maxWidth);
+        const lines = all.slice(0, maxLines);
+        if (all.length > maxLines) {
+          // 断在行边界也要留省略号：否则「回避日：…、2026-12-04」看起来就像本来只到 12-04
+          lines[maxLines - 1] = mark(lines[maxLines - 1], maxWidth);
+        }
+        return lines;
+      };
       const env = (cardIt && cardIt.envelope) || null;
       const v = (env && env.verdict) || null;
-      const headText = String((v && v.headline) || (r && r.brief && r.brief.headline) || (r && r.factHead && r.factHead.headline) || '').trim();
+      const slip = (r && r.slip) || null;
+      const headText = String((v && v.headline) || (r && r.brief && r.brief.headline) || (r && r.factHead && r.factHead.headline)
+        // 中医体质这类有解读、但没「头条」一句的体系，第一眼会直接扑到分数表上；用它的导语顶上
+        || (r && r.brief && r.brief.lead)
+        || (slip && slip.no ? `第 ${slip.no} 签「${slip.title || ''}」${slip.level ? '（' + slip.level + '）' : ''}` : '')).trim();
       const subText = String((r && r.brief && r.brief.lead) || (v && v.condition) || (r && r.factHead && r.factHead.note) || '').trim();
+      // 同一句话在一张卡上说三遍（结论、副标题、要点第一行都是「第 7 签·旧友重逢」）比少一句更难看。
+      const norm = (s) => String(s).replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '');
+      const hn = norm(headText);
+      const dupOfHead = (t) => {
+        const n = norm(t);
+        return n.length >= 6 && hn.length >= 6 && (hn.includes(n) || n.includes(hn));
+      };
+      // 塔罗的导语就是「过去…现在…未来…」那一串，牌阵摆出来以后它是逐字重述
+      const sub2 = (subText && dupOfHead(subText)) || (sys === 'tarot' && r && Array.isArray(r.cards)) ? '' : subText;
 
       // ── 抬头 ──
       ctx.fillStyle = INK;
@@ -5745,14 +5775,45 @@ h3.mp-env-adv-h{display:block}
       let y = 54;
       ctx.fillText(`${systemLabel} · 盘面`, PAD, y);
       const metaBits = [];
-      if (r && r.input && r.input.datetime) metaBits.push(`出生/起局 ${r.input.datetime}`);
-      if (r && r.input && r.input.gender) metaBits.push(r.input.gender === 'male' ? '男' : '女');
-      if (r && r.input && r.input.address) metaBits.push(String(r.input.address));
-      metaBits.push('本机计算 · 可复现');
-      ctx.fillStyle = MUTE;
-      ctx.font = font(13);
-      ctx.fillText(metaBits.join('　'), PAD, y + 24);
-      y += 62;
+      // 时间不是 input.datetime：各体系给的是 civil{...} 或平铺的年月日时，
+      // 太阳时校正的结果在 solarTime.civilText / trueSolarText 里。原来只读 datetime，
+      // 于是每张图的抬头都缺时间——同一个人的两个时辰存出来长得一模一样。
+      const st = (r && r.solarTime) || null;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const inp = (r && r.input) || {};
+      const metaIn = (r && r.meta) || {};
+      const joinDate = (o) => (o && o.year ? `${o.year}-${pad2(o.month)}-${pad2(o.day)}` : '');
+      const clockOf = (o) => (o && o.year
+        ? `${joinDate(o)}${o.hour === undefined ? '' : ' ' + pad2(o.hour) + ':' + pad2(o.minute || 0)}`
+        : '');
+      // 各体系的 input 形状不一样：civil{...}、平铺 year/month/day/hour、solar 是日期串 + hour/minute。
+      // 没有 input 的（黄历、择日、太乙…）时间在 meta 里。原来只读 input.datetime，抬头就全空着。
+      const fromInput = inp.datetime
+        ? String(inp.datetime).replace('T', ' ')
+        : (typeof inp.solar === 'string'
+          ? `${inp.solar}${inp.hour === undefined ? '' : ' ' + pad2(inp.hour) + ':' + pad2(inp.minute || 0)}`
+          : (clockOf(inp.civil || (inp.solar && typeof inp.solar === 'object' ? inp.solar : null)) || clockOf(inp)));
+      const clock = (st && st.civilText) || fromInput || o.time
+        || metaIn.datetime || metaIn.date || metaIn.solarDate || metaIn.startDate || metaIn.birth
+        || (r && r.castAt);
+      if (clock) metaBits.push(String(clock).replace('T', ' '));
+      if (st && st.trueSolarText && st.civilText && st.trueSolarText !== st.civilText) {
+        metaBits.push(`真太阳 ${String(st.trueSolarText).slice(11)}`);
+      }
+      // 抬头印的是排盘真正用的钟面时间；夏令时动过就得说一句，否则用户会觉得自己填的 9:30 被改成了 8:30。
+      const dstOn = (st && /减 1 小时/.test(String(st.note || ''))) || !!(inp.dst && inp.dst.applied);
+      if (dstOn) metaBits.push('夏令时已校正');
+      if (inp.gender) metaBits.push(inp.gender === 'male' ? '男' : '女');
+      if (inp.address) metaBits.push(String(inp.address));
+      if (metaBits.length) {
+        ctx.fillStyle = MUTE;
+        ctx.font = font(13);
+        ctx.fillText(take(metaBits.join('　'), CW, 1)[0], PAD, y + 24);
+        y += 62;
+      } else {
+        // 什么都没有就别留一行空白，那看起来像画漏了
+        y += 34;
+      }
 
       const sectionTitle = (text) => {
         ctx.fillStyle = SEC;
@@ -5769,11 +5830,12 @@ h3.mp-env-adv-h{display:block}
         y += 26;
         ctx.fillStyle = INK;
         ctx.font = font(22, true);
-        const heads = wrap(headText, CW).slice(0, 3);
+        const heads = take(headText, CW, 3);
         heads.forEach((text, i) => ctx.fillText(text, PAD, y + i * 32));
         y += heads.length * 32;
-        if (subText) {
-          const subs = wrap(subText, CW).slice(0, 2);
+        if (sub2) {
+          ctx.font = font(14);
+          const subs = take(sub2, CW, 2);
           ctx.fillStyle = MUTE;
           ctx.font = font(14);
           subs.forEach((text, i) => ctx.fillText(text, PAD, y + 4 + i * 24));
@@ -5894,7 +5956,7 @@ h3.mp-env-adv-h{display:block}
           if (others.length) {
             ctx.fillStyle = MUTE;
             ctx.font = font(11);
-            ctx.fillText(wrap(others.map((s) => s.name).join('·'), cellW - 16)[0], cx + 8, cy + 76);
+            ctx.fillText(take(others.map((s) => s.name).join('·'), cellW - 16, 1)[0], cx + 8, cy + 76);
           }
           if (p.daxian) {
             ctx.fillStyle = FAINT;
@@ -5906,47 +5968,173 @@ h3.mp-env-adv-h{display:block}
         y += rows * cellH + (rows - 1) * gap + 34;
       };
 
-      const hasPlate = (sys === 'bazi' && r && r.pillars) || (sys === 'ziwei' && r && Array.isArray(r.palaces) && r.palaces.length);
+      const hasPlate = (sys === 'bazi' && r && r.pillars) || (sys === 'ziwei' && r && Array.isArray(r.palaces) && r.palaces.length)
+        || (sys === 'liuyao' && r && r.ben) || (sys === 'tarot' && r && Array.isArray(r.cards) && r.cards.length);
+
+      // 卡上只留一行、放不下就补省略号：三处新盘面都靠它
+      const one = (s, w = CW) => take(s, w, 1)[0];
+
+      // ── 塔罗：把牌阵摆出来。原先摘要里「清单 + 解读」整段搬上卡，同一张牌的名、正逆、
+      // 牌面要在卡上出现两遍；摆成牌阵后，正文只留元素、关节、建议那几段。
+      const drawTarot = () => {
+        const cards = (r.cards || []).filter(Boolean);
+        if (!cards.length) return;
+        sectionTitle('牌阵');
+        cards.forEach((c) => {
+          ctx.fillStyle = INK; ctx.font = font(15, true);
+          ctx.fillText(one(`${c.position}　${c.name}`, CW - 120), PAD, y);
+          ctx.fillStyle = SEC; ctx.font = font(13, true);
+          ctx.fillText(c.orientation || '', W - PAD - 44, y);
+          y += 21;
+          const meta = [c.astro || c.role, (c.keywords || []).join('、')].filter(Boolean).join('　');
+          if (meta) {
+            ctx.fillStyle = FAINT; ctx.font = font(11.5);
+            ctx.fillText(one(meta), PAD, y); y += 17;
+          }
+          if (c.image) {
+            ctx.font = font(11);
+            ctx.fillText(one(`牌面：${c.image}`), PAD, y); y += 17;
+          }
+          y += 8;
+        });
+        y += 6;
+      };
+
+      // ── 六爻：把卦画出来。原先只有摘要，18 行上限一到，变卦被砍在四爻，看着像卦没排完。
+      const drawLiuyao = () => {
+        const cols = [r.ben, r.bian].filter((h) => h && Array.isArray(h.lines) && h.lines.length);
+        if (!cols.length) return;
+        sectionTitle('卦象');
+        const colW = Math.round((CW - 40) / 2);
+        const rowH = 27;
+        cols.forEach((h, ci) => {
+          const cx = PAD + ci * (colW + 40);
+          ctx.fillStyle = SEC; ctx.font = font(14, true);
+          ctx.fillText(`${ci ? '变卦' : '本卦'} ${h.name || ''}`, cx, y);
+          ctx.fillStyle = FAINT; ctx.font = font(11);
+          ctx.fillText(`${h.palace || ''}${h.palaceElement ? '·' + h.palaceElement : ''}`, cx + 118, y);
+          // 上爻在最上面：画的时候倒过来。世应只在卦上有「第几爻」两个数字，挂在爻上永远是 undefined
+          h.lines.slice().reverse().forEach((l, i) => {
+            const ly = y + 24 + i * rowH;
+            ctx.fillStyle = l.moving ? INK : BODY;
+            if (l.yinYang === '阴') { ctx.fillRect(cx, ly, 25, 6); ctx.fillRect(cx + 37, ly, 25, 6); } else ctx.fillRect(cx, ly, 62, 6);
+            if (l.moving) {
+              // 动爻：留个空心圈，和 PDF 里的 ○ / ✕ 对上
+              ctx.strokeStyle = SEC; ctx.beginPath(); ctx.arc(cx + 72, ly + 3, 4, 0, 6.29); ctx.stroke();
+            }
+            const mk = l.position === h.shi ? '世' : (l.position === h.ying ? '应' : '');
+            if (mk) { ctx.fillStyle = FAINT; ctx.font = font(10.5); ctx.fillText(mk, cx + 84, ly + 7); }
+            ctx.fillStyle = BODY; ctx.font = font(11.5);
+            ctx.fillText(one(`${l.ganzhi || ''}${l.element || ''}　${l.liuqin || ''}${l.liushen ? '/' + l.liushen : ''}`, colW - 90), cx + 100, ly + 7);
+          });
+        });
+        y += 24 + 6 * rowH + 14;
+      };
+
       if (sys === 'bazi' && r && r.pillars) drawBazi();
       else if (sys === 'ziwei' && r && Array.isArray(r.palaces) && r.palaces.length) drawZiwei();
+      else if (sys === 'liuyao' && r && r.ben) drawLiuyao();
+      else if (sys === 'tarot' && r && Array.isArray(r.cards)) drawTarot();
 
-      // ── 摘要：解释只留五条，每条最多三行 ──
-      if (outline.length) {
+      // ── 摘要：有解读提纲就取前五条；没有就把页面正文的头几行当「盘面要点」。
+      // 黄历、择日、称骨、福签这些体系没有解读信封，原来只认 outline，于是卡上只剩一个标题——
+      // 点「存盘面图」存出来一张白卡，比名字不符更糟。
+      // 正文行先去掉开头的【体系名】和与抬头重复的日期：标题已经写了「黄历」，再印一遍日期是白占地方。
+      const rows = outline
+        .map((x) => ({ label: String(x.label || ''), text: String(x.text || '') }))
+        .filter((x) => x.text.trim());
+      // 正文里凡是复述结论的那一行，就不再印一遍
+      const bodyLines = (rows.length ? [] : String((r && r.summary) || '')
+        .split('\n')
+        .map((s) => s.trim().replace(/^【[^】]*】\s*/, '').replace(/^\d{4}-\d{2}-\d{2}\s*/, ''))
+        .filter((s) => s && !/^(口径|※|⚠|注：|神煞依据|卷十依据|比较口径|起法)/.test(s)))
+        .filter((s) => !dupOfHead(s));
+
+      if (rows.length) {
         sectionTitle('摘要');
-        outline.slice(0, 5).forEach((o) => {
-          const lines = wrap(o.text, CW - 78).slice(0, 3);
+        rows.slice(0, 5).forEach((o) => {
           ctx.fillStyle = FAINT;
           ctx.font = font(13.5, true);
-          ctx.fillText(String(o.label || ''), PAD, y);
+          ctx.fillText(o.label, PAD, y);
           ctx.fillStyle = BODY;
           ctx.font = font(15);
+          const lines = take(o.text, CW - 78, 3);
           lines.forEach((text, i) => ctx.fillText(text, PAD + 78, y + i * LINE));
           y += lines.length * LINE + 10;
         });
+        // 少画了就说少画了：不然读者以为这张盘只有五条
+        if (rows.length > 5) {
+          ctx.fillStyle = FAINT;
+          ctx.font = font(12);
+          ctx.fillText(`另有 ${rows.length - 5} 条摘要，见 PDF`, PAD, y + 4);
+          y += 22;
+        }
         y += 8;
+      } else if (bodyLines.length) {
+        sectionTitle('盘面要点');
+        const MAXL = 18;
+        const groups = [];
+        let total = 0;
+        // 卦已经画在上面了，正文里那十二行爻辞就别再抄一遍；牌阵同理，清单段不再重印
+        const lines = sys === 'liuyao' && r && r.ben
+          ? bodyLines.filter((s) => !/^(上爻|五爻|四爻|三爻|二爻|初爻)/.test(s)
+            && !/^(本卦|变卦)/.test(s) && !/宫·[金木水火土]）$/.test(s))
+          : (sys === 'tarot' && r && Array.isArray(r.cards)
+            ? bodyLines.filter((s) => !/^(过去|现在|未来)[：、（]/.test(s) && !/^牌面：/.test(s)
+              && !/^你问的是/.test(s) && !/抽牌于/.test(s)
+              // 所问已经在副标题里说过了，别再光秃秃印一行
+              && !(r.question && norm(s) === norm(r.question)))
+            : bodyLines);
+        for (const line of lines) {
+          if (total >= MAXL) break;
+          ctx.font = font(14.5);
+          // 一行最多给两行：择日的「回避日」动辄五百字，放开就是把整张卡变成小字文告
+          const ls = take(line, CW, Math.min(2, MAXL - total));
+          groups.push(ls);
+          total += ls.length;
+        }
+        if (total >= MAXL && lines.length > groups.length) {
+          const g = groups[groups.length - 1];
+          g[g.length - 1] = mark(g[g.length - 1], CW);
+        }
+        ctx.fillStyle = BODY;
+        ctx.font = font(14.5);
+        let gy = y + 10;
+        // 每条之间留一点空，不然「逐日排序」那几行会连成一片
+        groups.forEach((ls) => {
+          ls.forEach((t2) => { ctx.fillText(t2, PAD, gy); gy += 22; });
+          gy += 6;
+        });
+        y = gy + 6;
       }
 
       // 没有盘面可画（六爻、塔罗、黄历……）才退回「首张表」，最多八行
       const table = hasPlate ? null : (tables[0] || null);
       if (table) {
-        const rows = table.rows.slice(0, 8);
+        const shown = table.rows.slice(0, 8);
         ctx.fillStyle = SEC;
         ctx.font = font(16, true);
         ctx.fillText(table.title, PAD, y);
         y += 24;
         ctx.fillStyle = FAINT;
         ctx.font = font(13);
-        ctx.fillText(table.columns.join(' · '), PAD, y);
+        ctx.fillText(take(table.columns.join(' · '), CW, 1)[0], PAD, y);
         y += 10;
         ctx.strokeStyle = RULE;
         ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
         y += 22;
         ctx.fillStyle = BODY;
         ctx.font = font(14);
-        rows.forEach((row) => {
-          ctx.fillText(wrap(row.filter(Boolean).join(' · '), CW)[0], PAD, y);
+        shown.forEach((row) => {
+          ctx.fillText(take(row.filter(Boolean).join(' · '), CW, 1)[0], PAD, y);
           y += 32;
         });
+        if (table.rows.length > shown.length) {
+          ctx.fillStyle = FAINT;
+          ctx.font = font(12);
+          ctx.fillText(`另有 ${table.rows.length - shown.length} 行也在这张表里，见 PDF`, PAD, y - 14);
+          y += 12;
+        }
       }
 
       // ── 裁到实际高度，再补色条与页脚 ──

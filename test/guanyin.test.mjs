@@ -242,7 +242,7 @@ ok('面板灵签不出存入卦例库', /result\.kind !== 'guanyin' \? h\('butto
 ok('面板灵签不出应验提示', /result\.kind !== 'guanyin' && !nudgeOff/.test(APP));
 ok('独立页灵签不出存卦例/记准/记不准', /const gy = !!\(last && last\.tab === 'guanyin'\);/.test(UI)
   && /const cases = gy \? '' :/.test(UI) && /last\.tab === 'guanyin'\) return '';/.test(UI));
-ok('摘要卡为灵签补一份 outline', /r\.system === 'guanyin' && r\.brief/.test(KIT)
-  && /systemLabel: '观音灵签'/.test(KIT));
+ok('灵签卡面：结论用签号+签名，标题走体系名，不再手工补 outline', /slip && slip\.no \? `第 \$\{slip\.no\} 签「/.test(KIT)
+  && /guanyin: '观音灵签'/.test(KIT) && !/r\.system === 'guanyin' && r\.brief/.test(KIT));
 ok('反馈邮件按签号与所问写输入', /第 \$\{slip\.no\} 签（\$\{gyMeta\.method \|\| '摇签'\}）/.test(UI));
 ok('灵签导出文件名用签号', /function fileStamp\(\)/.test(UI) && /第\$\{last\.r\.slip\.no\}签/.test(UI));

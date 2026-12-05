@@ -1941,7 +1941,8 @@ function zeriText(r) {
   return [
     head,
     bestLine,
-    `推荐日：${r.best.length ? r.best.join('、') : '无'}`,
+    // 不比日期时 bestLine 自己就是「推荐日：…」，再印一遍就是同一行说两次
+    ...(cand ? [`推荐日：${r.best.length ? r.best.join('、') : '无'}`] : []),
     `可用日：${r.usable.length ? r.usable.join('、') : '无'}`,
     `回避日：${r.avoid.length ? r.avoid.slice(0, 6).join('、') : '无'}`,
     cand ? '候选日逐日：' : '逐日排序：',
