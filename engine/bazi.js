@@ -585,9 +585,12 @@ export function buildBazi(input) {
   // 流年（默认从「今年」起排 10 年；传 input.nowYear 可钉死基准年，用于复现历史结论；
   // input.liunianTo 可把窗口延到指定年，生时校正要拿几十年前的事件逐年对账）
   const thisYear = Number(input.nowYear) || new Date().getFullYear(); // allow-clock: 未传 nowYear 时取本机年份；工具层 asOf 可钉死
-  const liunianTo = Math.max(thisYear, Number(input.liunianTo) || thisYear + 9);
+  // 出生年晚于基准年（2099 这类未来盘）时，窗口从出生那年起——
+  // 否则会排出「2026 丙午（-72岁·正财）」这种出生之前的行。
+  const liunianFrom = Math.max(thisYear, year);
+  const liunianTo = Math.max(liunianFrom, Number(input.liunianTo) || liunianFrom + 9);
   const liunian = [];
-  for (let y = thisYear; y <= liunianTo; y++) {
+  for (let y = liunianFrom; y <= liunianTo; y++) {
     const idx = (((y - 4) % 60) + 60) % 60;
     liunian.push({
       year: y,
@@ -948,7 +951,7 @@ export function buildBazi(input) {
     frame,
     climate: frame.yongshen.climate || frame.yongshen.tiaohou || null,
     liunian,
-    liunianFrom: thisYear,
+    liunianFrom,
   };
 
   // ── 时辰未知：把「不该被当成已知」的东西全部收回 ──────────

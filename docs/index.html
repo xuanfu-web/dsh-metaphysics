@@ -891,7 +891,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：252 个测试文件 / 22582 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：253 个测试文件 / 22597 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；八字交运日已能算到日/时，但未与第三方排盘案例批量对拍</li></ul>
@@ -7889,9 +7889,12 @@ function buildBazi(input) {
   // 流年（默认从「今年」起排 10 年；传 input.nowYear 可钉死基准年，用于复现历史结论；
   // input.liunianTo 可把窗口延到指定年，生时校正要拿几十年前的事件逐年对账）
   const thisYear = Number(input.nowYear) || new Date().getFullYear(); // allow-clock: 未传 nowYear 时取本机年份；工具层 asOf 可钉死
-  const liunianTo = Math.max(thisYear, Number(input.liunianTo) || thisYear + 9);
+  // 出生年晚于基准年（2099 这类未来盘）时，窗口从出生那年起——
+  // 否则会排出「2026 丙午（-72岁·正财）」这种出生之前的行。
+  const liunianFrom = Math.max(thisYear, year);
+  const liunianTo = Math.max(liunianFrom, Number(input.liunianTo) || liunianFrom + 9);
   const liunian = [];
-  for (let y = thisYear; y <= liunianTo; y++) {
+  for (let y = liunianFrom; y <= liunianTo; y++) {
     const idx = (((y - 4) % 60) + 60) % 60;
     liunian.push({
       year: y,
@@ -8252,7 +8255,7 @@ function buildBazi(input) {
     frame,
     climate: frame.yongshen.climate || frame.yongshen.tiaohou || null,
     liunian,
-    liunianFrom: thisYear,
+    liunianFrom,
   };
 
   // ── 时辰未知：把「不该被当成已知」的东西全部收回 ──────────
@@ -29880,6 +29883,26 @@ const { bodyLabels, yongshenOf } = (__mods.liuyao || {});
 const { buildEnvelope } = (__mods.envelope || {});
 const { buildFacts, refsFor } = (__mods.facts || {});
 
+// 没给起卦时间时，line.monthState 会是引擎内部的 'unknown'，它绝不能进文案：
+// 实测排出过「1爻父母卯木·旬空：月建unknown，耗」。
+const monthLabel = (l) => (l && l.monthState && l.monthState !== 'unknown' ? `月建${l.monthState}` : '月建未定');
+
+// 运程排到几岁：末步大运起点 + 9。超出的年份不进正文——
+// 实测 1900 年生的盘在 2026 年排出「127 岁·大吉」，而应期页写「2026 年不在这张盘的运程里」，
+// 同一份 PDF 两页互相打脸。
+const lnInRange = (r) => {
+  // 注意 r.dayun 不是数组，真正的列表在 r.dayun.list（:204 就是这么取的）。
+  // 第一版按 Array.isArray(r.dayun) 判，永远是假，max 恒为 null，过滤等于没写。
+  const d = r && r.dayun;
+  const list = Array.isArray(d) ? d : (d && Array.isArray(d.list) ? d.list : []);
+  const max = list.length ? Number(list[list.length - 1].startAge) + 9 : null;
+  const all = Array.isArray(r && r.liunian) ? r.liunian : [];
+  return all.filter((l) => max == null || Number(l.age) <= max);
+};
+
+// 串联关系读法时用句号收尾，不用冒号：每一条读法自带「类别：解释」，
+// 前面再跟冒号就会出现「「…」：三合三会：…」这种连缀双冒号。
+
 // ── 固定五维度 ────────────────────────────────────────────
 const DIMENSIONS = [
   { key: 'overall', label: '整体运势' },
@@ -30221,7 +30244,7 @@ function baziInterpret(r) {
     `**事业与家庭**：${topP ? `做事上${topP.work}` : '做事方式看喜用与时运'}${topP ? `；感情里${topP.love}。` : '。'}日支${dayZhi}${pick(r.pillars?.day, 'zizuo', '') ? `坐${pick(r.pillars?.day, 'zizuo', '')}` : ''}，${Number(groups[spouseKey] || 0) >= 2 ? '配偶星不弱，关系里你有条件被好好对待，也要留意别把这些当成理所当然' : '配偶星偏轻，感情更需要主动经营'}。${secondP ? `另一面是${secondName}的${secondP.role}：${secondP.gift}。` : ''}`,
   ].join('\n');
 
-  const yearLines = (r.liunian || []).slice(0, 3).map((l) => {
+  const yearLines = lnInRange(r).slice(0, 3).map((l) => {
     const lk = isObj(l.luck) ? l.luck : {};
     const notes = relationNotes(l.relations);
     const why = (lk.reasons || []).slice(0, 2).join('，');
@@ -30229,7 +30252,9 @@ function baziInterpret(r) {
   }).join('\n');
   const yearsText = yearLines
     ? `先看眼前三年（大字是当年干支与十神，后面是该年的档位与理由）：\n${yearLines}\n读法：档位说的是「这一年顺不顺手」，不是「会发生什么」；年份不顺时把重要动作挪到顺的年份，比硬扛更省事。`
-    : '流年数据未取到，暂不展开。';
+    : (Array.isArray(r.liunian) && r.liunian.length
+      ? '基准年已经越过这张盘的大运（末步排到 ' + (r.dayun?.list?.length ? Number(r.dayun.list[r.dayun.list.length - 1].startAge) + 9 : '—') + ' 岁），近几年的流年不展开——流年要挂在大运上读，脱了运只是一串干支。'
+      : '流年数据未取到，暂不展开。');
 
   const adviceItems = [];
   if (favor.length) {
@@ -30240,7 +30265,7 @@ function baziInterpret(r) {
   }
   const relNotes = relationNotes(r.relations && r.relations.branches);
   if (relNotes.length) {
-    adviceItems.push(`命局里的地支关系是「${(r.relations.branches || []).join('、')}」：${relNotes.join('；')}。对应到具体人事，先处理情绪，再处理事情。`);
+    adviceItems.push(`命局里的地支关系是「${(r.relations.branches || []).join('、')}」。${relNotes.join('；')}。对应到具体人事，先处理情绪，再处理事情。`);
   }
   if (cli && cli.need) {
     adviceItems.push(`调候要${cli.need.stem}${cli.need.element}：${cli.need.why}。落到日常，就是往这一类的环境、作息与节奏上靠。`);
@@ -30511,10 +30536,10 @@ function baziInterpret(r) {
     },
     {
       key: 'liunian', title: '流年表（近十年）', columns: ['年份', '干支', '十神', '档位', '与原局'],
-      rows: (r.liunian || []).slice(0, 10).map((l) => [String(l.year), l.ganzhi, l.stemTenGod || '', l.luck?.tier || '平', (l.relations || []).join('、')]),
+      rows: lnInRange(r).slice(0, 10).map((l) => [String(l.year), l.ganzhi, l.stemTenGod || '', l.luck?.tier || '平', (l.relations || []).join('、')]),
     },
-  ];
-  const triggerRows = (r.liunian || [])
+  ].filter((t) => t.rows && t.rows.length);
+  const triggerRows = lnInRange(r)
     .filter((l) => Array.isArray(l.relations) && l.relations.length)
     .slice(0, 10)
     .map((l) => [String(l.year), l.relations.join('、'), `流年${l.ganzhi}与原局地支：${l.relations.join('、')}`]);
@@ -31230,7 +31255,7 @@ function liuyaoInterpret(r, ask) {
       const body = strength.lines.map((l) => {
         const chong = l.monthChong ? '，遭月建冲（月破）'
           : l.dayChong ? (l.kong ? '，日辰冲空' : l.moving ? '，逢日辰冲' : '，日辰冲而暗动') : '';
-        return `${l.position}爻${l.branch}${l.element}：月建${l.monthState}（${l.monthSay}），${l.dayRelation}（${l.daySay}）${chong}`;
+        return `${l.position}爻${l.branch}${l.element}：${monthLabel(l)}${l.monthState === 'unknown' ? '' : `（${l.monthSay}）`}，${l.dayRelation}（${l.daySay}）${chong}`;
       });
       useText.push(`时令对用神：${head}，日辰 ${strength.day ? `${strength.day.branch}（${strength.day.element}）` : '—'}。${body.join('；')}。`);
       useText.push('月建看这一段时令站在哪一边，日辰看当天那股力量是扶还是克；两处同时看，只报状态，不折成分数。');
@@ -31272,12 +31297,12 @@ function liuyaoInterpret(r, ask) {
       const rows = hs.lines.map((l) => {
         const who = l.shi ? '（世）' : l.ying ? '（应）' : '';
         const flags = `${l.moving ? '·动' : ''}${l.kong ? '·旬空' : ''}`;
-        return `${l.position}爻${l.liuqin ? l.liuqin : ''}${l.branch}${l.element}${who}${flags}：月建${l.monthState}，${l.dayRelation}${l.chongTag ? `，${l.chongTag}` : ''}`;
+        return `${l.position}爻${l.liuqin ? l.liuqin : ''}${l.branch}${l.element}${who}${flags}：${monthLabel(l)}，${l.dayRelation}${l.chongTag ? `，${l.chongTag}` : ''}`;
       });
       const order = ['旺', '相', '休', '囚', '死'];
       const dist = order.filter((k) => hs.counts[k]).map((k) => `${k}${hs.counts[k]}`).join('、');
-      const shi = hs.shi ? `世爻在${hs.shi.position}爻（月建${hs.shi.monthState}，${hs.shi.dayRelation}）` : '';
-      const ying = hs.ying ? `应爻在${hs.ying.position}爻（月建${hs.ying.monthState}，${hs.ying.dayRelation}）` : '';
+      const shi = hs.shi ? `世爻在${hs.shi.position}爻（${monthLabel(hs.shi)}，${hs.shi.dayRelation}）` : '';
+      const ying = hs.ying ? `应爻在${hs.ying.position}爻（${monthLabel(hs.ying)}，${hs.ying.dayRelation}）` : '';
       sections.push({
         key: 'hexStrength',
         label: '全卦逐爻旺衰',
@@ -53163,11 +53188,10 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
       <h1 class="rt">这份报告怎么读</h1>
       <p>本页由插件在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
       <h2 class="rt">这套算法固定在哪几条上</h2>
-      <ul style="margin:0 0 4mm;padding-left:5mm;font-size:9.4pt;line-height:1.9;color:#b9b1a0">
-        <li>取格看月令、透干优先；旺衰按「得令即旺」再看得地得势——所以本方盘里身强偏强占一半以上，这是口径，不是每个人都强。</li>
-        <li>喜忌以扶抑为主、调候为辅；从格只认真从，假从仍按扶抑读。</li>
-        <li>紫微按《全书》安星与十干四化，主星亮度用六位对称那一版；格局只对会照立，判不了的写「未判」。</li>
-        <li>与别家最可能差的三处：旺衰是否加权、贪狼亮度用逐宫表还是对称表、从格是否反转喜忌。三处都没有唯一解，选一个并写明，比装作没有分歧可靠。</li>
+      <ul style="margin:0 0 3mm;padding-left:5mm;font-size:8.8pt;line-height:1.8;color:#b9b1a0">
+        <li>取格看月令、透干优先；旺衰按「得令即旺」再看得地得势——所以身强偏强占一半以上，这是口径，不是人人都强。喜忌扶抑为主、调候为辅，从格只认真从。</li>
+        <li>紫微按《全书》安星与十干四化，亮度用六位对称那一版；格局只对会照立，判不了的写「未判」。</li>
+        <li>与别家最可能差的三处：旺衰是否加权、贪狼亮度用逐宫表还是对称表、从格是否反转喜忌。都没有唯一解，选一个并写明。</li>
       </ul>
       <h2 class="rt">已知边界</h2>
       ${list.length ? `<ul style="margin:0 0 4mm;padding-left:5mm;font-size:9.4pt;line-height:1.9;color:#b9b1a0">
@@ -53180,10 +53204,10 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
         <div><span>体系</span><b>${esc(SYS_LABEL[r.system] || r.system || '—')}</b></div>
         <div><span>生成</span><b>${esc(opt.stamp || '')}</b></div>
       </div>
-      <p class="dim" style="margin-top:8mm;font-size:8.6pt">内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
+      <p class="dim" style="margin-top:4mm;font-size:8.6pt">内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
       <div style="margin-top:auto;text-align:center">
         <div class="brand-mark">烛微命盘</div>
-        <div class="dim" style="font-size:7.5pt;letter-spacing:.24em;margin-top:2mm">ZHUWEI YANXI · LOCAL COMPUTATION</div>
+        <div class="dim" style="font-size:7.5pt;letter-spacing:.24em;margin-top:1mm">ZHUWEI YANXI · LOCAL COMPUTATION</div>
       </div>
     `);
   }

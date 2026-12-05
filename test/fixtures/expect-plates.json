@@ -243,7 +243,7 @@
   "liunianN": 10,
   "tablesEv": 9,
   "tablesPlain": 3,
-  "charsEv": 1329,
+  "charsEv": 1341,
   "charsPlain": 1665
  },
  "X02": {
@@ -260,10 +260,10 @@
   "curPast": "future",
   "dayunN": 8,
   "liunianN": 10,
-  "tablesEv": 9,
-  "tablesPlain": 3,
-  "charsEv": 1341,
-  "charsPlain": 1641
+  "tablesEv": 10,
+  "tablesPlain": 4,
+  "charsEv": 1380,
+  "charsPlain": 1731
  },
  "X03": {
   "plates": 12,

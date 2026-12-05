@@ -26,6 +26,26 @@ import { bodyLabels, yongshenOf } from './liuyao.js';
 import { buildEnvelope } from './envelope.js';
 import { buildFacts, refsFor } from './facts.js';
 
+// 没给起卦时间时，line.monthState 会是引擎内部的 'unknown'，它绝不能进文案：
+// 实测排出过「1爻父母卯木·旬空：月建unknown，耗」。
+const monthLabel = (l) => (l && l.monthState && l.monthState !== 'unknown' ? `月建${l.monthState}` : '月建未定');
+
+// 运程排到几岁：末步大运起点 + 9。超出的年份不进正文——
+// 实测 1900 年生的盘在 2026 年排出「127 岁·大吉」，而应期页写「2026 年不在这张盘的运程里」，
+// 同一份 PDF 两页互相打脸。
+const lnInRange = (r) => {
+  // 注意 r.dayun 不是数组，真正的列表在 r.dayun.list（:204 就是这么取的）。
+  // 第一版按 Array.isArray(r.dayun) 判，永远是假，max 恒为 null，过滤等于没写。
+  const d = r && r.dayun;
+  const list = Array.isArray(d) ? d : (d && Array.isArray(d.list) ? d.list : []);
+  const max = list.length ? Number(list[list.length - 1].startAge) + 9 : null;
+  const all = Array.isArray(r && r.liunian) ? r.liunian : [];
+  return all.filter((l) => max == null || Number(l.age) <= max);
+};
+
+// 串联关系读法时用句号收尾，不用冒号：每一条读法自带「类别：解释」，
+// 前面再跟冒号就会出现「「…」：三合三会：…」这种连缀双冒号。
+
 // ── 固定五维度 ────────────────────────────────────────────
 export const DIMENSIONS = [
   { key: 'overall', label: '整体运势' },
@@ -367,7 +387,7 @@ function baziInterpret(r) {
     `**事业与家庭**：${topP ? `做事上${topP.work}` : '做事方式看喜用与时运'}${topP ? `；感情里${topP.love}。` : '。'}日支${dayZhi}${pick(r.pillars?.day, 'zizuo', '') ? `坐${pick(r.pillars?.day, 'zizuo', '')}` : ''}，${Number(groups[spouseKey] || 0) >= 2 ? '配偶星不弱，关系里你有条件被好好对待，也要留意别把这些当成理所当然' : '配偶星偏轻，感情更需要主动经营'}。${secondP ? `另一面是${secondName}的${secondP.role}：${secondP.gift}。` : ''}`,
   ].join('\n');
 
-  const yearLines = (r.liunian || []).slice(0, 3).map((l) => {
+  const yearLines = lnInRange(r).slice(0, 3).map((l) => {
     const lk = isObj(l.luck) ? l.luck : {};
     const notes = relationNotes(l.relations);
     const why = (lk.reasons || []).slice(0, 2).join('，');
@@ -375,7 +395,9 @@ function baziInterpret(r) {
   }).join('\n');
   const yearsText = yearLines
     ? `先看眼前三年（大字是当年干支与十神，后面是该年的档位与理由）：\n${yearLines}\n读法：档位说的是「这一年顺不顺手」，不是「会发生什么」；年份不顺时把重要动作挪到顺的年份，比硬扛更省事。`
-    : '流年数据未取到，暂不展开。';
+    : (Array.isArray(r.liunian) && r.liunian.length
+      ? '基准年已经越过这张盘的大运（末步排到 ' + (r.dayun?.list?.length ? Number(r.dayun.list[r.dayun.list.length - 1].startAge) + 9 : '—') + ' 岁），近几年的流年不展开——流年要挂在大运上读，脱了运只是一串干支。'
+      : '流年数据未取到，暂不展开。');
 
   const adviceItems = [];
   if (favor.length) {
@@ -386,7 +408,7 @@ function baziInterpret(r) {
   }
   const relNotes = relationNotes(r.relations && r.relations.branches);
   if (relNotes.length) {
-    adviceItems.push(`命局里的地支关系是「${(r.relations.branches || []).join('、')}」：${relNotes.join('；')}。对应到具体人事，先处理情绪，再处理事情。`);
+    adviceItems.push(`命局里的地支关系是「${(r.relations.branches || []).join('、')}」。${relNotes.join('；')}。对应到具体人事，先处理情绪，再处理事情。`);
   }
   if (cli && cli.need) {
     adviceItems.push(`调候要${cli.need.stem}${cli.need.element}：${cli.need.why}。落到日常，就是往这一类的环境、作息与节奏上靠。`);
@@ -657,10 +679,10 @@ function baziInterpret(r) {
     },
     {
       key: 'liunian', title: '流年表（近十年）', columns: ['年份', '干支', '十神', '档位', '与原局'],
-      rows: (r.liunian || []).slice(0, 10).map((l) => [String(l.year), l.ganzhi, l.stemTenGod || '', l.luck?.tier || '平', (l.relations || []).join('、')]),
+      rows: lnInRange(r).slice(0, 10).map((l) => [String(l.year), l.ganzhi, l.stemTenGod || '', l.luck?.tier || '平', (l.relations || []).join('、')]),
     },
-  ];
-  const triggerRows = (r.liunian || [])
+  ].filter((t) => t.rows && t.rows.length);
+  const triggerRows = lnInRange(r)
     .filter((l) => Array.isArray(l.relations) && l.relations.length)
     .slice(0, 10)
     .map((l) => [String(l.year), l.relations.join('、'), `流年${l.ganzhi}与原局地支：${l.relations.join('、')}`]);
@@ -1376,7 +1398,7 @@ function liuyaoInterpret(r, ask) {
       const body = strength.lines.map((l) => {
         const chong = l.monthChong ? '，遭月建冲（月破）'
           : l.dayChong ? (l.kong ? '，日辰冲空' : l.moving ? '，逢日辰冲' : '，日辰冲而暗动') : '';
-        return `${l.position}爻${l.branch}${l.element}：月建${l.monthState}（${l.monthSay}），${l.dayRelation}（${l.daySay}）${chong}`;
+        return `${l.position}爻${l.branch}${l.element}：${monthLabel(l)}${l.monthState === 'unknown' ? '' : `（${l.monthSay}）`}，${l.dayRelation}（${l.daySay}）${chong}`;
       });
       useText.push(`时令对用神：${head}，日辰 ${strength.day ? `${strength.day.branch}（${strength.day.element}）` : '—'}。${body.join('；')}。`);
       useText.push('月建看这一段时令站在哪一边，日辰看当天那股力量是扶还是克；两处同时看，只报状态，不折成分数。');
@@ -1418,12 +1440,12 @@ function liuyaoInterpret(r, ask) {
       const rows = hs.lines.map((l) => {
         const who = l.shi ? '（世）' : l.ying ? '（应）' : '';
         const flags = `${l.moving ? '·动' : ''}${l.kong ? '·旬空' : ''}`;
-        return `${l.position}爻${l.liuqin ? l.liuqin : ''}${l.branch}${l.element}${who}${flags}：月建${l.monthState}，${l.dayRelation}${l.chongTag ? `，${l.chongTag}` : ''}`;
+        return `${l.position}爻${l.liuqin ? l.liuqin : ''}${l.branch}${l.element}${who}${flags}：${monthLabel(l)}，${l.dayRelation}${l.chongTag ? `，${l.chongTag}` : ''}`;
       });
       const order = ['旺', '相', '休', '囚', '死'];
       const dist = order.filter((k) => hs.counts[k]).map((k) => `${k}${hs.counts[k]}`).join('、');
-      const shi = hs.shi ? `世爻在${hs.shi.position}爻（月建${hs.shi.monthState}，${hs.shi.dayRelation}）` : '';
-      const ying = hs.ying ? `应爻在${hs.ying.position}爻（月建${hs.ying.monthState}，${hs.ying.dayRelation}）` : '';
+      const shi = hs.shi ? `世爻在${hs.shi.position}爻（${monthLabel(hs.shi)}，${hs.shi.dayRelation}）` : '';
+      const ying = hs.ying ? `应爻在${hs.ying.position}爻（${monthLabel(hs.ying)}，${hs.ying.dayRelation}）` : '';
       sections.push({
         key: 'hexStrength',
         label: '全卦逐爻旺衰',
