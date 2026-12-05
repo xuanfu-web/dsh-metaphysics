@@ -62,9 +62,10 @@ PR 合并后站点与 dsh-market 会自动重建，通常一天内可见。
 npm publish --access public
 ```
 
-## 四、提交状态（2026-11-09 更新）
+## 四、提交状态（2026-12-05 更新）
 
-- **当前版本**：`0.62.5`（已推送并发布；B14 引文库补三书 + 炳祥课堂只读量化层 + 交运 23 例第三方对拍与《命理口径总纲》，不改排盘口径、不改旺衰与取格结论）。
+- **当前版本**：`0.90.0`（工作区就绪：`build-all --gate` 251/251、`print-all` 17 盘 × 两版 618 / 350 页、`e2e-panel` 231 / 0；尚未打 tag、尚未发布）。
+- **上一版**：`0.62.5`（已推送并发布；B14 引文库补三书 + 炳祥课堂只读量化层 + 交运 23 例第三方对拍与《命理口径总纲》，不改排盘口径、不改旺衰与取格结论）。
 - **PR**：https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/10409 已合并；#10557 也已合并（条目同步到 0.46 能力）。
 - **PR（2026-11-08）**：https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/13335 已提交，补齐 0.47–0.62.4 的条目描述（分支 `update-dsh-metaphysics-0.62.4` → upstream `main`，单文件 +2/−2，待维护者合并）。本批写入古籍引文库（66 本 / 464 条索引 / 584 条可核验原文，逐句对 341 页底本快照核子串）、影子盘与推导链、《周易》经文 / 1062 字库 / 78 张牌义三大资料库，以及 0.59–0.62 的交互层；首屏 gzip 由 86KB 订正为 90KB。`submit/xuanfu-web__dsh-metaphysics.yml` 是真身，本文件「一、条目文件」是镜像，两者 en/zh 逐字一致。
 - **CI**：`Submission gate` 首轮失败，原因只有一条 `repository is 0.0 days old (needs 1)`；仓库创建已满一天，该检查重跑后应转绿

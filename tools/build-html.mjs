@@ -482,7 +482,12 @@ function page() {
   // 结果拼接的唯一入口：与宿主面板（tools/build-client.mjs 的 assembleEntry）共用同一份
   const compose = fs.readFileSync(path.join(root, 'src', 'compose.js'), 'utf8');
   // 精装排版导出：只进单文件页（宿主面板不印整本报告），自带样式与打印分页
-  const report = fs.readFileSync(path.join(root, 'src', 'report.js'), 'utf8');
+  // 长文层（engine/prose.js + engine/prose-ziwei.js）必须排在 report 之前并挂到 globalThis：
+  // 单文件页不做按需分块，少了这一步十版长文在单文件里永远是空的。
+  // 两份拼在同一作用域，紫微那份在前，prose.js 的 proseOf 才能分派到它。
+  const stripProse = (f) => fs.readFileSync(path.join(root, 'engine', f), 'utf8').replace(/^export\s+/gm, '');
+  const prose = `${stripProse('prose-ziwei.js')}\n${stripProse('prose.js')}`;
+  const report = `${prose}\nglobalThis.__MP_PROSE = { proseOf, PROSE_IDS };\n${fs.readFileSync(path.join(root, 'src', 'report.js'), 'utf8')}`;
   // 全解的页面内渲染：只进单文件页，宿主面板没有这份样式时自动跳过
   const fullView = fs.readFileSync(path.join(root, 'src', 'full-read-view.js'), 'utf8');
   // 图标内联成 data URI：单文件页经常被单独拷到桌面/微信里打开，旁边没有 icon.svg 时

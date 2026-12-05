@@ -32,11 +32,21 @@ ok('面板缓存有自己的键，不与单页共用', /const RESULT_KEY = 'mp\.
   && !/mp\.chartResult\.v1/.test(app));
 // 2：0.88.0 起 it 多了 fullRead，旧条目没有这一层，靠抬版本让它们过期
 // 3：紫微也接全解，旧紫微条目同样要过期
-ok('有 schema 版本号', /const RESULT_SCHEMA = 3;/.test(app));
+// 4：0.90 M2 起 fullRead 带 platesPlain，旧条目切不到断语版
+// 这里只钉「有版本号且不低于 3」，不钉具体数字：抬版本是常规动作，写死会每次都要改测试。
+const schemaV = Number(((app.match(/const RESULT_SCHEMA = (\d+);/) || [])[1]));
+ok('有 schema 版本号且不低于 3', schemaV >= 3, String(schemaV));
 ok('有条数与单条体积上限', /const RESULT_MAX = 6;/.test(app) && /const RESULT_ITEM_MAX = \d+;/.test(app));
 ok('键是对引擎入参求哈希', /const cacheKey = hash36\(`\$\{RESULT_SCHEMA\}\|\$\{JSON\.stringify\(args\)\}`\);/.test(app));
-ok('读缓存要求整份结果在场', /return rec && rec\.result && rec\.result\.r \? rec : null;/.test(bodyOf('function resultCacheRead(')));
+// 2026-12 更新（P7）：读缓存多一道年份校验，返回式从「只看 result.r」扩成三条件 + 同年代。
+// 断言跟着改，不是放宽——原来只钉「有 result.r 才返回」，现在还要求写入年份与今年一致。
+ok('读缓存要求整份结果在场', /rec && rec\.result && rec\.result\.r/.test(bodyOf('function resultCacheRead(')));
+// P7：跨年读回要判未命中。年份从条目自带的写入时刻 at 里取，两边（写入年 / 读取年）
+// 都用 getYear（1900 起的偏移）同口径比较。
+ok('写入年份与读取年份不等即未命中',
+  /new Date\(rec\.at\)\.getYear\(\) === new Date\(\)\.getYear\(\)/.test(bodyOf('function resultCacheRead(')));
 ok('写缓存超限淘汰最旧', /sort\(\(a, b\) => \(map\[a\]\.at \|\| 0\) - \(map\[b\]\.at \|\| 0\)\)/.test(bodyOf('function resultCacheWrite(')));
+// 存的是整份 result 而不是输入：写入记录仍只有 result + at（年份由 at 推出，不另存字段）。
 ok('存的是整份 result 而不是输入', /resultCacheWrite\(cacheKey, \{ result: resObj, at: Date\.now\(\) \}\);/.test(app));
 
 // ── 二、命中就直出，不重算 ──────────────────────────────────

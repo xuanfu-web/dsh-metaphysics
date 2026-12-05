@@ -1,13 +1,21 @@
 {
   "note": "各测试文件的 PASS 条数基线；少于基线即失败。更新请跑 node tools/check-assertions.mjs --update 并在提交信息里说明理由。",
-  "total": 21696,
+  "total": 22580,
   "files": {
     "a11y-semantic.test.mjs": {
       "pass": 26,
       "fail": 0
     },
+    "accuracy.test.mjs": {
+      "pass": 34,
+      "fail": 0
+    },
     "adapters-extra.test.mjs": {
       "pass": 87,
+      "fail": 0
+    },
+    "algo-tables-ref.test.mjs": {
+      "pass": 74,
       "fail": 0
     },
     "almanac-xiu.test.mjs": {
@@ -98,6 +106,10 @@
       "pass": 10,
       "fail": 0
     },
+    "bazi-anhe-ref.test.mjs": {
+      "pass": 14,
+      "fail": 0
+    },
     "bazi-anhe.test.mjs": {
       "pass": 20,
       "fail": 0
@@ -118,6 +130,14 @@
       "pass": 47,
       "fail": 0
     },
+    "bazi-cong-favor.test.mjs": {
+      "pass": 18,
+      "fail": 0
+    },
+    "bazi-geju-ref.test.mjs": {
+      "pass": 7,
+      "fail": 0
+    },
     "bazi-hehua.test.mjs": {
       "pass": 65,
       "fail": 0
@@ -134,12 +154,16 @@
       "pass": 57,
       "fail": 0
     },
+    "bazi-relations-ref.test.mjs": {
+      "pass": 4,
+      "fail": 0
+    },
     "bazi-shensha-copy.test.mjs": {
       "pass": 14,
       "fail": 0
     },
     "bazi-special.test.mjs": {
-      "pass": 30,
+      "pass": 33,
       "fail": 0
     },
     "bazi-strength-structure.test.mjs": {
@@ -179,7 +203,7 @@
       "fail": 0
     },
     "bundle-budget.test.mjs": {
-      "pass": 80,
+      "pass": 89,
       "fail": 0
     },
     "bzform.test.mjs": {
@@ -219,11 +243,15 @@
       "fail": 0
     },
     "chunks.test.mjs": {
-      "pass": 178,
+      "pass": 197,
       "fail": 0
     },
     "citations.test.mjs": {
       "pass": 249,
+      "fail": 0
+    },
+    "claims.test.mjs": {
+      "pass": 50,
       "fail": 0
     },
     "classic-quotes.test.mjs": {
@@ -314,6 +342,18 @@
       "pass": 9,
       "fail": 0
     },
+    "editions-parity.test.mjs": {
+      "pass": 0,
+      "fail": 0
+    },
+    "editions-snapshot.test.mjs": {
+      "pass": 0,
+      "fail": 0
+    },
+    "editions.test.mjs": {
+      "pass": 36,
+      "fail": 0
+    },
     "envelope.test.mjs": {
       "pass": 125,
       "fail": 0
@@ -376,6 +416,10 @@
     },
     "form-adv.test.mjs": {
       "pass": 37,
+      "fail": 0
+    },
+    "full-read.test.mjs": {
+      "pass": 16,
       "fail": 0
     },
     "fuzz.test.mjs": {
@@ -456,6 +500,10 @@
     },
     "invariants.test.mjs": {
       "pass": 6,
+      "fail": 0
+    },
+    "key-years.test.mjs": {
+      "pass": 8,
       "fail": 0
     },
     "kline.test.mjs": {
@@ -558,12 +606,20 @@
       "pass": 52,
       "fail": 0
     },
+    "number-parity.test.mjs": {
+      "pass": 6,
+      "fail": 0
+    },
     "oneline.test.mjs": {
       "pass": 22,
       "fail": 0
     },
+    "overview.test.mjs": {
+      "pass": 39,
+      "fail": 0
+    },
     "panel-cache.test.mjs": {
-      "pass": 31,
+      "pass": 32,
       "fail": 0
     },
     "panel-cast-chips.test.mjs": {
@@ -675,7 +731,7 @@
       "fail": 0
     },
     "report-extra.test.mjs": {
-      "pass": 44,
+      "pass": 47,
       "fail": 0
     },
     "report.test.mjs": {
@@ -786,6 +842,10 @@
       "pass": 56,
       "fail": 0
     },
+    "timing.test.mjs": {
+      "pass": 40,
+      "fail": 0
+    },
     "tongguan.test.mjs": {
       "pass": 58,
       "fail": 0
@@ -890,12 +950,28 @@
       "pass": 22,
       "fail": 0
     },
+    "ziwei-brightness-ref.test.mjs": {
+      "pass": 44,
+      "fail": 0
+    },
+    "ziwei-doujun-ref.test.mjs": {
+      "pass": 24,
+      "fail": 0
+    },
+    "ziwei-fly-ref.test.mjs": {
+      "pass": 412,
+      "fail": 0
+    },
     "ziwei-fly-triad.test.mjs": {
       "pass": 44,
       "fail": 0
     },
     "ziwei-fly.test.mjs": {
       "pass": 42,
+      "fail": 0
+    },
+    "ziwei-full-read.test.mjs": {
+      "pass": 18,
       "fail": 0
     },
     "ziwei-hepan.test.mjs": {
@@ -907,7 +983,7 @@
       "fail": 0
     },
     "ziwei-patterns.test.mjs": {
-      "pass": 79,
+      "pass": 84,
       "fail": 0
     },
     "ziwei-poge.test.mjs": {

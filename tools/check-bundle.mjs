@@ -212,6 +212,10 @@ for (const name of Object.keys(CHUNKS)) {
         // 总览块也是纯数据：不带 index（那会拖 90KB），只把 window.__MP_OVERVIEW 挂上
         const ov = (exp && exp.overview) || globalThis.__MP_OVERVIEW;
         if (!ov || typeof ov.buildOverview !== 'function') problems.push(`${file} 未挂 __MP_OVERVIEW.buildOverview`);
+      } else if (name === 'prose') {
+        // 长文块同理：只把 window.__MP_PROSE 挂上，不拖 index
+        const pr = (exp && exp.prose) || globalThis.__MP_PROSE;
+        if (!pr || typeof pr.proseOf !== 'function') problems.push(`${file} 未挂 __MP_PROSE.proseOf`);
       } else if (!exp || !exp.Engine || typeof exp.Engine.compute !== 'function') {
         problems.push(`${file} 未返回 Engine.compute`);
       }

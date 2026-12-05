@@ -9,6 +9,7 @@
 // 「官杀混」可以说成「你容易遇到两种类型的人」，不能说成「你婚姻不好」。
 
 import { ASK_KINDS } from './event-prompt.js';
+import { congFavorOf } from './geju.js';
 import { PALACE_FIELD, GATE_MEANING } from './qimen-prompt.js';
 
 const ASK = ASK_KINDS || {};
@@ -131,8 +132,12 @@ function baziSummary(r) {
   const topGods = Object.entries((r.frame && r.frame.godStats && r.frame.godStats.groups) || {})
     .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const godNames = (r.frame && r.frame.yongshen && r.frame.yongshen.favorTenGods) || [];
-  const favor = (r.frame && r.frame.yongshen && r.frame.yongshen.favor) || [];
-  const avoid = (r.frame && r.frame.yongshen && r.frame.yongshen.avoid) || [];
+  // 真从盘的喜忌与扶抑相反：从儿格喜食伤而忌印比，从杀格喜官杀而忌比劫印。
+  // yongshen 本身按扶抑给（行运评分那一套不动），到这里必须换一份，否则同一份输出里
+  // 「从儿格，真从食伤」与「少把自己放在火过重的环境里」（火正是食伤）并存。假从不动。
+  const congRev = congFavorOf(r.frame && r.frame.geju, day.stem);
+  const favor = congRev ? congRev.favor : ((r.frame && r.frame.yongshen && r.frame.yongshen.favor) || []);
+  const avoid = congRev ? congRev.avoid : ((r.frame && r.frame.yongshen && r.frame.yongshen.avoid) || []);
 
   // ── 总纲：日主 + 生月 + 冷暖 + 缺什么 ──
   const season = MONTH_SEASON[month.branch] || `${month.branch}月`;

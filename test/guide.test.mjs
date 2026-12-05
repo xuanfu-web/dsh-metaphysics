@@ -53,8 +53,15 @@ const eq = (a, b, name) => ok(a === b, name, `期望 ${b}，实际 ${a}`);
   for (const [name, input] of Object.entries(cases)) {
     const r = compute({ ...input, withInterpret: true });
     const it = r && r.interpret;
-    ok(!!(it && it.guide), `${name}：解析结果带 guide`);
-    ok(it && it.guide && it.guide.layers.length === 3, `${name}：guide 是完整三层`);
+    // 三层导读里点名「干支、纳甲、十神、宫位」，这几样只存在于 bazi / ziwei / liuyao。
+    // 原来这条断言要求所有体系都带，于是塔罗、梅花、奇门的正文里跟着出现了「纳甲」「十神」——
+    // 那几套里根本没有这几个东西。现在改成：坐标里真有这几样的才带，其余整体不出。
+    const GUIDE_SYSTEMS = ['bazi', 'ziwei', 'liuyao'];
+    const wantGuide = GUIDE_SYSTEMS.includes(name);
+    ok(wantGuide ? !!(it && it.guide) : !(it && it.guide), `${name}：${wantGuide ? "解析结果带 guide" : "解析结果不带 guide"}`);
+    if (wantGuide) ok(it && it.guide && it.guide.layers.length === 3, `${name}：guide 是完整三层`);
+    // 不带导读不等于没有内容：这块只是省略，正文该照旧。
+    else ok(!!(it && (it.sections || []).length), `${name}：不带导读但正文照出`);
   }
 }
 

@@ -14,7 +14,7 @@ const unreleasedLine = () =>
 
 const root = path.resolve(import.meta.dirname, '..');
 const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'tiaohou', 'qiongtong',
-  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'numerology', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'timing', 'claims', 'overview', 'full-read', 'full-read-ziwei', 'index'];
+  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'numerology', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'timing', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
 
 export const MODULE_ORDER = ORDER;
 
@@ -57,6 +57,11 @@ const CHART_STACK = [...new Set([
   // 全解（0.88.0）：八字与紫微的「命盘全解」数据层。只进 chart 块——它只服务这两张卡。
   // 总览（0.90 M1）**不在这里**：它带 timing + claims 共约 7KB gzip，塞进来 chart 块就顶到
   // 100KB 预算；改走 client.overview.js，导出 PDF 前按需取，full-read 拿不到时留 null。
+  'claims',
+  // 断语版投影（0.90 M2）与核心 claims 分开：总览只用核心校验，投影只服务 chart 的版别切换。
+  // 两个都要显式列出来——模块缺席时 buildModule 会把它解构成 undefined 而不报错，
+  // 表现是「切了版没有反应」，一路静默退化。
+  'claims-plain',
   'full-read', 'full-read-ziwei',
   // 八字卡里嵌的称骨**不**进 chart 栈。它需要的 hourToBranch 来自 almanac 模块，
   // 而 chart 栈里没有 almanac：模块塞进 chart 块只会解构成 undefined，
@@ -81,6 +86,11 @@ export const CHUNKS = {
   // 总览（0.90 M1）：一页静态结构盘的数据层。自带 timing（应期口径）与 claims（措辞闸），
   // 约 7KB gzip，放进入口会破「余量 ≥10KB」，放进 chart 会顶到 100KB 预算，所以单独成块，
   // 点「存 PDF」时才 require.async 取一次。块里通过 index 转出 Engine.buildOverview。
+  // 长文层（八字十二版 + 紫微十版）：点开预览先取这一块，再取 client.report.js。
+  // uiOnly 块的最后一个模块就是挂 window 的那个：prose.js 导出 proseOf/PROSE_IDS，
+  // 分块尾拼装的 tailUi 会写成 window.__MP_PROSE = __mods.prose，正好是 report.js 要读的名字。
+  // prose-ziwei.js 排在前面，靠自身末尾那句 globalThis.__MP_PROSE_ZW 副作用留下（不被 tree-shake）。
+  prose: { tabs: [], modules: ['prose-ziwei', 'prose'], uiOnly: true },
   overview: { tabs: [], modules: ['timing', 'claims', 'overview'], uiOnly: true },
 
   name: {
@@ -431,6 +441,10 @@ ${mods.map(buildModule).join('\n')}
 /** 精装 PDF 预览分块：纯界面，不带引擎；点「存 PDF」才取，加载后挂 window.__MP_REPORT */
 export function assembleReportChunk() {
   const pkg = readPkg();
+  // 长文层（engine/prose.js + engine/prose-ziwei.js）已拆成独立的 client.prose.js（见 CHUNKS.prose）。
+  // 拆的理由：两份源码约 1.1 万字中文加进来，report 块 gzip 从 41KB 涨到 60.5KB，破了 46KB 预算，
+  // 而它只在「点开预览」这一个动作里用得上，没理由让每次开 PDF 都扛着。
+  // 取块顺序由 app.js 保证：先 client.prose.js（挂 globalThis.__MP_PROSE），再这一块。
   return `// 由 tools/build-client.mjs 生成，请勿手改。
 window.__ModuleLoader__.load({
   id: '${pkg.name}',
@@ -457,8 +471,8 @@ export function assembleChunk(name) {
     ? `${readSrc('full-read-view.js')}\nif (typeof document !== 'undefined' && typeof document.getElementById === 'function' && window.__MP_FULL) window.__MP_FULL.install();\n`
     : '';
   // index 依赖 revise（一句话改参）与 handle（并句柄），所以带上 index 的分块必须同时带这两个。
-  // uiOnly 的引擎块（overview）不带 index：那会把 90KB 的 index.js 一起拖下来，
-  // 而它只需要自己那几个模块；返回 __mods.overview 就够。
+  // uiOnly 的引擎块（overview / prose）不带 index：那会把 90KB 的 index.js 一起拖下来，
+  // 而它只需要自己那几个模块；返回值给最后那个模块（prose → { prose }，overview → { overview }）
   const set = def.uiOnly
     ? new Set(def.modules)
     : new Set([...def.modules, 'revise', 'handle', 'index']);
@@ -466,8 +480,16 @@ export function assembleChunk(name) {
   const own = ORDER.filter((m) => set.has(m) && !SHARED_MODULES.includes(m));
   if (!def.uiOnly && !own.includes('index')) throw new Error(`分块 ${name} 丢了统一入口 index`);
   // uiOnly 块把自己那份数据层挂到 window，同时也在返回值里给一份（宿主两条路都有）
-  const tailUi = def.uiOnly ? 'window.__MP_OVERVIEW = __mods.overview;\n' : '';
-  const ret = def.uiOnly ? '{ overview: __mods.overview }' : '{ Engine: __mods.index }';
+  const only = def.uiOnly ? def.modules[def.modules.length - 1] : 'index';
+  // uiOnly 块是拼装式的：好几个模块进同一作用域，过去只有最后一个挂到 window。
+  // 其余的没人引用，esbuild 就判定整个模块无副作用、连代码一起删掉——紫微长文这样
+  // 消失过一次（__MP_PROSE_ZW 恒为 undefined，页面上看着表格都在，只是字数不够）。
+  // 给每个模块留一次真实读取，副作用保住，也不额外暴露全局名以外的接口。
+  const uiTouch = def.uiOnly
+    ? def.modules.map((m) => `    window.__MP_MOD_${m.toUpperCase().replace(/[^A-Z0-9]/g, '_')} = __mods[${JSON.stringify(m)}];\n`).join('')
+    : '';
+  const tailUi = def.uiOnly ? `${uiTouch}  window.__MP_${only.toUpperCase()} = __mods.${only};\n` : '';
+  const ret = def.uiOnly ? `{ ${only}: __mods.${only} }` : '{ Engine: __mods.index }';
   return `// 由 tools/build-client.mjs 生成，请勿手改。
 window.__ModuleLoader__.load({
   id: '${pkg.name}',
@@ -544,6 +566,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`client.js written: ${bytes(out)} bytes / gzip ${gzip} (原 ${bytes(raw)}，省 ${(100 - bytes(out) / bytes(raw) * 100).toFixed(1)}%), engine modules: ${ORDER.length}`);
   console.log(`chunks: ${written.size} 个，合计 gzip ${chunkGzip}\n${lines.join('\n')}`);
 }
+
+
 
 
 

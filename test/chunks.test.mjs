@@ -96,10 +96,12 @@ for (const name of Object.keys(CHUNKS)) {
   if (name === 'report') {
     // 报告分块是纯界面：不返回 Engine，只把 window.__MP_REPORT 挂上
     ok(`${file} 挂 __MP_REPORT.open`, exp && exp.report && typeof exp.report.open === 'function');
-  } else if (name === 'overview') {
-    // 总览分块也是纯数据：不带 index（省 90KB），只把 window.__MP_OVERVIEW 挂上
-    const ov = (exp && exp.overview) || globalThis.__MP_OVERVIEW;
-    ok(`${file} 挂 __MP_OVERVIEW.buildOverview`, ov && typeof ov.buildOverview === 'function');
+  } else if (name === 'overview' || name === 'prose') {
+    // uiOnly 的纯数据块：不带 index（省 90KB），只把自己挂上 window.__MP_<NAME>。
+    // overview 挂 buildOverview，prose 挂 proseOf / PROSE_IDS，形状不同但规矩一样。
+    const payload = (exp && (exp.overview || exp.prose)) || globalThis[`__MP_${name.toUpperCase()}`];
+    const wantKey = name === 'overview' ? 'buildOverview' : 'proseOf';
+    ok(`${file} 挂 __MP_${name.toUpperCase()}.${wantKey}`, payload && typeof payload[wantKey] === 'function');
     ok(`${file} 不带统一入口（体积换来的）`, !code.includes('__mods.index ='));
     ok(`${file} 不依赖 require.async`, !code.includes('require.async('));
   } else {

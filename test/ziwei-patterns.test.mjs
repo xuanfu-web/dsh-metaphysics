@@ -67,7 +67,7 @@ function independent(z) {
     铃昌陀武: ['铃星', '文昌', '陀罗', '武曲'].every((n) => pos(n) >= 0 && sanfang.includes(pos(n))),
     双禄交流: !!hualu && lu >= 0 && (BR.indexOf(hualu.branch) === lu || fix(BR.indexOf(hualu.branch) - lu) === 6),
     紫府同宫: soulStars.includes('紫微') && soulStars.includes('天府'),
-    紫府朝垣: nearStar('紫微') && nearStar('天府'),
+    紫府朝垣: nearStar('紫微') && nearStar('天府') && !(soulStars.includes('紫微') && soulStars.includes('天府')),
     君臣庆会: (soulStars.includes('紫微') || soulStars.includes('天府'))
       && ['左辅', '右弼', '天魁', '天钺'].filter(nearStar).length >= 2,
     极向离明: soulIdx === 6 && pos('紫微') === 6,
@@ -108,6 +108,39 @@ for (const [y, m, d, h] of SWEEP) {
     if (want) hits.set(name, (hits.get(name) || 0) + 1);
     if (want !== got.has(name)) misses.set(name, (misses.get(name) || 0) + 1);
   }
+}
+
+console.log('\n[同义格局不叠报]');
+{
+  // 紫府同宫（紫微天府同在命宫）与紫府朝垣（会照而来）说同一件事，
+  // 前者是后者的子集。朝垣按「会照」定义，坐命不算，否则一张盘两个名字。
+  let both = 0;
+  let chao = 0;
+  for (const [y, m, d, h] of SWEEP) {
+    const got = new Set(namesOf(chart(y, m, d, h)));
+    if (got.has('紫府同宫') && got.has('紫府朝垣')) both += 1;
+    if (got.has('紫府朝垣')) chao += 1;
+  }
+  eq('紫府同宫的盘不再叠报朝垣', both, 0);
+  ok('朝垣仍有命中（会照而来，不是坐命）', chao > 0, `312 盘里 ${chao} 张`);
+}
+
+console.log('\n[夹命的几何可控性]');
+{
+  // 火星铃星按年支与时支排，两宫之间恒隔 4、5、10、11 个宫位（负向等价），
+  // 其中「隔 10」= 火在命宫前一宫、铃在命宫后一宫，正是夹。这条断言存在的目的
+  // 是防止有人看到某批样本零命中就把它当死格局删掉——批内时辰与月份同步轮换时确实会漏。
+  const zc = chart(1962, 2, 6, 0);
+  const posOf = (nm) => {
+    const p = zc.palaces.find((x) => (x.stars || []).some((s) => s.name === nm));
+    return p ? ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'].indexOf(p.branch) : -1;
+  };
+  const soul = zc.palaces.find((p) => p.isSoul);
+  const si = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'].indexOf(soul.branch);
+  const fix = (x) => ((x % 12) + 12) % 12;
+  ok('1962-02-06 子时 火铃夹命成立', namesOf(zc).includes('火铃夹命'));
+  eq('火星在命宫前一宫', posOf('火星'), fix(si - 1));
+  eq('铃星在命宫后一宫', posOf('铃星'), fix(si + 1));
 }
 
 console.log('\n[格局目录与 README 一致]');

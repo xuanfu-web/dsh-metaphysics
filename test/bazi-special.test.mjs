@@ -64,6 +64,20 @@ ok('解读层写专旺破格理由', (() => {
   return sec && sec.text.includes('破格') && sec.text.includes('财');
 })(), '缺破格理由');
 
+// 「另有」列表里的格局必须带状态：破格是「不成」、待定是「条件未全」、假从是「行运助身则不再从」。
+// 只写名字会把这些讲成既成事实——实测 3312 盘里 1303 盘的专旺格是破格态。
+{
+  const poR = compute({ system: 'bazi', datetime: '1950-01-03T01:30', gender: 'male', trueSolar: false, withInterpret: true });
+  const t = (poR.interpret.sections || []).map((x) => x.text).join('\n');
+  const line = t.split('\n').find((x) => x.includes('**格局**')) || '';
+  ok('解读「另有」给破格标（破）', line.includes('稼穑格（破）'), line);
+  ok('解读不把破格写成裸名', !/另有[^\n]*稼穑格(?!（破）)/.test(line), line);
+
+  const jiaR = compute({ system: 'bazi', datetime: '1950-01-12T01:30', gender: 'male', trueSolar: false, withInterpret: true });
+  const l2 = ((jiaR.interpret.sections || []).map((x) => x.text).join('\n').split('\n').find((x) => x.includes('**格局**')) || '');
+  ok('解读「另有」给假从标（假从）', l2.includes('（假从）') || !l2.includes('另有'), l2);
+}
+
 const sandbox = { window: {}, console };
 vm.runInNewContext(fs.readFileSync(new URL('../src/panel-kit.js', import.meta.url), 'utf8'), sandbox, { filename: 'panel-kit.js' });
 const PP = sandbox.window.__PP;

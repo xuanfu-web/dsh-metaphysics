@@ -7,8 +7,13 @@
 //   3. 不写「必定」「一定会」；命理给结构与时间窗，选择权仍在人；
 //   4. 紫微与八字是两套语言：这里不套八字十神，也不把紫微星曜硬译成五行旺衰。
 
+import { applyEdition } from './claims-plain.js';
+
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+// 现金垫月数：与 full-read.js 的 CASH_MONTHS 同口径（P9）。原来这里写 6 个月，
+// 八字那边写 12 个月，同一份报告两页给出两个数，读者只会信小的那个。
+const CASH_MONTHS = 12;
 
 const STAR_TRAIT = {
   紫微: '有主见，要体面，习惯在局面里做决定',
@@ -179,7 +184,7 @@ function skeleton(r) {
     const p = palace(r, name);
     return p && shaStars(p).length;
   });
-  return plate('II', 'THE STRUCTURE', '这张盘的骨架，一句话',
+  return plate('一', 'THE STRUCTURE', '这张盘的骨架，一句话',
     `命宫在${nz(soul && soul.branch)}（${nz(soul && soul.ganzhi)}），${soul ? starText(soul) : '—'}；身宫落${nz(body && body.palace)}（${nz(body && body.branch)}），五行局${nz(r.bureau && r.bureau.name)}。先看命身是否同宫、三方四正会到什么，再谈具体的事。`,
     [
       {
@@ -269,7 +274,7 @@ function sevenThings(r) {
       ev: [`财帛宫：${nz(wealth && wealth.branch)}`, `主星：${wealth ? starText(wealth) : '—'}`, `煞星：${shaText(wealth)}`],
       conf: confidence(wealth, 64),
       action: '先留一笔不动用的现金，再谈投资；这张盘不适合用杠杆证明自己。',
-      steps: ['先算清固定支出，留出 6 个月现金垫', '把收入按「生活 / 积累 / 试错」三账户分开', '试错账户亏完就停，不补仓'],
+      steps: [`先算清固定支出，留出 ${CASH_MONTHS} 个月现金垫`, '把收入按「生活 / 积累 / 试错」三账户分开', '试错账户亏完就停，不补仓'],
       avoid: '不要用借来的钱去证明自己看得准。',
       watch: '每季度看一次：现金垫有没有被日常支出悄悄吃掉。',
     },
@@ -314,7 +319,7 @@ function sevenThings(r) {
       watch: '每季度问一次：今年这句话有没有更具体，而不是更宏大。',
     },
   ];
-  return plate('III', 'PRIORITY INDEX', '七件事，按要紧程度排',
+  return plate('二', 'PRIORITY INDEX', '七件事，固定次序讲',
     '紫微的七件事不是七个问题，而是七条会互相牵动的线：性格决定默认反应，官禄与财帛决定资源，夫妻与田宅决定边界，疾厄决定余量，大限决定时间窗。',
     [
       { t: 'list', h: '先做这七件', items },
@@ -325,7 +330,9 @@ function sevenThings(r) {
         `疾厄：${health ? starText(health) : '空宫'}`,
         cur ? `大限：${cur.palace} ${cur.ganzhi}` : '大限：—',
       ]),
-      { t: 'note', text: '七件事的顺序按「结构权重 + 是否被当前大限引动」排；不是固定模板。换一张盘，顺序会换。' },
+      // 原来写「顺序按结构权重 + 是否被当前大限引动排，换一张盘顺序会换」，但七件事
+      // 是 :250 起的字面量数组，12 盘顺序逐字相同。改成实话：固定次序，别按顺序读要紧程度。
+      { t: 'note', text: '七件事按固定次序讲，命宫永远是第一件；要紧程度看各版的置信度，不按这个顺序读。' },
     ]);
 }
 
@@ -341,7 +348,7 @@ function review(r) {
     `主星${list(d.mainStars) || '—'}；四化${list(d.mutagen) || '—'}`,
     `练「${PALACE_MEANING[d.palace] || d.palace}」这门课`,
   ]);
-  return plate('IV', 'RETROSPECT', '已经走过的路',
+  return plate('三', 'RETROSPECT', '已经走过的路',
     '大限不是「十年运势」，是十年一换的主题。回头看，不是为了解释过去，而是看自己是不是总在同一类事上用力。',
     [
       {
@@ -409,7 +416,7 @@ function origin(r) {
       conf: 62,
     },
   ];
-  return plate('V', 'ORIGIN', '你从哪里来',
+  return plate('四', 'ORIGIN', '你从哪里来',
     '紫微讲「来因」：生年天干与某一宫宫干相同，这一宫就是今生命局的起点。它不是宿命，是一个会反复回来的主题。',
     [
       {
@@ -467,7 +474,7 @@ function career(r) {
   if (shaStars(travel).length) avoidRows.push(['没有退路的异地扩张', `迁移见${shaText(travel)}：换环境会放大波动`, '先去短期试住/试岗，再决定搬不搬']);
   if (friends && (shaStars(friends).length || mutagenText(friends).includes('忌'))) avoidRows.push(['朋友合伙但不写退出条款', `交友宫${starText(friends)}${mutagenText(friends) !== '无生年四化' ? `，${mutagenText(friends)}` : ''}`, '先把分利、退出、决策权写成纸面']);
   const avoid = avoidRows.slice(0, 3);
-  return plate('VI', 'CALLING', '做你强的，不做你喜欢的',
+  return plate('五', 'CALLING', '做你强的，不做你喜欢的',
     `官禄看角色，财帛看资源，迁移看离开熟悉环境后的表现。三宫合起来，才是「靠什么吃饭」。`,
     [
       {
@@ -534,7 +541,7 @@ function marriage(r) {
     ['共同作品', `子女 · ${children ? starText(children) : '空宫'}`, children ? `两个人一起做出来的东西，比「谈感受」更能稳住关系；${shaStars(children).length ? '但别把项目当成第三个伴侣。' : '适合一起做一件长期的小项目。'}` : '先把共同项目具体化。'],
     ['内在余量', `福德 · ${fu ? starText(fu) : '空宫'}`, fu ? `关系里能不能放松，先看这一宫。${shaStars(fu).length ? `福德见${shaText(fu)}：累的时候容易把「需要休息」说成「你不在乎我」。` : '内在余量够，冲突后恢复得较快。'}` : '先补睡眠与兴趣。'],
   ];
-  return plate('VII', 'UNION', '关系不薄，卡在节奏与边界',
+  return plate('六', 'UNION', '关系不薄，卡在节奏与边界',
     `夫妻宫看亲密关系的默认模式，子女宫看共同作品与带团队，福德宫看你能不能在一段关系里放松。三宫一起看，才知道「卡」在哪。`,
     [
       {
@@ -599,7 +606,7 @@ function health(r) {
     ['福德宫', fu ? starText(fu) : '空宫', fu ? `${organsOf(fu).join('、') || '睡眠、情绪与恢复'}；${shaStars(fu).length ? '累的时候先耗在情绪与睡眠上。' : '恢复力尚可，但别长期透支。'}` : '福德空宫，先看睡眠。', shaStars(fu).length ? '高' : '中'],
     ['命宫', soul ? starText(soul) : '空宫', soul ? `${organsOf(soul).join('、') || '整体体力与恢复节奏'}；${shaStars(soul).length ? '压力会直接落到体力与状态。' : '体力是底盘，不是无限的。'}` : '命宫空宫，按身宫看。', shaStars(soul).length ? '中高' : '中'],
   ];
-  return plate('VIII', 'THE BODY', '身体是余量，不是另一张命盘',
+  return plate('七', 'THE BODY', '身体是余量，不是另一张命盘',
     `疾厄宫看压力落在哪，福德宫看恢复方式，五行局给一个体质底色。这里只讲结构，不做疾病诊断。`,
     [
       {
@@ -643,10 +650,11 @@ function decade(r) {
   const years = (r.liunian || []).slice(0, 10);
   const stats = [
     { k: '当前大限', v: cur ? `${cur.ages[0]}–${cur.ages[1]}` : '—', s: cur ? `${cur.palace} · ${cur.ganzhi}` : '', n: cur ? `主星 ${list(cur.mainStars) || '—'}` : '' },
-    { k: '当前年份', v: nz(yearOf(r)), s: `${nz(ageOf(r))} 岁`, n: '流年命宫与四化看当年引动' },
+    // 出生年在基准年之后（X02 这类盘）ageOf 会是负数，印「-72 岁」等于说这盘还没出生
+    { k: '当前年份', v: nz(yearOf(r)), s: ageOf(r) >= 0 ? `${nz(ageOf(r))} 岁` : '尚未出生', n: '流年命宫与四化看当年引动' },
     { k: '下一步', v: cur ? `${Math.min(99, cur.ages[1] + 1)} 岁起` : '—', s: '换大限', n: '换限前后一年，主题会换' },
   ];
-  return plate('IX', 'THE WINDOWS', '接下来的十年，哪几年该动',
+  return plate('八', 'THE WINDOWS', '接下来的十年，哪几年该动',
     '大限定十年主题，流年定哪一年被引动。不是每年都要动；多数年份只是把大限的主题往前推一格。',
     [
       { t: 'stats', items: stats },
@@ -695,7 +703,7 @@ function decade(r) {
 
 function actions(seven) {
   const top = ((seven.blocks || []).find((b) => b.t === 'list') || {}).items || [];
-  return plate('X', 'COUNTERMEASURES', '每条判断，配一个动作',
+  return plate('九', 'COUNTERMEASURES', '每条判断，配一个动作',
     '知道结构不等于会做。下面五条，只挑现在能开始的动作；做不到的，先不做。每条都写清三步、一个不要、一个验收。',
     [
       ...top.slice(0, 5).map((x) => ({
@@ -713,7 +721,7 @@ function actions(seven) {
 
 function appendix(r) {
   const dax = r.daxianList || [];
-  return plate('XI', 'APPARATUS', '大限与口径',
+  return plate('十', 'APPARATUS', '大限与口径',
     '这一页留给复核：每个大限的宫位、干支、主星与四化都能在盘面里找到；口径按当前流派开关回显。',
     [
       {
@@ -764,31 +772,132 @@ function appendix(r) {
     ].filter(Boolean));
 }
 
-export function buildZiweiFullRead(r) {
+/**
+ * 长文层的输入摘要：只带宫位、星曜、四化、格局与行运的数字与短标签。
+ * 与八字那份 ctxBrief 同构：prose 层只读它，不回头读原始 r，
+ * 这样长文与结构化版不会各说各话。
+ */
+export function ziweiCtxBrief(r) {
+  if (!r || r.system !== 'ziwei') return null;
+  const soul = palace(r, '命宫');
+  const bodyP = (r.palaces || []).find((p) => p.isBody) || null;
+  const cur = currentDaxian(r);
+  const age = ageOf(r);
+  const year = yearOf(r);
+  const ln = (r.liunian || []).find((y) => y.year === year) || (r.liunian || [])[0] || null;
+  const wrap = (s) => (s && s.brightness ? `${s.name}（${s.brightness}）` : (s && s.name) || '');
+  const mainOf = (p) => mainStars(p).map(wrap);
+  const ps = (r.palaces || []).map((p) => ({
+    p: p.palace,
+    b: p.branch,
+    gz: p.ganzhi,
+    main: mainOf(p),
+    sha: shaStars(p).map((s) => s.name),
+    aux: auxStars(p).map((s) => s.name),
+    kong: !mainStars(p).length,
+    soul: !!p.isSoul,
+    body: !!p.isBody,
+    hua: ((p.stars || []).filter((s) => s.mutagen).map((s) => `${s.name}化${s.mutagen}`)),
+    dx: p.daxian ? [p.daxian.start, p.daxian.end] : null,
+  }));
+  const hua = [];
+  for (const p of r.palaces || []) {
+    for (const s of p.stars || []) {
+      if (s.mutagen) hua.push({ star: s.name, t: s.mutagen, p: p.palace, b: p.branch });
+    }
+  }
+  const ge = (r.patterns || []).map((x) => ({
+    name: x.name, tone: x.tone, status: x.status,
+    breaks: x.breaks || [], evidence: x.evidence || '',
+  }));
+  const geSum = (r.patternSummary && {
+    good: r.patternSummary.good || [], neutral: r.patternSummary.neutral || [],
+    broken: r.patternSummary.broken || [], formed: r.patternSummary.formed || [],
+  }) || { good: [], neutral: [], broken: [], formed: [] };
+  return {
+    system: 'ziwei',
+    gender: (r.input && r.input.gender) || r.gender || 'male',
+    age, year,
+    bureau: (r.bureau && r.bureau.name) || '—',
+    bureauEl: (r.bureau && r.bureau.element) || '',
+    lifeMaster: r.lifeMaster || '—',
+    bodyMaster: r.bodyMaster || '—',
+    soul: soul && {
+      b: soul.branch, gz: soul.ganzhi,
+      main: mainOf(soul), sha: shaStars(soul).map((s) => s.name),
+      aux: auxStars(soul).map((s) => s.name),
+      hua: (soul.stars || []).filter((s) => s.mutagen).map((s) => `${s.name}化${s.mutagen}`),
+    },
+    body: bodyP && { p: bodyP.palace, b: bodyP.branch, main: mainOf(bodyP) },
+    laiyin: r.laiyin && { p: r.laiyin.palace, b: r.laiyin.branch, gz: r.laiyin.ganzhi },
+    hua,
+    ps,
+    daxian: cur && {
+      p: cur.palace, b: cur.branch, s: cur.ages && cur.ages[0], e: cur.ages && cur.ages[1],
+      main: (cur.mainStars || []).slice(0, 4), mutagen: cur.mutagen || [],
+    },
+    ln: ln && { y: ln.year, gz: ln.ganzhi, p: ln.lifePalace && ln.lifePalace.palace, mutagen: ln.mutagen || [] },
+    ge, geSum,
+    // 七件事只带标题、宫位与置信度：长文要按同一份排序讲，不能自己再排一遍
+    seven: (() => {
+      try {
+        const sp = sevenThings(r);
+        const li = ((sp && sp.blocks) || []).filter((x) => x.t === 'list')[0];
+        return ((li && li.items) || []).map((x) => ({ p: x.p, title: x.title, sub: x.sub, conf: x.conf }));
+      } catch (e) { return []; }
+    })(),
+    shaTotal: ps.reduce((n, p) => n + p.sha.length, 0),
+    kongList: ps.filter((p) => p.kong).map((p) => `${p.p}（${p.b}）`),
+  };
+}
+
+export function buildZiweiFullRead(r, opts = {}) {
   if (!r || r.system !== 'ziwei') return null;
   const soul = palace(r, '命宫');
   const seven = sevenThings(r);
-  const plates = [
-    skeleton(r),
-    seven,
-    review(r),
-    origin(r),
-    career(r),
-    marriage(r),
-    health(r),
-    decade(r),
-    actions(seven),
-    appendix(r),
-  ].filter(Boolean);
+  // 版 id 必须显式补：十个版块函数各自返回对象，原来都没有 id，
+  // 结果是预览工具栏拿不到 platesPlain、版别两档整组不渲染，长文也找不到自己的键。
+  // 顺序与八字那套一致，两边共用同一个 proseOf(id, brief)。
+  const named = [
+    ['skeleton', skeleton(r)],
+    ['seven', seven],
+    ['review', review(r)],
+    ['origin', origin(r)],
+    ['career', career(r)],
+    ['marriage', marriage(r)],
+    ['health', health(r)],
+    ['decade', decade(r)],
+    ['actions', actions(seven)],
+    ['appendix', appendix(r)],
+  ];
+  const plates = named.filter(([, x]) => x).map(([id, x]) => Object.assign({}, x, { id }));
+  // 断语版是投影，不是另算一遍：宫位、星曜、四化、排序一格不动，只换表达。
+  // 只有面板明确要 both 才生成，否则面板第二次切版会拿到 undefined。
+  const platesPlain = (opts.editions === 'both' || opts.editions === 'plain')
+    ? plates.map((p) => applyEdition(p, 'plain'))
+    : null;
   return {
     system: 'ziwei',
     title: `${nz(soul && soul.branch)}宫 · ${nz(r.bureau && r.bureau.name)} 紫微全解`,
     meta: {
       structure: `${nz(soul && soul.branch)}宫 · ${nz(r.bureau && r.bureau.name)} · 命主 ${nz(r.lifeMaster)}`,
     },
+    // 长文层的输入摘要（长文块 client.prose.js 据此生成十版散文）
+    ctxBrief: ziweiCtxBrief(r),
     version: 1,
     versionLabel: '十版',
     readNote: '按「命身骨架 → 七件事 → 走过的路 → 来处 → 事业 → 关系 → 身体 → 行运 → 对策 → 口径」读一遍。置信度是结构确定度，不是事情发生的概率。',
     plates,
+    // 不给 null 给 undefined：null 会跟着 JSON 序列化出去，扫盘断言把 null 当异常值；
+    // undefined 在 JSON.stringify 里整条消失，界面侧 Array.isArray(undefined) 一样安全。
+    platesPlain: platesPlain || undefined,
+    editions: platesPlain ? ['evidence', 'plain'] : ['evidence'],
+    // 紫微没有 front matter：总览那张表要拿八字盘现算（engine/overview.js 的
+    // buildOverview 开头就 if (!bazi) return null），紫微单独排盘时算不出来。
+    // 纸上没有总览页，盘面（十二宫）是前置页不算一「版」，所以版号从「一」起、
+    // plateCount 就等于版数。以前写 plateCount: 1 + plates.length、frontMatter: ['overview']，
+    // 纸上却从 II 开始排，第一版永远是空的 I。
+    plateCount: plates.length,
+    frontMatter: [],
   };
 }

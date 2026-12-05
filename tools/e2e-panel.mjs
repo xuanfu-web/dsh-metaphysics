@@ -20,6 +20,11 @@ import { assemble } from './build-client.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 
+// M2 双版本抽样：四个旺衰分支各取一盘（偏弱只有 C10 一盘）。
+// test/editions.test.mjs 会读这一行，用来断言「抽样覆盖了引擎算出的全部分支」——
+// 以后引擎多出第 5 种分支而这里没补盘，那条断言会红，不会静默漏测。
+const PLAIN_SAMPLE = ['C01', 'C05', 'C04', 'C10'];
+
 const CANDIDATES = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -180,6 +185,26 @@ const boot = await page.evaluate(() => {
   if (!mod || typeof mod.factory !== 'function') return { err: 'client 未通过 __ModuleLoader__ 注册' };
   const React = window.React;
   const require = (name) => (name === 'react' ? React : undefined);
+  // 分块协议的第二半：真实宿主给的是 require.async，插件点了「存 PDF」才拉
+  // client.report.js 与 client.prose.js。这里过去只 mock 了 react，
+  // 于是面板端的长文层从来没被加载过——断言量到的「长文」其实全是表格，
+  // 紫微压缩率看着不达标，也是因为断语版压根没有长文可压。
+  require.async = async (p) => {
+    const url = String(p).replace(/^\.\//, '');
+    const res = await fetch('/' + url);
+    if (!res.ok) throw new Error('分块取不到：' + url + ' ' + res.status);
+    const src = await res.text();
+    const prev = window.__MP_MODULE__;
+    (0, eval)(src); // 由块自身调 __ModuleLoader__.load 注册 factory
+    const m = window.__MP_MODULE__;
+    if (!m || m.chunk !== url || typeof m.factory !== 'function') {
+      window.__MP_MODULE__ = prev;
+      throw new Error('分块没注册 factory：' + url);
+    }
+    const out = m.factory(() => undefined);
+    window.__MP_MODULE__ = prev;
+    return out;
+  };
   let plugin;
   try { plugin = mod.factory(require); } catch (e) { return { err: 'factory 抛错：' + e.message }; }
   if (!plugin || typeof plugin.apply !== 'function') return { err: 'factory 没返回 apply' };
@@ -339,8 +364,9 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
 
 // ── 四·二、宿主面板「存 PDF」：真的打开精装预览，而不是只挂一个按钮 ──
 {
-  // 总览（front matter）只挂在八字全解上；紫微精装没有这一页。
-  // 不先切八字，这里数到的永远是紫微那 26 张，M2 的双版本断言会测错对象。
+  // 总览（front matter）两套全解都有：八字走 full-read.js，紫微走 full-read-ziwei.js 的
+  // frontMatter: ['overview']。这里是八字的双版本断言，所以照样先切八字；
+  // 紫微那一套在下面「四·三」单独测，别混在一起量。
   await openTool('bazi');
   await page.waitForTimeout(300);
   const castBtn = page.locator('button.mp-btn').filter({ hasText: '排盘' }).first();
@@ -391,12 +417,187 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
   ok(!pdf.missing && pdf.sheets >= 21 && pdf.ovIndex === 1, '八字精装：总览紧跟封面（第 2 张），总页数 >= 21', JSON.stringify({ sheets: pdf.sheets, ovIndex: pdf.ovIndex }));
   ok(pdf.overview && pdf.pageFoot, '预览含 front matter 总览与页脚口径', JSON.stringify(pdf));
   ok(pdf.overflow === 0, '预览各页无纵向截断', JSON.stringify(pdf.overflowPages || pdf.overflow));
+
+  // 双版本（0.90 M2）：切成断语版后，同一张盘的字必须明显变短，且证据块真的消失。
+  // 这里最容易出的错是「缓存键只按外观存」——切了版还是旧 HTML，页面看起来完全正常，
+  // 所以量的是【同一份缓存条目内的正文长度】，不是「有没有渲染」。
+  const plain = await page.evaluate(async () => {
+    const API = window.__MP_REPORT;
+    const stage = document.querySelector('#mp-report .mp-rt-stage');
+    if (!API || !API.setEdition || !stage) return { missing: true, hasApi: !!API };
+    // 只量「版页」（带 .fr-title 的那几张）：封面、盘面、总览属于依据口径，
+    // 它们本来就写「日主 / 大运 / 纳甲」，把它们算进来测的就不是断语版了。
+    const frText = () => [...stage.querySelectorAll('.sheet')].filter((s) => s.querySelector('.fr-title') || s.querySelector('.fr-cont'))
+      .map((s) => s.innerText).join('').replace(/\s+/g, '');
+    // 总览是 front matter，两版都出：单独取它，因为 .fr-title 的筛选正好把它绕过去了
+    const ovOf = () => [...stage.querySelectorAll('.sheet')].filter((s) => s.querySelector('.ov'))
+      .map((s) => s.innerText).join('').replace(/\s+/g, '');
+    const before = frText().length;
+    const ovBefore = ovOf();
+    const beforeSheets = stage.querySelectorAll('.sheet').length;
+    const beforeEv = stage.querySelectorAll('.fr-ebox').length;
+    API.setEdition('plain');
+    await new Promise((r) => setTimeout(r, 700));
+    const body = frText();
+    const ovAfter = ovOf();
+    const after = body.length;
+    const afterSheets = stage.querySelectorAll('.sheet').length;
+    const afterEv = stage.querySelectorAll('.fr-ebox').length;
+    const pct = [...stage.querySelectorAll('.sheet')].filter((s) => s.querySelector('.fr-title') || s.querySelector('.fr-cont'))
+      .flatMap((s) => [...s.querySelectorAll('.fr-conf, .fr-tl em')]).filter((e) => /%/.test(e.textContent || '')).length;
+    const terms = ['用神', '忌神', '日主', '格局', '财星', '官星', '印星', '食伤', '比劫', '藏干', '透干', '得令', '失令', '通根', '长生', '墓库', '空亡', '伏神', '世应', '纳甲', '文昌', '天乙', '大运']
+      .filter((w) => (body + ovAfter).includes(w));
+    // 再切回依据版：同一份 html 不能是切版时算出来的残页
+    API.setEdition('evidence');
+    await new Promise((r) => setTimeout(r, 700));
+    const back = frText().length;
+    const ovBack = ovOf();
+    return { before, after, beforeSheets, afterSheets, beforeEv, afterEv, pct, terms, back, ed: API.edition(),
+      ovBefore: ovBefore.length, ovAfter: ovAfter.length, ovChanged: ovBefore !== ovAfter, ovBackSame: ovBack === ovBefore };
+  });
+  ok(!plain.missing, '预览里能切版（__MP_REPORT.setEdition 就位）', JSON.stringify(plain));
+  ok(plain.after > 0 && plain.after / plain.before <= 0.85,
+    '断语版正文比依据版短 15% 以上（不是同一份旧 HTML）',
+    `依据 ${plain.before} 字 → 断语 ${plain.after} 字（${(plain.after / plain.before).toFixed(3)}）`);
+  ok(plain.afterEv === 0 && plain.beforeEv > 0, '断语版不出证据块，依据版有', `依据 ${plain.beforeEv} → 断语 ${plain.afterEv}`);
+  ok(plain.pct === 0, '断语版不给百分比置信度', `${plain.pct} 处`);
+  ok(plain.terms.length === 0, '断语版正文不出现术语（含总览页）', JSON.stringify(plain.terms));
+  ok(plain.ovBefore > 0 && plain.ovChanged && plain.ovAfter > 0,
+    '断语版的总览换成了白话（不是把依据版总览原样留着）',
+    `总览 ${plain.ovBefore} 字 → ${plain.ovAfter} 字，changed=${plain.ovChanged}`);
+  ok(plain.ovBackSame, '切回依据版，总览也回到原样（缓存键含版别）', `back=${plain.ovBackSame}`);
+  ok(Math.abs(plain.back - plain.before) <= 2, '切回依据版拿到的是原长文（缓存键含版别）',
+    `依据 ${plain.before} → 切回 ${plain.back}`);
+
+  // 界面层（0.90 M2）：上面那组断言走的是 __MP_REPORT.setEdition，用户真正点的是
+  // 工具栏按钮。API 能切不等于按钮接上了——onClick 少了分支的话，按钮点下去纹丝不动，
+  // 而那八条 API 断言照样全绿。所以这里必须走 .click()。
+  const ui = await page.evaluate(async () => {
+    const bar = document.querySelector('#mp-report .mp-rt-bar');
+    if (!bar) return { missing: true };
+    const btns = [...bar.querySelectorAll('[data-rt-edition]')];
+    if (btns.length !== 2) return { count: btns.length, labels: btns.map((b) => b.textContent.trim()) };
+    const plainBtn = bar.querySelector('[data-rt-edition="plain"]');
+    const evBtn = bar.querySelector('[data-rt-edition="evidence"]');
+    const stage = document.querySelector('#mp-report .mp-rt-stage');
+    const frLen = () => [...stage.querySelectorAll('.sheet')].filter((s) => s.querySelector('.fr-title') || s.querySelector('.fr-cont'))
+      .map((s) => (s.textContent || '').replace(/\s+/g, '')).join('').length;
+    const before = frLen();
+    plainBtn.click();
+    await new Promise((r) => setTimeout(r, 700));
+    const afterClick = {
+      ed: window.__MP_REPORT.edition(),
+      plainPressed: plainBtn.getAttribute('aria-pressed'),
+      evPressed: evBtn.getAttribute('aria-pressed'),
+      len: frLen(),
+    };
+    evBtn.click();
+    await new Promise((r) => setTimeout(r, 700));
+    return { count: 2, before, afterClick, restored: window.__MP_REPORT.edition(), back: frLen() };
+  });
+  ok(!ui.missing && ui.count === 2, '工具栏有版别两档（依据版 / 断语版）', JSON.stringify(ui));
+  ok(ui.afterClick && ui.afterClick.ed === 'plain' && ui.afterClick.plainPressed === 'true' && ui.afterClick.evPressed === 'false',
+    '点「断语版」真的切过去，高亮跟着走', JSON.stringify(ui.afterClick));
+  ok(ui.afterClick && ui.afterClick.len > 0 && ui.afterClick.len / ui.before <= 0.9,
+    '点按钮切出来的断语版正文明显变短（不是点了没反应的旧 HTML）',
+    `${ui.before} → ${ui.afterClick && ui.afterClick.len} 字`);
+  ok(ui.restored === 'evidence' && Math.abs((ui.back || 0) - (ui.before || 0)) <= 2,
+    '点回「依据版」复原原长文', `ed=${ui.restored} ${ui.before} → ${ui.back}`);
+
+  // 三档宽度：版别那组是第七格，最窄一档最容易把它挤到别的控件上或者顶出工具栏。
+  // 量的是矩形相交，不是「看起来还行」——重叠时按钮仍然可点，肉眼却已经错位。
+  const geo = [];
+  for (const vw of [1280, 820, 520]) {
+    await page.setViewportSize({ width: vw, height: 900 });
+    await page.waitForTimeout(300);
+    geo.push(await page.evaluate((w) => {
+      const bar = document.querySelector('#mp-report .mp-rt-bar');
+      if (!bar) return { vw: w, missing: true };
+      const br = bar.getBoundingClientRect();
+      const items = [...bar.querySelectorAll('button')].map((b) => {
+        const r = b.getBoundingClientRect();
+        return { t: b.textContent.trim().slice(0, 6), x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+      });
+      const overlaps = [];
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i]; const b = items[j];
+          if (a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1) {
+            overlaps.push(a.t + '×' + b.t);
+          }
+        }
+      }
+      const outside = items.filter((it) => it.right > br.right + 1 || it.bottom > br.bottom + 1 || it.x < br.x - 1).map((it) => it.t);
+      return { vw: w, n: items.length, barH: Math.round(br.height), overlaps, outside };
+    }, vw));
+  }
+  await page.setViewportSize({ width: 1180, height: 900 });
+  await page.waitForTimeout(200);
+  // 520 档是三行（外观 / 版别 / 打印），实测 123px：手机上工具栏高一行是正常的，
+  // 但不能超过 140——再高就吃掉纸面了。
+  const geoBad = geo.filter((g) => g.missing || g.overlaps.length || g.outside.length || g.barH > 140);
+  ok(geoBad.length === 0, '三档宽度（1280/820/520）工具栏按钮不互相压、不出框',
+    JSON.stringify(geoBad.length ? geoBad : geo.map((g) => `${g.vw}:${g.n}btn/${g.barH}px`)));
+
   await page.locator('[data-rt="close"]').click();
   await page.waitForTimeout(300);
   ok((await page.locator('#mp-report').count()) === 0, '关闭预览后回到面板');
   ok((await page.locator('#main .mp-card').count()) >= 1, '关闭预览后面板结果还在');
 }
 
+// ── 四·三、紫微的存 PDF：两版都要有 ───────────────────────────
+// 紫微有自己的一套断语词表（engine/prose-ziwei.js），和八字那套是分开的，
+// 所以和八字一样排两版。这里要证四件容易悄悄坏掉的事：工具栏出现版别两档、
+// 依据版长文完整且没混进八字那套句子、切断语版确实变短变薄、切完能回到依据版。
+{
+  await openTool('ziwei');
+  await page.waitForTimeout(250);
+  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.waitForTimeout(1200);
+  const zwPdf = page.locator('button.mp-btn').filter({ hasText: '存 PDF' }).first();
+  ok((await zwPdf.count()) === 1, '紫微结果卡也有「存 PDF」');
+  await zwPdf.click();
+  await page.waitForSelector('#mp-report', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const zwUi = await page.evaluate(async () => {
+    const API = window.__MP_REPORT;
+    const stage = document.querySelector('#mp-report .mp-rt-stage');
+    if (!API || !stage) return { missing: true };
+    const edBtns = document.querySelectorAll('#mp-report [data-rt-edition]').length;
+    // 长文层是否到位：两块都由 client.prose.js 提供，缺一块就整版没有长文，
+    // 页面上看是「表格都在、字数不够」，很容易误判成压缩率不达标。
+    const layer = { prose: !!window.__MP_PROSE, zw: !!window.__MP_PROSE_ZW,
+      of: !!(window.__MP_PROSE && typeof window.__MP_PROSE.proseOf === 'function') };
+    // 版页 = 带 .fr-title 或续页 .fr-cont 的那几张
+    const frText = () => [...stage.querySelectorAll('.sheet')]
+      .filter((s) => s.querySelector('.fr-title') || s.querySelector('.fr-cont'))
+      .map((s) => s.innerText).join('').replace(/\s+/g, '');
+    const before = frText();
+    const beforeSheets = stage.querySelectorAll('.sheet').length;
+    API.setEdition('plain');
+    await new Promise((r) => setTimeout(r, 900));
+    const after = frText();
+    const afterSheets = stage.querySelectorAll('.sheet').length;
+    // 八字那套的专属词：紫微页里出现任何一个都说明长文串了
+    const baziWords = ['日主', '十神', '藏干', '透干', '食伤', '比劫', '月令', '四柱', '纳音']
+      .filter((w) => before.includes(w));
+    // 紫微自己的词：至少命中两个，证明这确实是紫微长文而不是空页
+    const zwWords = ['命宫', '大限', '四化', '来因', '三方四正', '宫位', '庙旺'].filter((w) => before.includes(w));
+    return { edBtns, layer, beforeLen: before.length, afterLen: after.length, beforeSheets, afterSheets,
+      baziWords, zwWords, hasUndef: /undefined|NaN|\[object/.test(before) };
+  });
+  ok(!zwUi.missing, '紫微预览能取到 stage 与 API', JSON.stringify(zwUi).slice(0, 300));
+  ok(zwUi.edBtns === 2, '紫微预览也有版别两档', String(zwUi.edBtns));
+  ok(zwUi.beforeLen > 3000, '紫微版页有长文（不是只剩表格）', zwUi.beforeLen + ' 字');
+  ok(zwUi.baziWords.length === 0, '紫微长文没混进八字那套句子', JSON.stringify(zwUi.baziWords));
+  ok(zwUi.zwWords.length >= 2, '紫微长文用的是自己的词汇', JSON.stringify(zwUi.zwWords));
+  ok(!zwUi.hasUndef, '紫微长文无 undefined / NaN');
+  ok(zwUi.afterLen < zwUi.beforeLen * 0.75, '切到断语版确实变短（不是没切换）',
+    `依据 ${zwUi.beforeLen} → 断语 ${zwUi.afterLen}（${(zwUi.afterLen / zwUi.beforeLen).toFixed(3)}）`);
+  ok(zwUi.afterSheets < zwUi.beforeSheets, '断语版页数更少', `${zwUi.beforeSheets} → ${zwUi.afterSheets}`);
+  await page.locator('[data-rt="close"]').click();
+  await page.waitForTimeout(300);
+}
 // ── 五、八字：点卡片 → 排盘 → 出结果 ────────────────────────────
 await openTool('bazi');
 await page.waitForTimeout(200);
@@ -1662,6 +1863,8 @@ for (const f of Object.values(tmp)) { try { fs.unlinkSync(f); } catch (e) { /* �
 
 console.log(`\n${pass} 通过，${fails.length} 失败`);
 if (fails.length) { fails.forEach((f) => console.log('  - ' + f)); process.exit(1); }
+
+
 
 
 

@@ -197,7 +197,8 @@ function independentZiwei(z) {
     铃昌陀武: ['铃星', '文昌', '陀罗', '武曲'].every((n) => pos(n) >= 0 && sanfang.includes(pos(n))),
     双禄交流: !!hualu && lu >= 0 && (ZHI.indexOf(hualu.branch) === lu || fix12(ZHI.indexOf(hualu.branch) - lu) === 6),
     紫府同宫: soulStars.includes('紫微') && soulStars.includes('天府'),
-    紫府朝垣: nearStar('紫微') && nearStar('天府'),
+    // 朝垣会照而来，坐命归同宫；与 engine/ziwei.js 同一口径（同义词不叠报）。
+    紫府朝垣: nearStar('紫微') && nearStar('天府') && !(soulStars.includes('紫微') && soulStars.includes('天府')),
     君臣庆会: (soulStars.includes('紫微') || soulStars.includes('天府'))
       && ['左辅', '右弼', '天魁', '天钺'].filter(nearStar).length >= 2,
     极向离明: soulIdx === 6 && pos('紫微') === 6,

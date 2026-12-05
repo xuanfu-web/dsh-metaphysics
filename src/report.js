@@ -13,6 +13,12 @@
 (function () {
   'use strict';
 
+  // 长文层：engine/prose.js 由 client.report.js 的 factory 内联在本文件之前，挂到 globalThis。
+  // 变量名在压缩后不可靠（esbuild 看不到本 IIFE 里的 typeof 引用），所以只走全局这一条路。
+  // 长文层（client.prose.js）是独立的按需块：点开预览时才取，取到后挂 globalThis.__MP_PROSE。
+// 所以这里不能在模块加载时定格——open() 里取完块再读，读到什么算什么。
+function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null; }
+
   const CSS = `  /* 纸面调色板：深浅两套只换变量，版式、分页、字号不写第二份代码。
      .mp-rt 默认深色（墨底鎏金）；.mp-rt.lt 为浅色（宣纸赭石）。
      打开时先按宿主/系统的外观判定，用户也可在顶部临时改，改完重建同一份文档。 */
@@ -83,7 +89,11 @@
      滚动时按钮会“漂”到 .tip 上面，看起来就是重叠。 */
   .mp-rt-bar{position:sticky;top:0;z-index:3;display:grid;
     grid-template-columns:auto auto minmax(0,1fr) auto auto auto;
-    grid-template-areas:"title seg tip zoom print close";
+    grid-template-areas:"title seg tip zoom print close"}
+  /* 有断语版才多一格放版别。紫微全解与旧条目没有这一套，硬留一格会让断点里的
+     两行排布散成四五行——工具栏本身不难看，但它把纸面挤下去半屏 */
+  .mp-rt-bar.has-edition{grid-template-columns:auto auto auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"title seg edi tip zoom print close"}
     align-items:center;gap:10px;
     padding:10px 16px;background:var(--p-bar);border-bottom:1px solid var(--p-rule)}
   .mp-rt-bar>b{grid-area:title;font-size:13px;font-weight:600;letter-spacing:.08em;
@@ -110,6 +120,11 @@
     color:var(--p-ink-soft);background:transparent}
   .mp-rt-bar .seg button+button{border-left:1px solid var(--p-rule-soft)}
   .mp-rt-bar .seg button[aria-pressed="true"]{background:var(--p-fill);color:var(--p-accent-strong);font-weight:600}
+  /* 版别两态：依据 / 断语。与外观同一套控件样式，只是落在 edi 格上。
+     没有 platesPlain 的盘（旧条目、紫微全解）这一组根本不渲染——留个禁用的按钮，
+     点下去没反应比看不见更糟。 */
+  .mp-rt-bar .seg-ed{grid-area:edi}
+.mp-rt-fail{margin:48px auto;max-width:420px;padding:18px 20px;border:1px solid var(--p-rule);border-radius:6px;background:var(--p-fill);color:var(--p-ink);font-size:14px;line-height:1.7;text-align:center}
   /* 缩放：预览整页时最需要的一档，原来只能靠窗口宽度自动决定，没法自己收放 */
   .mp-rt-bar .zoom{grid-area:zoom;display:inline-flex;align-items:center;
     border:1px solid var(--p-rule-mid);border-radius:7px;overflow:hidden;justify-self:start}
@@ -125,11 +140,14 @@
   @media (max-width:1000px){
     .mp-rt-bar{grid-template-columns:auto auto auto auto auto;
       grid-template-areas:"title seg zoom print close"}
+    .mp-rt-bar.has-edition{grid-template-columns:auto auto auto auto auto auto;
+      grid-template-areas:"title seg edi zoom print close"}
     .mp-rt-bar .tip{display:none}
   }
   @media (max-width:820px){
     .mp-rt-bar{grid-template-columns:auto minmax(0,1fr) auto;
-      grid-template-areas:"title seg close" "zoom print print";row-gap:8px}
+      grid-template-areas:"title seg close" "zoom print";row-gap:8px}
+    .mp-rt-bar.has-edition{grid-template-areas:"title seg close" "edi zoom print"}
     .mp-rt-bar button.pri{justify-self:stretch;text-align:center}
     .mp-rt-bar .zoom{justify-self:start}
   }
@@ -139,7 +157,9 @@
     .mp-rt-bar{padding:8px 12px;gap:6px 8px;
       grid-template-columns:minmax(0,1fr) auto;
       grid-template-areas:"seg close" "zoom print"}
+    .mp-rt-bar.has-edition{grid-template-areas:"seg close" "edi zoom" "print print"}
     .mp-rt-bar .seg{width:100%}
+    .mp-rt-bar .seg-ed{width:100%}
     /* 三档按钮必须单行：一旦「跟随外观」被挤成两行，整个工具栏就多长 10px，
        小屏上纯属白占地方 */
     .mp-rt-bar .seg button{flex:1;padding:5px 3px;font-size:11.5px;white-space:nowrap;
@@ -177,8 +197,8 @@
   .ov-card b{display:block;font-size:7pt;letter-spacing:.2em;color:var(--p-ink-soft);font-weight:500}
   .ov-card i{display:block;font-style:normal;font-size:23pt;line-height:1.08;color:var(--p-accent);font-variant-numeric:tabular-nums}
   .ov-card s{display:block;text-decoration:none;font-size:7.4pt;color:var(--p-ink-dim)}
-  .ov-card p{margin:.6mm 0 0;font-size:6.6pt;line-height:1.3;color:var(--p-ink-soft);height:2.2em;overflow:hidden}
-  .ov-card em{display:block;margin-top:.5mm;font-style:normal;font-size:6.4pt;line-height:1.3;color:var(--p-accent-deep)}
+  .ov-card p{margin:.6mm 0 0;font-size:6.6pt;line-height:1.3;color:var(--p-ink-soft);height:2.7em;overflow:hidden}
+  .ov-card em{display:block;margin-top:.3mm;font-style:normal;font-size:6.4pt;line-height:1.3;color:var(--p-accent-deep)}
   .ov-legend{margin:.9mm 0 0;font-size:7pt;line-height:1.35;color:var(--p-ink-faint)}
   .ov-legend b{color:var(--p-ink-soft);font-weight:500}
   .ov-h1{font-size:18pt;line-height:1.25;margin:1.2mm 0 2mm}
@@ -337,6 +357,7 @@
   .sheet.zw-page h2.rt{margin-top:5mm}
   .chips{display:flex;flex-wrap:wrap;gap:1.6mm;margin:2mm 0 0}
   .chips span{font-size:8pt;padding:.6mm 2.4mm;border:1px solid var(--p-rule-mid);border-radius:999px;color:var(--p-ink-soft)}
+.chips span.more{border-style:dashed;opacity:.75}
 
   /* —— 全解（按「版」排的叙事页） —— */
   .fr-ph{display:flex;align-items:baseline;gap:3mm;font-size:7pt;letter-spacing:.3em;color:var(--p-ink-dim);text-transform:uppercase}
@@ -344,6 +365,8 @@
   .fr-ph i{margin-left:auto;font-style:normal;letter-spacing:.12em;font-size:7pt;color:var(--p-ink-faint)}
   .fr-title{font:600 20pt/1.4 "Songti SC","STSong","SimSun",serif;letter-spacing:.05em;color:var(--p-ink-strong);margin:3mm 0 3mm}
   .fr-lead{font-size:calc(10.4pt * var(--pf,1));line-height:2;color:var(--p-ink);margin:0 0 5mm;max-width:168mm;text-align:justify}
+  /* 续页只标一行「XX（续）」，不重复大标题：同一页标题只出现一次 */
+  .fr-cont{font:400 9pt/1.6 "Songti SC","STSong","SimSun",serif;color:var(--p-ink-soft);letter-spacing:.08em;margin:0 0 4mm}
   .fr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin:4mm 0 6mm}
   .fr-stat{border-top:1px solid var(--p-rule-mid);padding-top:2.4mm}
   .fr-stat .k{font-size:7pt;letter-spacing:.22em;color:var(--p-ink-dim)}
@@ -456,6 +479,9 @@
     return esc(s).replace(/\*\*([^*\n]{1,40})\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   }
   const num = (v, d = 1) => (Number.isFinite(Number(v)) ? (Math.round(Number(v) * 10 ** d) / 10 ** d).toFixed(d) : '—');
+  // 条目编号按目录体例：一级用「一、」（在页眉上），二级用「（一）」。
+  // 只包裸中文数字，'P1'、'A' 这类原样留着。
+  const cnBadge = (v) => (/^[一二三四五六七八九十]{1,3}$/.test(String(v)) ? `（${v}）` : v);
   const today = () => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
@@ -569,8 +595,11 @@
       const okP = (r.patterns || []).filter((p) => p.status !== 'broken');
       kpi.push(['成格', okP.length ? okP[0].name : '—']);
     } else {
+      // 没有 brief.chips 的体系（称骨、黄历、择日…）以前这里印的是「要点 —」。
+      // 这些盘的 factHead 本来就是给封面写的一句话，有就用它，比空破折号强。
       const chips = (r.brief && r.brief.chips) || [];
-      kpi.push(['要点', chips.slice(0, 2).join(' · ') || '—']);
+      const fh = r.factHead || null;
+      kpi.push(['要点', (fh && fh.headline) || chips.slice(0, 2).join(' · ') || '—']);
       kpi.push(['体系', sys]);
       kpi.push(['盘号', r.shortId || '—']);
     }
@@ -620,7 +649,7 @@
     </tr>`).join('');
 
     const rels = [].concat(rel.stems || [], rel.branches || []);
-    return sheet({ plate: 'PLATE I · 盘面', right: ps.map((p) => p.ganzhi).join(' · '), sys: '八字', page: PG, foot: opt.foot }, `
+    return sheet({ plate: '盘面', right: ps.map((p) => p.ganzhi).join(' · '), sys: '八字', page: PG, foot: opt.foot }, `
       <div class="eyebrow">The Plate</div>
       <h1 class="rt">四柱与五行</h1>
       <table class="rt">
@@ -634,7 +663,12 @@
         wl.filter((x) => x.v <= 0.05).map((x) => x.k + '未透').join('、') || '五行皆见'
       }　·　分量取自插件同一套折算，不作吉凶判据</p>
 
-      ${rels.length ? `<h2 class="rt">干支关系</h2><div class="chips">${rels.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+      ${/* 干支关系只放一行的量：C07（闰日 + 拉萨）能凑出 11 条，一换行就多 33px，
+            这一页从 1121 变成 1142，直接压到页脚上。完整关系在版 II / 版 III 有专段，
+            这里只当索引，超出的折成「另 N 项」。*/''}
+      ${rels.length ? `<h2 class="rt">干支关系</h2><div class="chips">${
+        rels.slice(0, 8).map((x) => `<span>${esc(x)}</span>`).join('')
+      }${rels.length > 8 ? `<span class="more">另 ${rels.length - 8} 项</span>` : ''}</div>` : ''}
 
       <h2 class="rt">大运（${esc((r.dayun && r.dayun.direction) || '')}　${esc((r.dayun && r.dayun.startAge) ? `${r.dayun.startAge.years}岁${r.dayun.startAge.months}个月起运` : '')}）</h2>
       <table class="rt">
@@ -656,7 +690,7 @@
     const avoid = (ys.avoid || []).join('、');
     const tiaohou = ys.tiaohou || {};
 
-    return sheet({ plate: 'PLATE II · 结构', right: `旺衰 ${num(st.score, 1)}`, sys: '八字', page: PG, foot: opt.foot }, `
+    return sheet({ plate: '结构', right: `旺衰 ${num(st.score, 1)}`, sys: '八字', page: PG, foot: opt.foot }, `
       <div class="eyebrow">The Structure</div>
       <h1 class="rt">这张盘的骨架</h1>
       ${lead ? `<p class="lead">${esc(lead)}</p>` : ''}
@@ -699,6 +733,35 @@
   }
 
   /* ── 解读页（按字数分页） ───────────────────────────────── */
+  // 没有解读层的体系（称骨、黄历、择日、换算、小六壬…）：interpret() 返回 null，
+  // interpretPages 也就排不出页，以前存 PDF 得到的是一册「封面 + 方法页」的空本子。
+  // 这里用盘面自带的 factHead 与 summary 补一页——标题、要点、口径都是引擎原文，不另编。
+  function factPage(r, opt) {
+    const fh = (r && r.factHead) || null;
+    const lines = String((r && r.summary) || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    const rows = (fh && Array.isArray(fh.facts) ? fh.facts : []).filter((x) => x && x.k && x.v);
+    if (!lines.length && !rows.length) return '';
+    const kicker = (fh && fh.kicker) || SYS_LABEL[r.system] || '一览';
+    // 第一行通常是「【称骨】1996-01-19 …」这种抬头，去掉前缀当导语；没有 factHead 时退而用它当标题。
+    const first = lines[0] || '';
+    const rest = lines.slice(1);
+    const head = (fh && fh.headline) || first.replace(/^【[^】]*】\s*/, '');
+    const leadLine = (fh && fh.headline) ? first.replace(/^【[^】]*】\s*/, '') : '';
+    return sheet({
+      plate: '正文',
+      right: SYS_LABEL[r.system] || '',
+      sys: SYS_LABEL[r.system] || '',
+      page: PG, foot: opt.foot
+    }, `
+      <div class="eyebrow">${esc(kicker)}</div>
+      <h1 class="rt">${esc(head)}</h1>
+      ${leadLine ? `<p class="lead">${esc(leadLine)}</p>` : ''}
+      ${rows.length ? `<table class="rt">${rows.map((x) => `<tr><th>${esc(x.k)}</th><td>${esc(x.v)}</td></tr>`).join('')}</table>` : ''}
+      ${rest.map((t) => `<div class="sec"><p>${esc(t)}</p></div>`).join('')}
+      ${fh && fh.note ? `<div class="sec"><p class="dim">${esc(fh.note)}</p></div>` : ''}
+    `);
+  }
+
   function interpretPages(it, opt) {
     const secs = ((it && it.sections) || []).filter((s) => s && s.label && String(s.text || '').trim());
     if (!secs.length) return [];
@@ -732,9 +795,8 @@
       }
     }
     if (cur.length) pages.push(cur);
-    const ROMAN = ['III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV'];
     return pages.map((group, i) => sheet({
-      plate: `PLATE ${ROMAN[i] || 'XIV'} · 解读`,
+      plate: '解读',
       right: `解读 ${i + 1} / ${pages.length}`,
       sys: SYS_LABEL[(it && it.system) || ''] || (it && it.systemLabel) || '',
       page: PG, foot: opt.foot
@@ -777,7 +839,7 @@
     }
   }
 
-  function frBlock(b) {
+  function frBlock(b, plain) {
     if (!b) return '';
     if (b.t === 'stats') {
       return `<div class="fr-stats">${(b.items || []).map((x) => `<div class="fr-stat"><div class="k">${esc(x.k)}</div>
@@ -798,8 +860,9 @@
     }
     if (b.t === 'list') {
       return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}${(b.items || []).map((x) => `<div class="fr-item">
-        <div class="fr-ih">${x.p || x.no ? `<span class="p">${esc(x.p || x.no)}</span>` : ''}<b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}
-          ${x.conf ? `<span class="fr-conf">${esc(x.conf)}%<i style="--w:${Math.max(0, Math.min(100, Number(x.conf) || 0))}%"></i></span>` : ''}</div>
+        <div class="fr-ih">${x.p || x.no ? `<span class="p">${esc(cnBadge(x.p || x.no))}</span>` : ''}<b>${esc(x.title)}</b>${x.sub ? `<span>${esc(x.sub)}</span>` : ''}
+          ${x.confShown ? `<span class="fr-conf">${esc(x.confShown)}</span>`
+            : x.conf ? `<span class="fr-conf">${esc(x.conf)}%<i style="--w:${Math.max(0, Math.min(100, Number(x.conf) || 0))}%"></i></span>` : ''}</div>
         ${x.text ? `<p>${rich(x.text)}</p>` : ''}
         ${x.ev && x.ev.length ? `<div class="fr-ev"><em>依据</em>${x.ev.map((e) => `<span>${esc(e)}</span>`).join('')}</div>` : ''}
       </div>`).join('')}`;
@@ -807,7 +870,7 @@
     if (b.t === 'timeline') {
       return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}<div class="fr-tl">${(b.items || []).map((x) => `<div class="fr-tlrow">
         <div class="fr-tly">${esc(x.year)}<small>${x.age != null ? `${x.age} 岁` : ''}</small></div>
-        <div class="fr-tlb"><b>${esc(x.title || '')}</b>${x.conf ? `<em>${esc(x.conf)}%</em>` : ''}<p>${esc(x.note || '')}</p></div>
+        <div class="fr-tlb"><b>${esc(x.title || '')}</b>${x.confShown ? `<em>${esc(x.confShown)}</em>` : x.conf ? `<em>${esc(x.conf)}%</em>` : ''}<p>${esc(x.note || '')}</p></div>
       </div>`).join('')}</div>`;
     }
     if (b.t === 'bars') {
@@ -820,19 +883,24 @@
       }).join('')}</div>`;
     }
     if (b.t === 'kv') {
-      return `<div class="fr-kv">${(b.items || []).map((x) => `<div class="fr-kvi"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>`;
+      // 三元组：键 / 长解释（依据版）/ 短版（断语版）。断语版没有短版时回落到长解释。
+      return `<div class="fr-kv">${(b.items || []).map((x) => `<div class="fr-kvi"><b>${esc(x[0])}</b><span>${esc(plain && x[2] ? x[2] : x[1])}</span></div>`).join('')}</div>`;
     }
     if (b.t === 'action') {
-      const steps = (Array.isArray(b.steps) && b.steps.length)
-        ? `<ol class="fr-steps">${b.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : '';
+      const ttl = plain && b.plainTitle ? b.plainTitle : b.title;
+      const body = plain && b.plain ? b.plain : b.text;
+      const stp = plain && Array.isArray(b.plainSteps) && b.plainSteps.length ? b.plainSteps : b.steps;
+      const wtc = plain && b.plainWatch ? b.plainWatch : b.watch;
+      const steps = (Array.isArray(stp) && stp.length)
+        ? `<ol class="fr-steps">${stp.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : '';
       const avoid = b.avoid ? `<p class="fr-avoid"><i>不要</i>${esc(b.avoid)}</p>` : '';
-      const watch = b.watch ? `<p class="fr-watch"><i>怎么验</i>${esc(b.watch)}</p>` : '';
-      return `<div class="fr-act"><b>${esc(b.p)}　${esc(b.title)}</b><p>${esc(b.text)}</p>${steps}${avoid}${watch}</div>`;
+      const watch = wtc ? `<p class="fr-watch"><i>怎么验</i>${esc(wtc)}</p>` : '';
+      return `<div class="fr-act"><b>${esc(b.p)}　${esc(ttl)}</b><p>${esc(body)}</p>${steps}${avoid}${watch}</div>`;
     }
     if (b.t === 'evidence') {
       return `<div class="fr-ebox"><b>${esc(b.h || '本页依据')}</b>${(b.items || []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
     }
-    if (b.t === 'note') return `<p class="fr-note">${esc(b.text)}</p>`;
+    if (b.t === 'note') return `<p class="fr-note">${esc(plain && b.plain ? b.plain : b.text)}</p>`;
     return '';
   }
 
@@ -851,7 +919,9 @@
       cur.push(b);
       cost += c;
     };
-    for (const b of p.blocks || []) {
+    // 长文层先排：每段当独立块参与分页，一段不和另一段挤在同一页的同一格里
+    const seq = (p.prose || []).map((x) => ({ t: 'prose', text: x })).concat(p.blocks || []);
+    for (const b of seq) {
       let rest = b;
       while (rest) {
         const c = frCost(rest);
@@ -885,19 +955,28 @@
 
   function frPages(fr, opt) {
     if (!fr || !Array.isArray(fr.plates) || !fr.plates.length) return [];
+    // 版别在这里落地：断语版是同一份 plates 的投影，推理数字不变、只换表达。
+    // 没有 platesPlain（旧条目 / 紫微全解）时静默回落到依据版，不报错、不出空白页。
+    const plates = (opt && opt.edition === 'plain' && Array.isArray(fr.platesPlain) && fr.platesPlain.length)
+      ? fr.platesPlain : fr.plates;
+    const plainMode = !!(opt && opt.edition === 'plain' && Array.isArray(fr.platesPlain) && fr.platesPlain.length);
+    // 长文层：ctxBrief 在 fr 里，prose 现算（__PROSE 在 IIFE 顶部解析，见上）
+    const brief = (fr && fr.ctxBrief) || null;
+    const proseApi = getProse();
     const pages = [];
-    fr.plates.forEach((p) => {
+    plates.forEach((p0) => {
+      const p = (brief && proseApi && !plainMode) ? Object.assign({}, p0, { prose: proseApi.proseOf(p0.id, brief) }) : p0;
       const chunks = frChunks(p);
       chunks.forEach((blocks, ci) => {
         pages.push(sheet({
-          plate: `PLATE ${p.no}${p.kicker ? ' · ' + p.kicker : ''}`,
-          right: ci ? `${p.no} 续` : (p.right || p.no),
+          plate: `${p.no}、${p.kicker || ''}`,
+          right: ci ? `${p.no}、（续）` : (p.right || `${p.no}、`),
           sys: fr.system === 'ziwei' ? '紫微' : '八字', page: PG, foot: opt.foot
         }, `
           ${ci === 0 ? `<h1 class="fr-title">${esc(p.title)}</h1>
             ${p.lead ? `<p class="fr-lead">${esc(p.lead)}</p>` : ''}`
-            : `<h1 class="fr-title">${esc(p.title)}（续）</h1>`}
-          ${blocks.map(frBlock).join('')}
+            : `<div class="fr-cont">${esc(p.title)}（续）</div>`}
+          ${blocks.map((x) => frBlock(x, plainMode)).join('')}
         `));
       });
     });
@@ -907,6 +986,10 @@
   /* ── 总览：Front matter，一页 ───────────────────────────── */
   function overviewPage(o, r, opt) {
     if (!o || !o.rows) return '';
+    // 总览是 front matter，两版都出；断语版取 plain 字段，缺了才回落依据版
+    const plain = !!(opt && opt.edition === 'plain');
+    const meta = o.meta || {};
+    const structureText = (plain && meta.plainStructureText) || meta.structureText || '';
     const crossList = o.cross || [];
     const tally = crossList.reduce((a, c) => {
       const k2 = c.conclusion === '一致' ? 'same' : c.conclusion === '同向' ? 'along' : c.conclusion === '待核' ? 'pending' : 'tension';
@@ -916,16 +999,26 @@
     const cards = ['strength', 'medicine', 'pattern', 'agreement']
       .map((k) => [k, o.scores && o.scores[k]]).filter((x) => x[1])
       .map(([k, s]) => {
-        const foot = k === 'agreement' && crossList.length
+        // 四项分开计数、各自求短路值再 filter：全 0 时拼出来是个空串，
+        // 原来会变成「 → 82（加权）」，箭头孤零零挂在行首。全 0 时改说「五处待核」。
+        const bits = k === 'agreement' && crossList.length
           ? [tally.same && `${tally.same} 一致`, tally.along && `${tally.along} 同向`,
-             tally.tension && `${tally.tension} 张力`, tally.pending && `${tally.pending} 待核`]
-              .filter(Boolean).join(' · ') + ` → ${s.score}（加权）` : ''
-        return `<div class="ov-card"><b>${esc(s.label)}</b><i>${esc(s.score)}</i><s>${esc(s.level.label)}</s>`
-          + `<p>${esc(s.note || '')}</p>${foot ? `<em>${esc(foot)}</em>` : ''}</div>`;
+             tally.tension && `${tally.tension} 张力`, tally.pending && `${tally.pending} 待核`].filter(Boolean)
+          : []
+        // 没排紫微时「双盘」卡不给分数：50 是中点，用 75/60/40 去套就是「紧」——
+        // 没有对照证据却给一个等级，比空着更像编。卡上写「— / 待核」，只报待核几处。
+        const pending = !!s.pending;
+        const foot = pending
+          ? `${tally.pending} 处待核`
+          : (bits.length ? `${bits.join(' · ')} → ${s.score}（加权）` : '')
+        // 脚注并进 p 的第二行：四张卡在同一行里等高，em 单独占位会把第 4 卡撑出卡片下沿
+        return `<div class="ov-card"><b>${esc((plain && s.plainLabel) || s.label)}</b>`
+          + `<i>${pending ? '—' : esc(s.score)}</i><s>${pending ? '待核' : esc(s.level.label)}</s>`
+          + `<p>${esc((plain && s.plainNote) || s.note || '')}${foot ? `<em>${esc(foot)}</em>` : ''}</p></div>`;
       }).join('');
 
     const cross = crossList.map((c) =>
-      `<tr><th>${esc(c.topic)}</th><td>${esc(c.bazi)}</td><td class="dim">${esc(c.ziwei)}</td><td>${esc(c.conclusion)}</td></tr>`).join('');
+      `<tr><th>${esc(c.topic)}</th><td>${esc((plain && c.plainBazi) || c.bazi)}</td><td class="dim">${esc((plain && c.plainZiwei) || c.ziwei)}</td><td>${esc(c.conclusion)}</td></tr>`).join('');
 
     const head = `<tr><th>维度</th>${(o.stages || []).map((s) => `<th>${esc(s.label)}</th>`).join('')}</tr>`;
     const trend = (o.rows || []).map((row) =>
@@ -952,14 +1045,17 @@
         `<i class="${c.level === 'shun' || c.level === 'ping' ? 'hi ' : ''}${kyIdx.has(i) ? 'k' : ''}"`
         + ` style="height:${normH(c.score)}%"></i>`).join('')}</div></div>`).join('');
 
-    const concl = (o.conclusion || []).map((s, i) =>
+    const concl = (plain ? (o.plainConclusion || o.conclusion) : o.conclusion || []).map((s, i) =>
       `<p><b>${['定', '看', '界'][i] || '·'}</b>${esc(s)}</p>`).join('');
 
     const years = (o.keyYears || []).slice(0, 5);
-    const yearsText = years.length ? years.map((k) => `${k.year}（${k.title}）`).join('　·　') : '—';
+    // 排不出关键年时不说「—」了事：写清是基准年不在运程里（X01/X02 这种）
+    const yearsText = years.length
+      ? years.map((k) => `${k.year}（${(plain && k.plainTitle) || k.title}）`).join('　·　')
+      : (o.keyYearsNote || '—');
 
     return sheet({
-      plate: 'FRONT MATTER · 总览', right: esc((o.meta && o.meta.structureText) || '').slice(0, 40),
+      plate: '总览', right: esc(structureText).slice(0, 40),
       sys: SYS_LABEL[r.system] || r.system || '', page: PG, foot: opt.foot,
     }, `
       <div class="eyebrow">Overview</div>
@@ -1010,7 +1106,7 @@
       <td>${esc((x.luck && x.luck.tier) || '—')}<span class="dim">${x.luck && x.luck.score != null ? ' ' + num(x.luck.score, 1) : ''}</span></td>
       <td class="dim">${esc(((x.relations || []).join('、')) || '—')}</td>
     </tr>`).join('');
-    return sheet({ plate: 'PLATE · 逐年', right: cur ? `当运 ${cur.ganzhi}` : '', sys: '八字', page: PG, foot: opt.foot }, `
+    return sheet({ plate: '逐年', right: cur ? `当运 ${cur.ganzhi}` : '', sys: '八字', page: PG, foot: opt.foot }, `
       <div class="eyebrow">Years</div>
       <h1 class="rt">往后十年</h1>
       <p class="dim" style="font-size:9pt">${esc(cur ? `当前大运 ${cur.ganzhi}（${cur.stemTenGod || ''}），${String(cur.fromDate || '').slice(0, 10)} 起。` : '')}
@@ -1045,10 +1141,10 @@
     }).join('');
     const pats = (r.patterns || []).slice(0, 3).map((p) => `<tr>
       <td><b>${esc(p.name)}</b></td><td class="dim">${esc(p.evidence || '')}</td>
-      <td class="nowrap">${esc(p.status === 'broken' ? '破格' : p.status === 'ok' ? '成格' : (p.status || ''))}</td>
+      <td class="nowrap">${esc(p.status === 'broken' ? '破格' : (p.status === 'formed' || p.status === 'ok') ? '成格' : p.status === 'n/a' ? '未判' : (p.status || ''))}</td>
       <td class="dim" style="font-size:8pt">${esc((p.breaks || []).join('；') || '—')}</td></tr>`).join('');
 
-    return sheet({ plate: 'PLATE · 十二宫', right: `${esc((r.soul && r.soul.ganzhi) || '')}`, sys: '紫微', page: PG, foot: opt.foot, cls: 'zw-page' }, `
+    return sheet({ plate: '十二宫', right: `${esc((r.soul && r.soul.ganzhi) || '')}`, sys: '紫微', page: PG, foot: opt.foot, cls: 'zw-page' }, `
       <div class="eyebrow">The Twelve Palaces</div>
       <h1 class="rt">十二宫全图</h1>
       <div class="zw">
@@ -1074,7 +1170,7 @@
   function tailPage(r, it, opt) {
     const limits = (it && (it.limits || it.caveats)) || [];
     const list = (Array.isArray(limits) ? limits : [limits]).filter(Boolean).slice(0, 6);
-    return sheet({ plate: 'PLATE · 依据', right: '方法与边界', sys: SYS_LABEL[r.system] || r.system || '', page: PG, foot: opt.foot }, `
+    return sheet({ plate: '依据', right: '方法与边界', sys: SYS_LABEL[r.system] || r.system || '', page: PG, foot: opt.foot }, `
       <div class="eyebrow">Method</div>
       <h1 class="rt">这份报告怎么读</h1>
       <p>本页由插件在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
@@ -1120,12 +1216,12 @@
     const pages = [];
     const total = () => pages.length;
     const push = (html) => { if (html) pages.push(html); };
-    // 全解优先：有它时导出的是「十版」那册，旧的结构/解读/逐年页不再重复排一遍
+    // 全解优先：有它时导出的是全解那册，旧的结构/解读/逐年页不再重复排一遍
     const fr = (it && it.fullRead) || null;
     if (fr) opt.fr = fr;
 
     push(coverPage(r, it, opt));
-    // 总览在封面之后、Plate I 之前：它是 front matter，占一页，不进十二版。
+    // 总览在封面之后、盘面页之前：它是 front matter，占一页，不进版次。
     // 两条来源：单页版里 full-read 自带 overview；分块版里它另在 client.overview.js，
     // 由 openPDF 补到 it.overview 上（那一趟可能失败，失败就当没有总览）。
     const ov = (it && it.overview) || (fr && fr.overview) || null;
@@ -1139,7 +1235,12 @@
       frPages(fr, opt).forEach(push);
     } else {
       if (r.system === 'bazi') push(baziStructure(r, it, opt));
-      interpretPages(it, opt).forEach(push);
+      const ips = interpretPages(it, opt);
+      if (ips.length) ips.forEach(push);
+      // 没有解读层的体系（称骨、黄历、择日、换算…）走不到 interpretPages，
+      // 以前「存 PDF」得到的是一册只有封面和方法页的空本子。这里用盘面自带的
+      // factHead 与 summary 补一页，标题和口径都在原文里，不另编。
+      else push(factPage(r, opt));
       if (r.system === 'bazi') push(yearPage(r, opt));
     }
 
@@ -1156,7 +1257,7 @@
   let root = null;
   let styled = false;
   // mode = 用户这一次的选择（auto 跟随 / dark / light）；theme = 实际落到纸面上的那一套
-  const state = { last: null, mode: 'auto', theme: 'dark', mq: null, onMq: null, mo: null, docs: Object.create(null),
+  const state = { last: null, mode: 'auto', theme: 'dark', edition: 'evidence', hasPlain: false, mq: null, onMq: null, mo: null, docs: Object.create(null),
     scale: 1, fit: true, onResize: null };
   const ZOOM_MIN = 0.4, ZOOM_MAX = 2.4;
 
@@ -1245,18 +1346,29 @@
     root.querySelectorAll('[data-rt-theme]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-rt-theme') === state.mode));
     });
+    root.querySelectorAll('[data-rt-edition]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-rt-edition') === state.edition));
+    });
 
     const stage = root.querySelector('.mp-rt-stage');
     if (!stage) return;
     // 深浅两套纸面的正文结构一样，只有颜色与个别色板不同——按外观各存一份，
     // 第二次起切换只换 HTML，不再重排。原来每次点外观都重跑 build + autofit，
     // 12 页逐档试字号要触发布局几十次，插件面板里就是几秒的假死。
-    let slot = state.docs[state.theme];
+    // 缓存键必须带上版别：只按外观存的话，「先看依据版、再切断语版」会拿到同一份旧 HTML，
+    // 表现为「切了没反应」——比工具栏重叠难查得多，因为页面看起来完全正常。
+    const slotKey = state.theme + '|' + state.edition;
+    let slot = state.docs[slotKey];
     if (!slot) {
       let doc = null;
-      try { doc = build(state.last, { theme: state.theme }); } catch (e) { console.error('[metaphysics] 排版导出失败', e); }
-      if (!doc) return;
-      slot = state.docs[state.theme] = { html: doc.html, pfs: null };
+      try { doc = build(state.last, { theme: state.theme, edition: state.edition }); } catch (e) { console.error('[metaphysics] 排版导出失败', e); }
+      // 这里过去是 `if (!doc) return;`——静默返回，用户看到的就是「工具栏在、纸面空白」。
+      // 空白页比报错更难查：按钮全都在，点哪个都像没反应。宁可写一行字出来。
+      if (!doc) {
+        stage.innerHTML = '<div class="mp-rt-fail">这张盘的结果不完整，排版没跑出来。关掉预览重新排一次盘再看。</div>';
+        return;
+      }
+      slot = state.docs[slotKey] = { html: doc.html, pfs: null };
     }
     const y = root.scrollTop;
     stage.innerHTML = slot.html; // html-sink:ok slot.html 由 build() 内 esc()/rich() 逐段转义
@@ -1269,13 +1381,17 @@
 
   /** 空闲时把另一套外观也排好，用户点「浅色」时就不用等那一次 build */
   function warmTheme() {
-    const other = state.theme === 'light' ? 'dark' : 'light';
-    if (!state.last || state.docs[other]) return;
+    // 键必须和 paint() 里那句 slotKey 同构（theme|edition），否则预热写进 docs['light']、
+    // 读取找 docs['light|evidence']，两边永远碰不上：每次打开白排一遍，存下来的那份谁也读不到。
+    // edition 也要跟着传，不然排出来的是依据版，而用户可能正看着断语版。
+    const otherTheme = state.theme === 'light' ? 'dark' : 'light';
+    const otherKey = otherTheme + '|' + state.edition;
+    if (!state.last || state.docs[otherKey]) return;
     const run = () => {
-      if (!state.last || state.docs[other]) return;
+      if (!state.last || state.docs[otherKey]) return;
       try {
-        const doc = build(state.last, { theme: other });
-        if (doc) state.docs[other] = { html: doc.html, pfs: null };
+        const doc = build(state.last, { theme: otherTheme, edition: state.edition });
+        if (doc) state.docs[otherKey] = { html: doc.html, pfs: null };
       } catch (e) { /* 预热失败不影响当前预览，真切换时会再试一次并把错误抛给调用方 */ }
     };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2500 });
@@ -1324,6 +1440,9 @@
     state.last = null;
     state.fit = true;
     state.scale = 1;
+    // 版别跟着这一次预览走，下次打开回到依据版（不记住用户上次切到哪一版）
+    state.edition = 'evidence';
+    state.hasPlain = false;
     // 排版缓存跟着这张盘走：换了盘再开，旧 HTML 不能留着
     state.docs = Object.create(null);
   }
@@ -1333,16 +1452,24 @@
   }
 
   function onClick(e) {
-    const t = e.target && e.target.closest ? e.target.closest('[data-rt],[data-rt-theme],[data-rt-zoom]') : null;
+    const t = e.target && e.target.closest ? e.target.closest('[data-rt],[data-rt-theme],[data-rt-edition],[data-rt-zoom]') : null;
     if (!t) return;
     if (t.dataset.rtTheme) {
       state.mode = t.dataset.rtTheme;
       paint();
       return;
     }
+    if (t.dataset.rtEdition) { setEdition(t.dataset.rtEdition); return; }
     if (t.dataset.rtZoom) { zoomBy(t.dataset.rtZoom); return; }
     if (t.dataset.rt === 'close') close();
-    if (t.dataset.rt === 'print') { try { window.print(); } catch (err) { console.error(err); } }
+    if (t.dataset.rt === 'print') {
+      // 纸面还没排出来就打印，用户拿到的是一张空白 A4，而且看起来像「打印坏了」，
+      // 其实是预览里根本没内容。先数一遍，没有就当场说，不把空白页递给打印机。
+      const st = root.querySelector('.mp-rt-stage');
+      const n = st ? st.querySelectorAll('.sheet').length : 0;
+      if (!n) { alert('纸面还没排出来，等一秒或重新打开预览再打印。'); return; }
+      try { window.print(); } catch (err) { console.error(err); }
+    }
   }
 
   // 缩放两档手动 + 一档适应。手动倍率只活在这一次预览里，关掉就复位，
@@ -1362,7 +1489,24 @@
     fitScale(root);
   }
 
-  function open(last, opts) {
+  /**
+   * 版别：'evidence' 依据版 / 'plain' 断语版。
+   * 只走 paint()（重排纸面，不重建壳）：切的时候滚动位置、外观、缩放都保住。
+   * 没有 platesPlain 时 paint 会回落到依据版——静默回退，不抛错，免得切一下就白屏。
+   */
+  function setEdition(ed) {
+    const next = ed === 'plain' ? 'plain' : 'evidence';
+    if (state.edition === next) return;
+    state.edition = next;
+    if (root && state.last) paint();
+  }
+
+  async function open(last, opts) {
+    // 长文层单独成块（client.prose.js）：点开预览时才补这一趟，不排盘、不导出就永远不下载。
+    // 取不到也不挡住打开——少了每版上千字的长文，表格与行动条照旧。
+    if (!window.__MP_PROSE && window.__mpReq) {
+      try { await window.__mpReq.async('./client.prose.js'); } catch (e) { console.warn('[metaphysics] 长文层没取到', e); }
+    }
     // 先试排一次：没有结果就别开空壳
     let probe = null;
     try { probe = build(last); } catch (e) { console.error('[metaphysics] 排版导出失败', e); }
@@ -1372,8 +1516,14 @@
     state.mode = (opts && opts.theme) || 'auto';
     state.fit = true;
     state.scale = 1;
+    // 有没有断语版，看 platesPlain。旧条目（schema < 4）与紫微全解都没有这一套，
+    // 这时候版别那组按钮整个不渲染：留个点不动的按钮，比看不见更让人困惑。
+    const _fr = (last && last.it && last.it.fullRead) || null;
+    state.hasPlain = !!(_fr && Array.isArray(_fr.platesPlain) && _fr.platesPlain.length);
+    if (window.__MP_DBG) console.info('[mp-open]', JSON.stringify({ has: state.hasPlain, it: !!(last && last.it), keys: _fr ? Object.keys(_fr).slice(0, 14) : null, pl: _fr ? typeof _fr.platesPlain : 'none', len: _fr && Array.isArray(_fr.platesPlain) ? _fr.platesPlain.length : -1 }));
+    state.edition = 'evidence';
     const el = ensureRoot();
-    const shell = `<div class="mp-rt-bar">
+    const shell = `<div class="mp-rt-bar${state.hasPlain ? ' has-edition' : ''}">
         <b>精装 PDF · 预览</b>
         <span class="sp"></span>
         <span class="seg" role="group" aria-label="纸面外观">
@@ -1381,6 +1531,10 @@
           <button type="button" data-rt-theme="dark" aria-pressed="false" title="墨底鎏金，适合屏幕阅读">深色</button>
           <button type="button" data-rt-theme="light" aria-pressed="false" title="宣纸赭石，直接打印省墨">浅色</button>
         </span>
+        ${state.hasPlain ? `<span class="seg seg-ed" role="group" aria-label="版别">
+          <button type="button" data-rt-edition="evidence" aria-pressed="true" title="依据与断语都在，篇幅长">依据版</button>
+          <button type="button" data-rt-edition="plain" aria-pressed="false" title="只留断语，篇幅短">断语版</button>
+        </span>` : ''}
         <span class="tip"></span>
         <span class="zoom" role="group" aria-label="预览缩放">
           <button type="button" data-rt-zoom="out" title="缩小纸面">−</button>
@@ -1389,7 +1543,7 @@
           <button type="button" data-rt-zoom="fit" aria-pressed="true" title="撑满可视宽度">适应</button>
         </span>
         <button type="button" class="pri" data-rt="print">打印 / 存为 PDF</button>
-        <button type="button" data-rt="close">关闭</button>
+        <button type="button" data-rt="close" title="退出预览，回到结果页（Esc）">← 返回</button>
       </div>
       <div class="mp-rt-stage"></div>`;
     el.innerHTML = shell; // html-sink:ok 静态壳，不含任何用户输入
@@ -1410,7 +1564,9 @@
   // （浅色版字数一样、字宽略窄，所以两套外观都走这一步）
   // 返回值是每页最终用的档位：同一套外观第二次出现时直接套用，别再逐档试一遍。
   function autofit(el) {
-    const steps = [1, 0.96, 0.92, 0.88, 0.84];
+    // 档位往下多留三档：0.84 是原来最紧的一档，但六爻那种「经文原文 + 六亲取用 + 看卦顺序」
+    // 挤在一页时 0.84 还差 62px（实测需要 0.78）。缩字号好过裁正文，也好过为 9px 多翻一页。
+    const steps = [1, 0.96, 0.92, 0.88, 0.84, 0.80, 0.76, 0.72];
     const pfs = [];
     el.querySelectorAll('.sheet').forEach((sh, i) => {
       let used = 1;
@@ -1450,7 +1606,7 @@
     if (fitBtn) fitBtn.setAttribute('aria-pressed', state.fit ? 'true' : 'false');
   }
 
-  window.__MP_REPORT = { build, open, close, detectTheme, CSS };
+  window.__MP_REPORT = { build, open, close, detectTheme, setEdition, edition: () => state.edition, CSS };
 })();
 
 

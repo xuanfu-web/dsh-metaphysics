@@ -19,10 +19,10 @@ const C = build('2000-11-11T15:30');
 const D = build('1978-12-24T05:00', 'female');
 const all = [A, B, C, D];
 
-// ── ① 版式与标题：带紫微盘十一版（多一版双盘核对），标题跟着年柱 ─────
-eq('四张盘都出十一版', all.map((x) => x.fr.plates.length).join(','), '11,11,11,11');
-// 总览是 front matter，不算第十三版：plateCount 说十二版（盘面 + 全解十一版），frontMatter 单列
-eq('plateCount 仍是十二版', all.map((x) => x.fr.plateCount).join(','), '12,12,12,12');
+// ── ① 版式与标题：带紫微盘十二版（多一版双盘核对），标题跟着年柱 ─────
+eq('四张盘都出十二版', all.map((x) => x.fr.plates.length).join(','), '12,12,12,12');
+// 总览是 front matter、盘面页是前置页，两个都不算一「版」：plateCount 等于长文条数
+eq('plateCount 就是十二版', all.map((x) => x.fr.plateCount).join(','), '12,12,12,12');
 eq('总览归 frontMatter', all.map((x) => (x.fr.frontMatter || []).join('+')).join(','), 'overview,overview,overview,overview');
 ok('versionLabel 写「总览 + 十二版」', all.every((x) => x.fr.versionLabel === '总览 + 十二版'),
   all.map((x) => x.fr.versionLabel).join(' / '));
@@ -50,7 +50,7 @@ ok('职业结构首位随盘变化', new Set(all.map(careerTop)).size >= 2, all.
 // ── ③ 紫微可选：有就出双系统核对，没有就少一块，不许报错 ──────
 ok('有紫微时出「双系统核对」', JSON.stringify(A.fr).includes('双系统核对'));
 const solo = build('1990-06-22T10:00', 'male', false);
-eq('不传紫微就退回十版', solo.fr.plates.length, 10);
+eq('不传紫微就退回十一版', solo.fr.plates.length, 11);
 ok('不传紫微时骨架里不出现「双系统核对」', !JSON.stringify(solo.fr.plates[0]).includes('双系统核对'));
 
 // ── ④ 扫盘：跨年代、跨性别、跨时辰，都不许炸 ──────────────────
@@ -63,7 +63,7 @@ for (let y = 1955; y <= 2005; y += 5) {
       try {
         const r = compute({ system: 'bazi', datetime: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00`, gender: g });
         const fr = buildFullRead(r, { zw: null });
-        if (fr.plates.length !== 10) throw new Error('plates=' + fr.plates.length);
+        if (fr.plates.length !== 11) throw new Error('plates=' + fr.plates.length);
         for (const p of fr.plates) if (!p.title || !p.blocks.length) throw new Error('empty plate ' + p.no);
       } catch (e) { crashed += 1; console.log(`  ${y}-${m}-${d} ${h}时 ${g}: ${e.message}`); }
     }

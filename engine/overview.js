@@ -4,14 +4,14 @@
  * 三条纪律（0.90 方案 M1）：
  *   1. 应期只走 timing 的 buildTimeline —— 大运起点用 fromDate 年，不用 birthY + startAge。
  *      M0 已量出 96 步里 40 步差 1 年，这里不把那个偏差带进来。
- *   2. 措辞只走 claims 的 normalizeClaim / plainViolations —— 断语版黑名单在结构版也拦一道。
+ *   2. 措辞只走 claims 的 normalizeClaim / predictViolations —— 结构版拦预测化措辞，术语属于依据口径。
  *   3. 没有外部事实样本时不出命中率，写明「仅作结构总览」（factsTotal = 0）。
  *
  * 分数是「结构清晰度」，不是概率。每个分都带 inputs，能追到盘面的哪一条。
  */
 
 import { buildTimeline, dayunListOf, ageAtDate } from './timing.js';
-import { normalizeClaim, plainViolations } from './claims.js';
+import { normalizeClaim, predictViolations, godPlain, levelPlain, patternPlain, shareWord } from './claims.js';
 
 export const STAGES = [
   { id: 'teen', label: '0–15', from: 0, to: 15 },
@@ -42,6 +42,9 @@ const GOD_CLASS = {
   食神: 'output', 伤官: 'output',
   比肩: 'peer', 劫财: 'peer',
 };
+
+/** 评分用的英文类名 → godStats.groups 的中文键（展示一律走这一份） */
+const GS_KEY = { wealth: '财', power: '官杀', seal: '印', output: '食伤', peer: '比劫' };
 
 /** 每维靠哪几种十神说话 */
 const NEEDS = {
@@ -183,7 +186,7 @@ const POS = {
 /**
  * 单一维度的静态结构分（不含阶段）。每项 inputs 都在 0–100。
  */
-function domainScore(bazi, zw, god, el, domain, meta) {
+function domainScore(bazi, zw, god, el, domain, meta, godPctOf) {
   const need = domain === 'love' ? (meta.gender === 'female' ? ['power'] : ['wealth']) : NEEDS[domain];
   const pow = zwPalaceStrength(zw, ZW_PALACE[domain]);
 
@@ -249,7 +252,7 @@ function domainScore(bazi, zw, god, el, domain, meta) {
     agree: agreeLabel,
     evidence: {
       needGods: need || ['balance'],
-      godShare: (need || []).map((k) => `${k} ${r1((god[k] || 0) * 100)}%`).join(' · ') || `最弱 ${el.weakest}`,
+      godShare: (need || []).map((k) => `${k} ${godPctOf(k)}%`).join(' · ') || `最弱 ${el.weakest}`,
       palace: pow ? `${ZW_PALACE[domain]}宫 ${pow.text}` : '未排紫微',
       activations: acts,
     },
@@ -260,8 +263,37 @@ function domainScore(bazi, zw, god, el, domain, meta) {
  * 要紧的年份：从 timeline 的流年事件里取，没有就退回 r.liunian 的吉凶极值。
  * 只列未来，取偏离 0 最远的几个 —— 平年不占位置。
  */
+/** 年份档位换人话：只换结尾的「大吉 / 大忌 / 平」，干支保留 */
+function plainYearTitle(t) {
+  const s = String(t || '');
+  const m = s.match(/(大吉|大忌|忌|吉|平)$/);
+  if (!m) return s;
+  const tail = /吉$/.test(m[1]) ? '顺' : (/忌/.test(m[1]) ? '要收着走' : '平稳');
+  return s.slice(0, s.length - m[1].length) + tail;
+}
+
+// 这张盘的年份边界：下界是出生年，上界是末步大运覆盖到的最后一年（末步 + 9）。
+// 没有这道边界时，1900 年生的盘会把 2026 当成「要紧的年份」（127 岁），
+// 2099 年生的盘会印出 -72 岁的年份，而应期页写的是「基准年不在这段运程里」——
+// 同一份 PDF 第 2 页和第 10 页互相打架。
+function lifeSpanOf(timeline, bazi) {
+  const birthY = Number(bazi && bazi.input && bazi.input.civil && bazi.input.civil.year) || null;
+  const dyYears = ((timeline && timeline.events) || [])
+    .filter((e) => e.kind === 'dayun')
+    .map((e) => Number(e.year))
+    .filter((y) => Number.isFinite(y));
+  return {
+    lo: birthY || (dyYears.length ? Math.min(...dyYears) : null),
+    hi: dyYears.length ? Math.max(...dyYears) + 9 : null,
+  };
+}
+
 function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
-  const ev = ((timeline && timeline.events) || []).filter((e) => e.kind !== 'dayun' && e.year >= nowYear);
+  const { lo, hi } = lifeSpanOf(timeline, bazi);
+  const inRange = (y) => y >= nowYear
+    && (lo == null || y >= lo)
+    && (hi == null || y <= hi);
+  const ev = ((timeline && timeline.events) || []).filter((e) => e.kind !== 'dayun' && inRange(Number(e.year)));
   let pool;
   if (ev.length) {
     pool = ev.map((e) => ({
@@ -272,7 +304,7 @@ function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
     }));
   } else {
     pool = ((bazi && bazi.liunian) || [])
-      .filter((x) => x.year >= nowYear)
+      .filter((x) => inRange(Number(x.year)))
       .map((x) => ({
         year: x.year, age: x.age,
         title: `${x.ganzhi} · ${(x.luck && x.luck.tier) || '平'}`,
@@ -284,11 +316,12 @@ function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
   return pool
     .sort((a, b) => Math.abs(b.score) - Math.abs(a.score) || a.year - b.year)
     .slice(0, limit)
-    .sort((a, b) => a.year - b.year);
+    .sort((a, b) => a.year - b.year)
+    .map((x) => ({ ...x, plainTitle: plainYearTitle(x.title) }));
 }
 
 /** 双系统核对：结论只允许 一致 / 同向 / 有张力 / 待核 */
-function crossRows(bazi, zw, god, el) {
+function crossRows(bazi, zw, god, el, godPctOf) {
   const rows = [];
   const pairs = [
     ['事业主线', 'power', 'career'],
@@ -299,29 +332,37 @@ function crossRows(bazi, zw, god, el) {
   ];
   for (const [topic, godKey, domain] of pairs) {
     const pow = zwPalaceStrength(zw, ZW_PALACE[domain]);
-    let baziText, conclusion;
+    const pctOf = (k) => godPctOf(k);
+    const godName = { power: '官杀', wealth: '财', seal: '印', output: '食伤', peer: '比劫' }[godKey];
+    let baziText, plainBazi, conclusion;
     if (godKey === 'health') {
       baziText = `最弱 ${el.weakest}（${r1((el.share[el.weakest] || 0) * 100)}%），最强 ${el.strongest}（${r1((el.share[el.strongest] || 0) * 100)}%）`;
+      plainBazi = `最缺的是${el.weakest}，最旺的是${el.strongest}`;
     } else if (godKey === 'love') {
       const k = (bazi.input && bazi.input.gender === 'female') ? 'power' : 'wealth';
-      baziText = `${k === 'power' ? '官杀' : '财星'} ${r1((god[k] || 0) * 100)}%`;
+      const g = k === 'power' ? '官杀' : '财';
+      baziText = `${g} ${pctOf(k)}%`;
+      plainBazi = `${godPlain(g)}这一路${shareWord(pctOf(k))}`;
     } else {
-      baziText = `${({ power: '官杀', wealth: '财', seal: '印', output: '食伤', peer: '比劫' })[godKey]} ${r1((god[godKey] || 0) * 100)}%`;
+      baziText = `${godName} ${pctOf(godKey)}%`;
+      plainBazi = `${godPlain(godName)}这一路${shareWord(pctOf(godKey))}`;
     }
+    // 紫微那一列只用强弱，不报星名：星名是指标，不是人话
+    const plainZiweiOf = (x) => (x ? (x.strength >= 1 ? '紫微这一头偏强' : (x.strength <= -1 ? '紫微这一头偏弱' : '紫微这一头一般')) : '未排紫微');
     if (!pow) {
       conclusion = '待核';
-      rows.push({ topic, bazi: baziText, ziwei: '未排紫微', conclusion });
+      rows.push({ topic, bazi: baziText, plainBazi, ziwei: '未排紫微', plainZiwei: '未排紫微', conclusion });
       continue;
     }
     const strong = godKey === 'health'
       ? (el.share[el.strongest] || 0) > 0.4
-      : (god[godKey] || 0) >= 0.25;
+      : pctOf(godKey) >= 25;
     const zwStrong = pow.strength >= 0.5;
     if (strong && zwStrong) conclusion = '一致';
     else if (strong === zwStrong) conclusion = '同向';
     else if (Math.abs(pow.strength) < 0.5) conclusion = '同向';
     else conclusion = '有张力';
-    rows.push({ topic, bazi: baziText, ziwei: pow.text, conclusion });
+    rows.push({ topic, bazi: baziText, plainBazi, ziwei: pow.text, plainZiwei: plainZiweiOf(pow), conclusion });
   }
   return rows;
 }
@@ -356,6 +397,14 @@ export function buildOverview(input = {}) {
 
   const god = godCensus(bazi);
   const el = elementShare(bazi);
+  // 展示口径只有一个：页面上的十神百分比一律取 frame.godStats（归一到 10 的那份，
+  // 即全解层骨架页印出来的数）。godCensus 只留给六维评分，它是另一套权重（天干 1、
+  // 藏干只算本气 0.6），拿它印百分比会和第 4 页的骨架对不上——C01 曾出现
+  // 第 2 页「官杀 0%、财 31.3%」对第 4 页「官杀 4%、财 27%」。
+  const gsGroups = (bazi.frame && bazi.frame.godStats && bazi.frame.godStats.groups) || null;
+  const godPctOf = gsGroups
+    ? (k) => r1((gsGroups[GS_KEY[k]] || 0) * 10)
+    : (k) => r1((god[k] || 0) * 100);
 
   // 应期只认 timing：timeline 可外传，也可现算
   const timeline = input.timeline || buildTimeline({ r: bazi, birth, nowYear, ageConvention: 'solar' });
@@ -376,7 +425,7 @@ export function buildOverview(input = {}) {
 
   // 六维 × 五阶段
   const rows = DOMAINS.map((d) => {
-    const base = domainScore(bazi, ziwei, god, el, d.id, meta);
+    const base = domainScore(bazi, ziwei, god, el, d.id, meta, godPctOf);
     const byStage = dayunByStage(bazi);
     const cells = STAGES.map((s, si) => {
       const luck = stageLuck(byStage[s.id] || []);
@@ -429,7 +478,8 @@ export function buildOverview(input = {}) {
     if (geju.some((g) => /破|杂|混/.test(String(g.name || '')))) v -= 14;
     return clamp(v, 30, 90);
   })();
-  const crossList = crossRows(bazi, ziwei, god, el);
+  const crossList = crossRows(bazi, ziwei, god, el, godPctOf);
+  const keyYearsList = keyYearsOf(timeline, nowYear, bazi);
   const agreementScore = (() => {
     const decided = crossList.filter((c) => c.conclusion !== '待核');
     if (!decided.length) return 50;
@@ -444,7 +494,7 @@ export function buildOverview(input = {}) {
       disease: (bazi.climate && bazi.climate.kind) || '', remedy: (bazi.climate && bazi.climate.need && bazi.climate.need.element) || '' },
     pattern: { label: '格局', score: r0(patternScore), level: levelOf(patternScore),
       note: (bazi.frame && bazi.frame.primary && bazi.frame.primary.name) || '未见成格' },
-    agreement: { label: '双盘', score: agreementScore, level: levelOf(agreementScore),
+    agreement: { label: '双盘', score: agreementScore, level: levelOf(agreementScore), pending: !ziwei,
       note: ziwei ? `五处对照，${crossList.filter((c) => c.conclusion === '有张力').length} 处有张力` : '未排紫微，按待核' },
   };
 
@@ -454,45 +504,82 @@ export function buildOverview(input = {}) {
   const drift = timeline && timeline.drift ? timeline.drift : { shifted: 0, total: 0, maxAbs: 0 };
   const conclusion = [
     `${(bazi.strength && bazi.strength.level) || '旺衰未定'}，${(bazi.frame && bazi.frame.primary && bazi.frame.primary.name) || '格局未定'}，调候需要${(bazi.climate && bazi.climate.need && bazi.climate.need.element) || '未明'}。`,
-    `六处里 ${top ? top.label + '最整' : '—'}（${top ? top.score : '—'}），${low ? low.label + '最紧' : '—'}（${low ? low.score : '—'}）；先说清这两处，其余跟着看。`,
+    `六处里 ${top ? top.label + '底分最高' : '—'}（${top ? top.score : '—'}），${low ? low.label + '底分最低' : '—'}（${low ? low.score : '—'}）；这两处是静态底子，不随后面的运走，先说清它们，其余跟着看。`,
     `回测样本不足，当前仅作结构总览；${drift.shifted
       ? `大运起点按交运日算，与「出生年 + 起运虚岁」在 ${drift.total} 步里有 ${drift.shifted} 步差 ${drift.maxAbs} 年，总览一律取交运日。`
       : `本盘 ${drift.total} 步大运，交运日与起运虚岁两种口径一致。`}`,
   ];
 
-  // 措辞自检：结构版也要过一遍断语黑名单，命中的只记下来，不拦输出
+  // 措辞自检：结构版拦的是「把结构说成断言」的措辞，不是术语。
+  // 断语闸（plainViolations）只管断语版——总览要写「8 步大运」「比肩格」，用它拦会一路假红。
   const warnings = [];
   for (const line of conclusion.concat(crossList.map((c) => `${c.topic}：${c.bazi}`))) {
     const claim = normalizeClaim({ text: line });
-    const v = plainViolations(claim.text || line);
+    const v = predictViolations(claim.text || line);
     if (v.length) warnings.push({ text: line, hits: v });
   }
+
+  // 断语版的一页：术语换成人话，分数与判断一个字不改。
+  // 总览是 front matter，两版都出；以前只切了十二版，总览在断语版里仍写「身强 · 月劫格」，是漏的。
+  const lvPlain = levelPlain((bazi.strength && bazi.strength.level) || '');
+  const kind = (bazi.climate && bazi.climate.kind) || '';
+  const climateWord = /燥/.test(kind) ? '偏燥' : (/寒|湿/.test(kind) ? '偏寒湿' : (kind || '不偏不倚'));
+  const needEl = (bazi.climate && bazi.climate.need && bazi.climate.need.element) || '';
+  const patPlain = patternPlain((bazi.frame && bazi.frame.primary && bazi.frame.primary.name) || '');
+  const tensionCount = crossList.filter((c) => c.conclusion === '有张力').length;
+  const plainConclusion = [
+    `${lvPlain}，${patPlain}，${needEl ? `${needEl}这一路要补` : '缺哪一路还看不准'}。`,
+    `六处里 ${top ? `${top.label}底分最高（${top.score}）` : '—'}，${low ? `${low.label}底分最低（${low.score}）` : '—'}；这两处是静态底子，不随后面的运走，先说清它们，其余跟着看。`,
+    `回测样本不足，这一页只是骨架；${drift.shifted
+      ? `每十年一段的起点，两种算法在 ${drift.total} 段里差 ${drift.shifted} 段、最多差 ${drift.maxAbs} 年，这一页按较晚的那个算。`
+      : '每十年一段的起点，两种算法对得上。'}`,
+  ];
 
   return {
     system: 'overview',
     title: '总览',
     subtitle: '一页纸读完整张盘',
     meta: {
-      // 版数一律现算：盘面 1 版 + 全解若干版。写死 12 会在下次加版时骗人。
-      plateCount: 1 + (Array.isArray(input.plates) ? input.plates.length : 0),
+      // 版数一律现算：就是全解几条。盘面页是前置页、总览是 front matter，都不算一「版」，
+      // 所以纸面上的版号从「一」起也对得上。写死 12 会在下次加版时骗人。
+      plateCount: Array.isArray(input.plates) ? input.plates.length : 0,
       frontMatter: ['overview'],
-      versionLabel: '总览 + 十二版',
+      versionLabel: (() => {
+        const n = Array.isArray(input.plates) ? input.plates.length : 0;
+        if (!n) return '总览';
+        const CN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+        return `总览 + ${n <= 10 ? CN[n] : (n < 20 ? `十${CN[n - 10]}` : String(n))}版`;
+      })(),
       factsTotal: 0,
       nowYear,
       gender,
       birth: `${birthY || '—'}-${String(birth.month || 1).padStart(2, '0')}-${String(birth.day || 1).padStart(2, '0')}`,
       pillars: ['year', 'month', 'day', 'hour'].map((k) => (bazi.pillars && bazi.pillars[k] && bazi.pillars[k].ganzhi) || '').filter(Boolean).join(' '),
-      structureText: `${(bazi.strength && bazi.strength.level) || ''} · ${(bazi.climate && bazi.climate.kind) || ''} · ${(bazi.frame && bazi.frame.primary && bazi.frame.primary.name) || ''}`,
+      structureText: `${(bazi.strength && bazi.strength.level) || ''} · ${kind} · ${(bazi.frame && bazi.frame.primary && bazi.frame.primary.name) || ''}`,
+      plainStructureText: [lvPlain, climateWord, patPlain].join(' · '),
       caveat: '结构分是清晰度，不是概率；没有任何外部样本，不出命中率。',
       warnings,
     },
     stages: STAGES.map((s) => ({ ...s })),
     rows,
-    scores,
+    scores: {
+      ...scores,
+      // 卡片的标题也是依据口径（旺衰 / 病药 / 格局 / 双盘），断语版换成四句人话
+      strength: { ...scores.strength, plainLabel: '底子', plainNote: `底子${lvPlain}` },
+      medicine: { ...scores.medicine, plainLabel: '卡点', plainNote: `${climateWord}${needEl ? `，${needEl}这一路要补` : '，说不准缺哪一路'}` },
+      pattern: { ...scores.pattern, plainLabel: '路数', plainNote: patPlain },
+      agreement: { ...scores.agreement, plainLabel: '两套说法',
+        plainNote: crossList.length && crossList.every((c) => c.conclusion === '待核')
+          ? `${crossList.length} 处都待核（没排紫微，不硬对）`
+          : `${crossList.length} 处对照，${tensionCount} 处对不上` },
+    },
     cross: crossList,
-    keyYears: keyYearsOf(timeline, nowYear, bazi),
+    keyYears: keyYearsList,
+    // 排不出关键年时给一句理由，别让纸面只剩一个「—」（读者会以为是排版坏了）
+    keyYearsNote: keyYearsList.length ? '' : '基准年不在本盘运程内',
     drift: { total: drift.total || 0, shifted: drift.shifted || 0, maxAbs: drift.maxAbs || 0 },
     conclusion,
+    plainConclusion,
     timeline: { ageConvention: timeline.ageConvention, events: (timeline.events || []).length },
   };
 }

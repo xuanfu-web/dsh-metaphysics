@@ -1,3 +1,7 @@
+// 把按需加载器递给 client.report.js：那个块是「单文件 UI 组装」特例，没有自己的 require，
+// 而长文层（client.prose.js）要等点开预览时才补。取不到就只是没有长文，不影响其余。
+try { if (typeof require === 'function' && typeof require.async === 'function') window.__mpReq = require; } catch (e) { /* 无 require 的环境（单测沙箱）忽略 */ }
+
 // 结果拼接：段序与 dev 取舍都交给 __MPCompose（与独立页 src/web-ui.js 共用同一份），
 // 面板这边不再自己拼一遍。万一它没加载（宿主缓存了旧 client.js），退回「全段拼接」，不白屏。
 function composeOut(parts, system) {
@@ -712,7 +716,13 @@ const RESULT_KEY = 'mp.panel.result.v1';
 // 2：0.88.0 起 it 多了 fullRead。旧缓存条目没有这一层，命中就会退回五维解析，
 // 把 schema 抬一格让它们自然过期，比在读取处逐条补算便宜。
 // 3：紫微也接全解；旧紫微条目同样没有 fullRead，再抬一格。
-const RESULT_SCHEMA = 3;
+// 4：0.90 M2 起 fullRead 带 platesPlain（断语版）与 editions；旧条目只有依据版，
+//    命中就会「切到断语版却还是长文」。抬一格让它自然过期，比在读取处补算便宜。
+// 5：生成 fullRead 那一步失败过（catch 里只写了 null）的条目会一直不出现版别按钮，
+//    且不报错。再抬一格：现在建盘必带 editions:'both'，重算一次就齐了。
+// 6：0.90 M3 起八字多了版 XI「应期」，plates 11 → 12、platesPlain 同。旧条目结构
+//    对不上（少一版、versionLabel 还写「总览 + 十二版」），命中会让人以为应期页没做。
+const RESULT_SCHEMA = 6;
 const RESULT_MAX = 6;
 const RESULT_ITEM_MAX = 500000;
 // 单条 500k × 6 条就可能越过 localStorage 的配额；总预算再压一道，
@@ -721,6 +731,8 @@ const RESULT_TOTAL_MAX = 1600000;
 
 // 精装 PDF 预览是独立分块：只点「存 PDF」时才取；在途请求共用一次，失败清空可重试
 let REPORT_PENDING = null;
+// 长文层（client.prose.js）：与报告块一起按需取，取过一次就不再拉
+let PROSE_PENDING = null;
 // 总览的数据层（client.overview.js，8KB gzip）也只取一次：点过一回「存 PDF」之后就不再拉
 let OVERVIEW_PENDING = null;
 
@@ -740,7 +752,10 @@ function resultCacheMap() {
 function resultCacheRead(key) {
   if (!key) return null;
   const rec = resultCacheMap()[key];
-  return rec && rec.result && rec.result.r ? rec : null;
+  // P7：r.liunian 从计算那年起算 10 年，跨年读回会把新日期配上旧流年——按写入年份判未命中。
+  // 用 getYear（1900 起的偏移）两边同口径比年份：getFullYear 多 4 字节 gzip，会顶破 10KB 余量线。
+  // 不把年份拼进 cacheKey——那样条目永不再命中，等于把缓存关掉。
+  return rec && rec.result && rec.result.r && new Date(rec.at).getYear() === new Date().getYear() ? rec : null;
 }
 
 function resultCacheWrite(key, rec) {
@@ -1405,7 +1420,9 @@ function App() {
       const hit = k === 'guanyin' ? null : resultCacheRead(cacheKey);
       if (hit && hit.result && hit.result.kind === k) {
         if (stale()) return;
-        STATS.cacheHits++;
+        // 旧条目里的 it.fullRead 可能是空的：生成那一步失败过，catch 里只写了 null，
+        // （旧条目缺 fullRead 由 RESULT_SCHEMA 抬格处理，不在此逐条补算）
+STATS.cacheHits++;
         setResult(hit.result);
         setEditMode(false);
         setPerf({ engineMs, computeMs: 0, cached: true, totalMs: mpNow() - runStart, renderMs: null });
@@ -1485,11 +1502,15 @@ function App() {
           try {
             zw = Engine.compute({ system: 'ziwei', datetime, gender: genderV, trueSolar: tsV });
           } catch (e) { zw = null; }
-          it.fullRead = Engine.buildFullRead(r, { zw });
+          it.fullRead = Engine.buildFullRead(r, { zw, editions: 'both' });
+          if (typeof window !== 'undefined' && window.__MP_DBG) console.info('[mp-fr]', JSON.stringify({ pl: it.fullRead && typeof it.fullRead.platesPlain, len: it.fullRead && it.fullRead.platesPlain ? it.fullRead.platesPlain.length : -1, ed: it.fullRead && it.fullRead.editions, pc: it.fullRead && it.fullRead.plateCount }));
         } catch (e) { it.fullRead = null; }
       }
       if (it && k === 'ziwei' && Engine.buildZiweiFullRead) {
-        try { it.fullRead = Engine.buildZiweiFullRead(r); } catch (e) { it.fullRead = null; }
+        // 紫微的断语版有自己的词表（engine/prose-ziwei.js + claims-plain 的投影规则），
+        // 和八字那套是分开的，所以这里同样排两版。不传 editions 就只有依据版，
+        // 存 PDF 的预览工具栏不会出现版别按钮——面板和单页两条路必须一致。
+        try { it.fullRead = Engine.buildZiweiFullRead(r, { editions: 'both' }); } catch (e) { it.fullRead = null; }
       }
       // timed：这次结果是否真的用到了「起卦时刻」（梅花数字起卦不用）
       const timed = kindOf(k) === 'cast' && (k !== 'meihua' || mh === 'time');
@@ -1501,6 +1522,7 @@ function App() {
       setEditMode(false);
       // 存的是「排出来的整份结果」，不是输入：读缓存要能一步直出，不再碰引擎
       // 灵签是随机一支、每次开页面还可能是另一支，存下来也复现不了，白占缓存
+      // year 是「这份结果按哪一年算的」，跨年读回要判未命中（见 resultCacheRead）
       if (k !== 'guanyin') resultCacheWrite(cacheKey, { result: resObj, at: Date.now() });
       // 首帧：等 React 提交并绘制两帧后再记总时长，避免把「还没画出来」算进渲染
       const draw = (n) => {
@@ -2208,7 +2230,7 @@ function App() {
           } catch (e) { zw = null; }
         }
         it.overview = OV.buildOverview({ bazi: snapshot.r, ziwei: zw });
-      } catch (e) { /* 少的是一页总览，不是十二版；这里不拦 */ }
+      } catch (e) { /* 少的是一页总览，不是整套版次；这里不拦 */ }
     };
     await ensureOverview();
     if (window.__MP_REPORT && typeof window.__MP_REPORT.open === 'function') { open(window.__MP_REPORT); return; }
@@ -2223,6 +2245,12 @@ function App() {
           return window.__MP_REPORT;
         })
         .catch((e) => { REPORT_PENDING = null; throw e; });
+    }
+    // 长文层（client.prose.js，12 版约 40KB）与报告块一起补：先到就先排，没到也只是少长文。
+    if (!PROSE_PENDING && typeof require.async === 'function') {
+      PROSE_PENDING = require.async('./client.prose.js')
+        .catch((e) => { PROSE_PENDING = null; console.warn('[metaphysics] 长文层没取到', e); });
+      await PROSE_PENDING;
     }
     REPORT_PENDING.then(open, (e) => {
       setNotice('PDF 预览加载失败：' + (e && e.message ? e.message : String(e)) + '；可先存 .md。');
@@ -3026,15 +3054,15 @@ function App() {
     result ? h('div', { key: 'bar', className: 'mp-bar' },
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px' },
-        onClick: copyResult, title: '复制盘面 + 原解析文字；十版全解请用「存 PDF」',
+        onClick: copyResult, title: '复制盘面 + 原解析文字；全解请用「存 PDF」',
       }, copied || '复制文字结果'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
-        onClick: openPDF, title: '打开 A4 精装预览：封面、盘面、十版全解、方法页；可打印或另存为 PDF',
+        onClick: openPDF, title: '打开 A4 精装预览：封面、盘面、全解、应期、方法页；可打印或另存为 PDF',
       }, '存 PDF'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
-        onClick: downloadReport, title: '导出盘面 + 原解析为 Markdown；十版全解请用「存 PDF」',
+        onClick: downloadReport, title: '导出盘面 + 原解析为 Markdown；全解请用「存 PDF」',
       }, '存 .md'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },

@@ -1,4 +1,4 @@
-window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",factory(){return(function(){"use strict";const E=`  /* 纸面调色板：深浅两套只换变量，版式、分页、字号不写第二份代码。
+window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",factory(){return(function(){"use strict";function W(){return globalThis.__MP_PROSE||window.__MP_PROSE||null}const q=`  /* 纸面调色板：深浅两套只换变量，版式、分页、字号不写第二份代码。
      .mp-rt 默认深色（墨底鎏金）；.mp-rt.lt 为浅色（宣纸赭石）。
      打开时先按宿主/系统的外观判定，用户也可在顶部临时改，改完重建同一份文档。 */
   .mp-rt{
@@ -68,7 +68,11 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
      滚动时按钮会“漂”到 .tip 上面，看起来就是重叠。 */
   .mp-rt-bar{position:sticky;top:0;z-index:3;display:grid;
     grid-template-columns:auto auto minmax(0,1fr) auto auto auto;
-    grid-template-areas:"title seg tip zoom print close";
+    grid-template-areas:"title seg tip zoom print close"}
+  /* 有断语版才多一格放版别。紫微全解与旧条目没有这一套，硬留一格会让断点里的
+     两行排布散成四五行——工具栏本身不难看，但它把纸面挤下去半屏 */
+  .mp-rt-bar.has-edition{grid-template-columns:auto auto auto minmax(0,1fr) auto auto auto;
+    grid-template-areas:"title seg edi tip zoom print close"}
     align-items:center;gap:10px;
     padding:10px 16px;background:var(--p-bar);border-bottom:1px solid var(--p-rule)}
   .mp-rt-bar>b{grid-area:title;font-size:13px;font-weight:600;letter-spacing:.08em;
@@ -95,6 +99,11 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
     color:var(--p-ink-soft);background:transparent}
   .mp-rt-bar .seg button+button{border-left:1px solid var(--p-rule-soft)}
   .mp-rt-bar .seg button[aria-pressed="true"]{background:var(--p-fill);color:var(--p-accent-strong);font-weight:600}
+  /* 版别两态：依据 / 断语。与外观同一套控件样式，只是落在 edi 格上。
+     没有 platesPlain 的盘（旧条目、紫微全解）这一组根本不渲染——留个禁用的按钮，
+     点下去没反应比看不见更糟。 */
+  .mp-rt-bar .seg-ed{grid-area:edi}
+.mp-rt-fail{margin:48px auto;max-width:420px;padding:18px 20px;border:1px solid var(--p-rule);border-radius:6px;background:var(--p-fill);color:var(--p-ink);font-size:14px;line-height:1.7;text-align:center}
   /* 缩放：预览整页时最需要的一档，原来只能靠窗口宽度自动决定，没法自己收放 */
   .mp-rt-bar .zoom{grid-area:zoom;display:inline-flex;align-items:center;
     border:1px solid var(--p-rule-mid);border-radius:7px;overflow:hidden;justify-self:start}
@@ -110,11 +119,14 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
   @media (max-width:1000px){
     .mp-rt-bar{grid-template-columns:auto auto auto auto auto;
       grid-template-areas:"title seg zoom print close"}
+    .mp-rt-bar.has-edition{grid-template-columns:auto auto auto auto auto auto;
+      grid-template-areas:"title seg edi zoom print close"}
     .mp-rt-bar .tip{display:none}
   }
   @media (max-width:820px){
     .mp-rt-bar{grid-template-columns:auto minmax(0,1fr) auto;
-      grid-template-areas:"title seg close" "zoom print print";row-gap:8px}
+      grid-template-areas:"title seg close" "zoom print";row-gap:8px}
+    .mp-rt-bar.has-edition{grid-template-areas:"title seg close" "edi zoom print"}
     .mp-rt-bar button.pri{justify-self:stretch;text-align:center}
     .mp-rt-bar .zoom{justify-self:start}
   }
@@ -124,7 +136,9 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
     .mp-rt-bar{padding:8px 12px;gap:6px 8px;
       grid-template-columns:minmax(0,1fr) auto;
       grid-template-areas:"seg close" "zoom print"}
+    .mp-rt-bar.has-edition{grid-template-areas:"seg close" "edi zoom" "print print"}
     .mp-rt-bar .seg{width:100%}
+    .mp-rt-bar .seg-ed{width:100%}
     /* 三档按钮必须单行：一旦「跟随外观」被挤成两行，整个工具栏就多长 10px，
        小屏上纯属白占地方 */
     .mp-rt-bar .seg button{flex:1;padding:5px 3px;font-size:11.5px;white-space:nowrap;
@@ -162,8 +176,8 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
   .ov-card b{display:block;font-size:7pt;letter-spacing:.2em;color:var(--p-ink-soft);font-weight:500}
   .ov-card i{display:block;font-style:normal;font-size:23pt;line-height:1.08;color:var(--p-accent);font-variant-numeric:tabular-nums}
   .ov-card s{display:block;text-decoration:none;font-size:7.4pt;color:var(--p-ink-dim)}
-  .ov-card p{margin:.6mm 0 0;font-size:6.6pt;line-height:1.3;color:var(--p-ink-soft);height:2.2em;overflow:hidden}
-  .ov-card em{display:block;margin-top:.5mm;font-style:normal;font-size:6.4pt;line-height:1.3;color:var(--p-accent-deep)}
+  .ov-card p{margin:.6mm 0 0;font-size:6.6pt;line-height:1.3;color:var(--p-ink-soft);height:2.7em;overflow:hidden}
+  .ov-card em{display:block;margin-top:.3mm;font-style:normal;font-size:6.4pt;line-height:1.3;color:var(--p-accent-deep)}
   .ov-legend{margin:.9mm 0 0;font-size:7pt;line-height:1.35;color:var(--p-ink-faint)}
   .ov-legend b{color:var(--p-ink-soft);font-weight:500}
   .ov-h1{font-size:18pt;line-height:1.25;margin:1.2mm 0 2mm}
@@ -322,6 +336,7 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
   .sheet.zw-page h2.rt{margin-top:5mm}
   .chips{display:flex;flex-wrap:wrap;gap:1.6mm;margin:2mm 0 0}
   .chips span{font-size:8pt;padding:.6mm 2.4mm;border:1px solid var(--p-rule-mid);border-radius:999px;color:var(--p-ink-soft)}
+.chips span.more{border-style:dashed;opacity:.75}
 
   /* —— 全解（按「版」排的叙事页） —— */
   .fr-ph{display:flex;align-items:baseline;gap:3mm;font-size:7pt;letter-spacing:.3em;color:var(--p-ink-dim);text-transform:uppercase}
@@ -329,6 +344,8 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
   .fr-ph i{margin-left:auto;font-style:normal;letter-spacing:.12em;font-size:7pt;color:var(--p-ink-faint)}
   .fr-title{font:600 20pt/1.4 "Songti SC","STSong","SimSun",serif;letter-spacing:.05em;color:var(--p-ink-strong);margin:3mm 0 3mm}
   .fr-lead{font-size:calc(10.4pt * var(--pf,1));line-height:2;color:var(--p-ink);margin:0 0 5mm;max-width:168mm;text-align:justify}
+  /* 续页只标一行「XX（续）」，不重复大标题：同一页标题只出现一次 */
+  .fr-cont{font:400 9pt/1.6 "Songti SC","STSong","SimSun",serif;color:var(--p-ink-soft);letter-spacing:.08em;margin:0 0 4mm}
   .fr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin:4mm 0 6mm}
   .fr-stat{border-top:1px solid var(--p-rule-mid);padding-top:2.4mm}
   .fr-stat .k{font-size:7pt;letter-spacing:.22em;color:var(--p-ink-dim)}
@@ -418,37 +435,37 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
     #mp-report .sheet:last-child{break-after:auto;page-break-after:auto}
     #mp-report .cover h1{text-shadow:none;color:#17140f!important}
   }
-  `,D={dark:{木:"#6f9a6d",火:"#bf5b41",土:"#b8945c",金:"#cfc3a8",水:"#6b8fa6"},light:{木:"#3f6b47",火:"#a8442c",土:"#8a6a33",金:"#7d7460",水:"#3d6480"}},I=t=>D[t==="light"?"light":"dark"],k="@@PAGE@@";function e(t){return String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function M(t){return e(t).replace(/\*\*([^*\n]{1,40})\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}const w=(t,a=1)=>Number.isFinite(Number(t))?(Math.round(Number(t)*10**a)/10**a).toFixed(a):"—",T=()=>{const t=new Date,a=i=>String(i).padStart(2,"0");return`${t.getFullYear()}.${a(t.getMonth()+1)}.${a(t.getDate())}`},S={bazi:"八字",ziwei:"紫微斗数",liuyao:"六爻",meihua:"梅花易数",daliuren:"大六壬",qimen:"奇门遁甲",hepan:"合盘",tarot:"塔罗",qian:"福签",guanyin:"观音灵签",almanac:"黄历",convert:"农历换算",zeri:"择日",xiaoliuren:"小六壬",star:"星座",numerology:"生命数字",trend:"人生K线",fengshui:"风水",name:"起名",mbti:"十六型人格",constitution:"中医体质",wuyunliuqi:"五运六气",taiyi:"太乙",chenggu:"称骨"};function x(t,a){return`<section class="sheet${t.cls?" "+t.cls:""}">
-      ${t.cover?"":`<div class="sh"><span>${e(t.plate||"")}</span><i>${e(t.right||"")}</i></div>`}
-      <div class="body">${a}</div>
-      ${t.cover?"":`<div class="sf"><b>烛微命盘 · ${e(t.sys||"")}</b><span>${e(t.foot||"")}　${e(t.page||k)}</span></div>`}
-    </section>`}function L(t){const a=t&&t.pillars;return a?["year","month","day","hour"].map((i,r)=>{const n=a[i]||{};return{key:i,label:["年柱","月柱","日柱","时柱"][r],short:["年","月","日","时"][r],ganzhi:n.ganzhi||"",stem:n.stem||"",branch:n.branch||"",tenGod:i==="day"?"日主":n.stemTenGod||"",hidden:(n.hidden||[]).map(o=>o.stem+(o.tenGod?"("+o.tenGod+")":"")),nayin:n.nayin||"",dishi:n.dishi||"",shensha:n.shensha||[]}}):[]}function R(t){const a=t&&t.wuxing||{},i=["木","火","土","金","水"],r=i.reduce((n,o)=>n+(Number(a[o])||0),0)||1;return i.map(n=>({k:n,v:Number(a[n])||0,pct:(Number(a[n])||0)/r*100}))}function G(t,a){const i=a||I("dark"),r=t.map(o=>`<i style="width:${o.pct.toFixed(2)}%;background:${i[o.k]};opacity:${o.v>0?.9:0}"></i>`).join(""),n=t.map(o=>`<span>${o.k} ${w(o.v,1)}<span class="dim"> · ${w(o.pct,0)}%</span></span>`).join("");return`<div class="wux">${r}</div><div class="wux-i">${n}</div>`}function H(t,a,i){const r=L(t),n=S[t.system]||t.system||"",o=a&&a.envelope&&a.envelope.verdict&&a.envelope.verdict.headline||"",c=t.system==="bazi"&&r.length===4,d=t.system==="ziwei",m=i.fr&&i.fr.meta,s=[];if(c&&m){const p=t.dayMaster||{};s.push(["命主",`${m.gender||""}${m.age!=null?` · 周岁 ${m.age}`:""}`]),s.push(["命宫",m.minggong||"—"]),s.push(["身宫",m.shengong||"—"]),s.push(["结构",m.structure||"—"]),s.push(["报告基准",m.baseline||T()]),m.pillars&&s.push(["四柱",m.pillars]),p.stem&&s.push(["日主",`${p.stem}${p.element||""}${p.yinYang?" · "+p.yinYang:""}`])}else if(c){const p=t.dayMaster||{};s.push(["命主",`${p.stem||r[2].stem}${p.element||""}${p.yinYang?" · "+p.yinYang:""}`]),s.push(["空亡",(t.pillars.day&&t.pillars.day.kongwang||[]).join("")||"—"]),s.push(["结构",`${t.strength&&t.strength.level||"—"}${t.strength&&t.strength.score!=null?" "+w(t.strength.score,1):""}`]),s.push(["格局",t.frame&&(t.frame.primaryName||t.frame.primary&&t.frame.primary.name)||"—"])}else if(d){const p=t.soul||{},g=t.body||{};s.push(["命宫",`${p.branch||"—"}${p.ganzhi?"（"+p.ganzhi+"）":""}`]),s.push(["身宫",`${g.branch||g.palace||"—"}`]),s.push(["五行局",t.bureau&&t.bureau.name||"—"]),s.push(["命主／身主",`${t.lifeMaster||"—"}／${t.bodyMaster||"—"}`])}else s.push(["体系",n]),s.push(["时间",i.datetime||"—"]),s.push(["盘号",t.shortId||"—"]),s.push(["生成",T()]);c&&m||(s.push(["报告基准",T()]),s.push(["盘号",t.shortId||"—"]));const f=[];if(c){const p=t.frame&&t.frame.yongshen||{},g=t.dayun||{};f.push(["喜用",(p.favor||[]).join(" · ")||"—"]),f.push(["所忌",(p.avoid||[]).join(" · ")||"—"]),f.push(["起运",g.startAge?`${g.startAge.years} 岁 ${g.startAge.months||0} 个月`:"—"])}else if(d){const p=(t.palaces||[]).find(b=>b.isSoul)||{},g=(p.stars||[]).filter(b=>b.type==="主星").map(b=>b.name).join(" · ");f.push(["命宫",`${p.branch||"—"}　${g||"—"}`]);const y=(p.stars||[]).find(b=>b.type==="主星");f.push(["主星亮度",y?`${y.name} ${y.brightness||""}`.trim():"—"]);const $=(t.patterns||[]).filter(b=>b.status!=="broken");f.push(["成格",$.length?$[0].name:"—"])}else{const p=t.brief&&t.brief.chips||[];f.push(["要点",p.slice(0,2).join(" · ")||"—"]),f.push(["体系",n]),f.push(["盘号",t.shortId||"—"])}return x({cover:!0,cls:"cover",sys:n},`
+  `,Z={dark:{木:"#6f9a6d",火:"#bf5b41",土:"#b8945c",金:"#cfc3a8",水:"#6b8fa6"},light:{木:"#3f6b47",火:"#a8442c",土:"#8a6a33",金:"#7d7460",水:"#3d6480"}},L=t=>Z[t==="light"?"light":"dark"],k="@@PAGE@@";function a(t){return String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function P(t){return a(t).replace(/\*\*([^*\n]{1,40})\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}const z=(t,o=1)=>Number.isFinite(Number(t))?(Math.round(Number(t)*10**o)/10**o).toFixed(o):"—",U=t=>/^[一二三四五六七八九十]{1,3}$/.test(String(t))?`（${t}）`:t,T=()=>{const t=new Date,o=e=>String(e).padStart(2,"0");return`${t.getFullYear()}.${o(t.getMonth()+1)}.${o(t.getDate())}`},j={bazi:"八字",ziwei:"紫微斗数",liuyao:"六爻",meihua:"梅花易数",daliuren:"大六壬",qimen:"奇门遁甲",hepan:"合盘",tarot:"塔罗",qian:"福签",guanyin:"观音灵签",almanac:"黄历",convert:"农历换算",zeri:"择日",xiaoliuren:"小六壬",star:"星座",numerology:"生命数字",trend:"人生K线",fengshui:"风水",name:"起名",mbti:"十六型人格",constitution:"中医体质",wuyunliuqi:"五运六气",taiyi:"太乙",chenggu:"称骨"};function w(t,o){return`<section class="sheet${t.cls?" "+t.cls:""}">
+      ${t.cover?"":`<div class="sh"><span>${a(t.plate||"")}</span><i>${a(t.right||"")}</i></div>`}
+      <div class="body">${o}</div>
+      ${t.cover?"":`<div class="sf"><b>烛微命盘 · ${a(t.sys||"")}</b><span>${a(t.foot||"")}　${a(t.page||k)}</span></div>`}
+    </section>`}function R(t){const o=t&&t.pillars;return o?["year","month","day","hour"].map((e,i)=>{const n=o[e]||{};return{key:e,label:["年柱","月柱","日柱","时柱"][i],short:["年","月","日","时"][i],ganzhi:n.ganzhi||"",stem:n.stem||"",branch:n.branch||"",tenGod:e==="day"?"日主":n.stemTenGod||"",hidden:(n.hidden||[]).map(r=>r.stem+(r.tenGod?"("+r.tenGod+")":"")),nayin:n.nayin||"",dishi:n.dishi||"",shensha:n.shensha||[]}}):[]}function N(t){const o=t&&t.wuxing||{},e=["木","火","土","金","水"],i=e.reduce((n,r)=>n+(Number(o[r])||0),0)||1;return e.map(n=>({k:n,v:Number(o[n])||0,pct:(Number(o[n])||0)/i*100}))}function X(t,o){const e=o||L("dark"),i=t.map(r=>`<i style="width:${r.pct.toFixed(2)}%;background:${e[r.k]};opacity:${r.v>0?.9:0}"></i>`).join(""),n=t.map(r=>`<span>${r.k} ${z(r.v,1)}<span class="dim"> · ${z(r.pct,0)}%</span></span>`).join("");return`<div class="wux">${i}</div><div class="wux-i">${n}</div>`}function V(t,o,e){const i=R(t),n=j[t.system]||t.system||"",r=o&&o.envelope&&o.envelope.verdict&&o.envelope.verdict.headline||"",c=t.system==="bazi"&&i.length===4,d=t.system==="ziwei",l=e.fr&&e.fr.meta,s=[];if(c&&l){const f=t.dayMaster||{};s.push(["命主",`${l.gender||""}${l.age!=null?` · 周岁 ${l.age}`:""}`]),s.push(["命宫",l.minggong||"—"]),s.push(["身宫",l.shengong||"—"]),s.push(["结构",l.structure||"—"]),s.push(["报告基准",l.baseline||T()]),l.pillars&&s.push(["四柱",l.pillars]),f.stem&&s.push(["日主",`${f.stem}${f.element||""}${f.yinYang?" · "+f.yinYang:""}`])}else if(c){const f=t.dayMaster||{};s.push(["命主",`${f.stem||i[2].stem}${f.element||""}${f.yinYang?" · "+f.yinYang:""}`]),s.push(["空亡",(t.pillars.day&&t.pillars.day.kongwang||[]).join("")||"—"]),s.push(["结构",`${t.strength&&t.strength.level||"—"}${t.strength&&t.strength.score!=null?" "+z(t.strength.score,1):""}`]),s.push(["格局",t.frame&&(t.frame.primaryName||t.frame.primary&&t.frame.primary.name)||"—"])}else if(d){const f=t.soul||{},h=t.body||{};s.push(["命宫",`${f.branch||"—"}${f.ganzhi?"（"+f.ganzhi+"）":""}`]),s.push(["身宫",`${h.branch||h.palace||"—"}`]),s.push(["五行局",t.bureau&&t.bureau.name||"—"]),s.push(["命主／身主",`${t.lifeMaster||"—"}／${t.bodyMaster||"—"}`])}else s.push(["体系",n]),s.push(["时间",e.datetime||"—"]),s.push(["盘号",t.shortId||"—"]),s.push(["生成",T()]);c&&l||(s.push(["报告基准",T()]),s.push(["盘号",t.shortId||"—"]));const m=[];if(c){const f=t.frame&&t.frame.yongshen||{},h=t.dayun||{};m.push(["喜用",(f.favor||[]).join(" · ")||"—"]),m.push(["所忌",(f.avoid||[]).join(" · ")||"—"]),m.push(["起运",h.startAge?`${h.startAge.years} 岁 ${h.startAge.months||0} 个月`:"—"])}else if(d){const f=(t.palaces||[]).find(v=>v.isSoul)||{},h=(f.stars||[]).filter(v=>v.type==="主星").map(v=>v.name).join(" · ");m.push(["命宫",`${f.branch||"—"}　${h||"—"}`]);const y=(f.stars||[]).find(v=>v.type==="主星");m.push(["主星亮度",y?`${y.name} ${y.brightness||""}`.trim():"—"]);const $=(t.patterns||[]).filter(v=>v.status!=="broken");m.push(["成格",$.length?$[0].name:"—"])}else{const f=t.brief&&t.brief.chips||[],h=t.factHead||null;m.push(["要点",h&&h.headline||f.slice(0,2).join(" · ")||"—"]),m.push(["体系",n]),m.push(["盘号",t.shortId||"—"])}return w({cover:!0,cls:"cover",sys:n},`
       <div class="latin">ZHUWEI YANYI · PRIVATE CHART</div>
       <div class="vert">本地计算　不上传</div>
-      <h1>${c?"命盘全解":e(n)+"全解"}<small>${e(i.title2||"")}</small></h1>
-      <div class="sub">${e(i.sub||"")}</div>
-      ${c?`<div class="pillars">${r.map(p=>`<div><div class="k">${p.short}柱</div>
-        <div class="gz">${e(p.ganzhi)}</div><div class="g">${e(p.tenGod)}</div></div>`).join("")}</div>`:d?`<div class="pillars hua4">${["禄","权","科","忌"].map(p=>{const g=[];return(t.palaces||[]).forEach(y=>(y.stars||[]).forEach($=>{$.mutagen===p&&g.push($.name)})),`<div><div class="k">化${p}</div><div class="gz">${e(g.join("·")||"—")}</div></div>`}).join("")}</div>`:'<div style="height:12mm"></div>'}
-      ${o?`<p class="lead" style="margin:0 0 9mm;max-width:150mm">${e(o)}</p>`:""}
-      <div class="meta">${s.map(([p,g])=>`<div><span>${e(p)}</span><b>${e(g)}</b></div>`).join("")}</div>
-      <div class="kpi">${f.map(([p,g])=>`<div><div class="k">${e(p)}</div><div class="v">${e(g)}</div></div>`).join("")}</div>
+      <h1>${c?"命盘全解":a(n)+"全解"}<small>${a(e.title2||"")}</small></h1>
+      <div class="sub">${a(e.sub||"")}</div>
+      ${c?`<div class="pillars">${i.map(f=>`<div><div class="k">${f.short}柱</div>
+        <div class="gz">${a(f.ganzhi)}</div><div class="g">${a(f.tenGod)}</div></div>`).join("")}</div>`:d?`<div class="pillars hua4">${["禄","权","科","忌"].map(f=>{const h=[];return(t.palaces||[]).forEach(y=>(y.stars||[]).forEach($=>{$.mutagen===f&&h.push($.name)})),`<div><div class="k">化${f}</div><div class="gz">${a(h.join("·")||"—")}</div></div>`}).join("")}</div>`:'<div style="height:12mm"></div>'}
+      ${r?`<p class="lead" style="margin:0 0 9mm;max-width:150mm">${a(r)}</p>`:""}
+      <div class="meta">${s.map(([f,h])=>`<div><span>${a(f)}</span><b>${a(h)}</b></div>`).join("")}</div>
+      <div class="kpi">${m.map(([f,h])=>`<div><div class="k">${a(f)}</div><div class="v">${a(h)}</div></div>`).join("")}</div>
       <div class="sf">
-        <b>烛微命盘 · ${e(n)}</b><span>${k}</span>
-      </div>`)}function V(t,a){const i=L(t),r=R(t),n=t.relations||{},o=t.dayun&&t.dayun.list||[],c=i.map(s=>`<tr>
+        <b>烛微命盘 · ${a(n)}</b><span>${k}</span>
+      </div>`)}function J(t,o){const e=R(t),i=N(t),n=t.relations||{},r=t.dayun&&t.dayun.list||[],c=e.map(s=>`<tr>
       <td><b>${s.label}</b></td>
-      <td><b style="font:600 12pt/1.4 'Songti SC','STSong',serif">${e(s.ganzhi)}</b></td>
-      <td>${e(s.tenGod)}</td>
-      <td>${e(s.hidden.join("　"))||'<span class="dim">—</span>'}</td>
-      <td>${e(s.nayin)}</td>
-      <td>${e(s.dishi)}</td>
-      <td class="dim" style="font-size:8pt">${e(s.shensha.slice(0,2).join("、"))}${s.shensha.length>2?" 等":""}</td>
-    </tr>`).join(""),d=o.slice(0,7).map(s=>`<tr>
-      <td class="num">${e(s.step)}</td>
-      <td>${e(s.ganzhi)}</td>
-      <td>${e(s.stemTenGod||"")}</td>
-      <td class="dim">${e(String(s.fromDate||"").slice(0,10))} → ${e(String(s.toDate||"").slice(0,10))}</td>
-      <td>${e(s.luck&&s.luck.tier||"—")}<span class="dim">${s.luck&&s.luck.score!=null?" "+w(s.luck.score,1):""}</span></td>
-    </tr>`).join(""),m=[].concat(n.stems||[],n.branches||[]);return x({plate:"PLATE I · 盘面",right:i.map(s=>s.ganzhi).join(" · "),sys:"八字",page:k,foot:a.foot},`
+      <td><b style="font:600 12pt/1.4 'Songti SC','STSong',serif">${a(s.ganzhi)}</b></td>
+      <td>${a(s.tenGod)}</td>
+      <td>${a(s.hidden.join("　"))||'<span class="dim">—</span>'}</td>
+      <td>${a(s.nayin)}</td>
+      <td>${a(s.dishi)}</td>
+      <td class="dim" style="font-size:8pt">${a(s.shensha.slice(0,2).join("、"))}${s.shensha.length>2?" 等":""}</td>
+    </tr>`).join(""),d=r.slice(0,7).map(s=>`<tr>
+      <td class="num">${a(s.step)}</td>
+      <td>${a(s.ganzhi)}</td>
+      <td>${a(s.stemTenGod||"")}</td>
+      <td class="dim">${a(String(s.fromDate||"").slice(0,10))} → ${a(String(s.toDate||"").slice(0,10))}</td>
+      <td>${a(s.luck&&s.luck.tier||"—")}<span class="dim">${s.luck&&s.luck.score!=null?" "+z(s.luck.score,1):""}</span></td>
+    </tr>`).join(""),l=[].concat(n.stems||[],n.branches||[]);return w({plate:"盘面",right:e.map(s=>s.ganzhi).join(" · "),sys:"八字",page:k,foot:o.foot},`
       <div class="eyebrow">The Plate</div>
       <h1 class="rt">四柱与五行</h1>
       <table class="rt">
@@ -457,83 +474,92 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
       </table>
 
       <h2 class="rt">五行分量</h2>
-      ${G(r,I(a.theme))}
-      <p class="dim" style="font-size:8.6pt;margin-top:1.6mm">${r.filter(s=>s.v<=.05).map(s=>s.k+"未透").join("、")||"五行皆见"}　·　分量取自插件同一套折算，不作吉凶判据</p>
+      ${X(i,L(o.theme))}
+      <p class="dim" style="font-size:8.6pt;margin-top:1.6mm">${i.filter(s=>s.v<=.05).map(s=>s.k+"未透").join("、")||"五行皆见"}　·　分量取自插件同一套折算，不作吉凶判据</p>
 
-      ${m.length?`<h2 class="rt">干支关系</h2><div class="chips">${m.map(s=>`<span>${e(s)}</span>`).join("")}</div>`:""}
+      
+      ${l.length?`<h2 class="rt">干支关系</h2><div class="chips">${l.slice(0,8).map(s=>`<span>${a(s)}</span>`).join("")}${l.length>8?`<span class="more">另 ${l.length-8} 项</span>`:""}</div>`:""}
 
-      <h2 class="rt">大运（${e(t.dayun&&t.dayun.direction||"")}　${e(t.dayun&&t.dayun.startAge?`${t.dayun.startAge.years}岁${t.dayun.startAge.months}个月起运`:"")}）</h2>
+      <h2 class="rt">大运（${a(t.dayun&&t.dayun.direction||"")}　${a(t.dayun&&t.dayun.startAge?`${t.dayun.startAge.years}岁${t.dayun.startAge.months}个月起运`:"")}）</h2>
       <table class="rt">
         <thead><tr><th class="num">步</th><th>干支</th><th>十神</th><th>起止</th><th>吉凶</th></tr></thead>
         <tbody>${d||'<tr><td colspan="5" class="dim">未排大运</td></tr>'}</tbody>
       </table>
-    `)}function X(t,a,i){const r=R(t),n=t.frame||{},o=n.yongshen||{},c=n.bingyao||{},d=t.strength||{},m=a&&a.lead||t.brief&&t.brief.lead||"",s=(o.favor||[]).join("、"),f=(o.avoid||[]).join("、"),p=o.tiaohou||{};return x({plate:"PLATE II · 结构",right:`旺衰 ${w(d.score,1)}`,sys:"八字",page:k,foot:i.foot},`
+    `)}function Q(t,o,e){const i=N(t),n=t.frame||{},r=n.yongshen||{},c=n.bingyao||{},d=t.strength||{},l=o&&o.lead||t.brief&&t.brief.lead||"",s=(r.favor||[]).join("、"),m=(r.avoid||[]).join("、"),f=r.tiaohou||{};return w({plate:"结构",right:`旺衰 ${z(d.score,1)}`,sys:"八字",page:k,foot:e.foot},`
       <div class="eyebrow">The Structure</div>
       <h1 class="rt">这张盘的骨架</h1>
-      ${m?`<p class="lead">${e(m)}</p>`:""}
+      ${l?`<p class="lead">${a(l)}</p>`:""}
       <div class="stats">
-        <div class="stat"><div class="k">旺衰</div><div class="v">${w(d.score,1)}<small>${e(d.level||"")}</small></div>
-          <div class="n">${e(d.basis||"")}</div></div>
-        <div class="stat"><div class="k">病 · 药</div><div class="v">${w(c.sick&&c.sick.pct,1)}<small>% → ${w(c.remedy&&c.remedy.pct,1)}%</small></div>
-          <div class="n">${e(c.detail||"")}</div></div>
-        <div class="stat"><div class="k">格局</div><div class="v" style="font-size:17pt">${e(n.primaryName||"—")}</div>
-          <div class="n">${e((n.geju||[]).map(g=>g.name).join("｜")||"")}</div></div>
+        <div class="stat"><div class="k">旺衰</div><div class="v">${z(d.score,1)}<small>${a(d.level||"")}</small></div>
+          <div class="n">${a(d.basis||"")}</div></div>
+        <div class="stat"><div class="k">病 · 药</div><div class="v">${z(c.sick&&c.sick.pct,1)}<small>% → ${z(c.remedy&&c.remedy.pct,1)}%</small></div>
+          <div class="n">${a(c.detail||"")}</div></div>
+        <div class="stat"><div class="k">格局</div><div class="v" style="font-size:17pt">${a(n.primaryName||"—")}</div>
+          <div class="n">${a((n.geju||[]).map(h=>h.name).join("｜")||"")}</div></div>
       </div>
 
       <div class="cols">
         <div class="box"><div class="k">用神方向</div>
-          <p>喜 <span class="gold">${e(s||"—")}</span>；忌 <span class="gold">${e(f||"—")}</span>。<br>
-          ${e(o.method||"")}</p></div>
+          <p>喜 <span class="gold">${a(s||"—")}</span>；忌 <span class="gold">${a(m||"—")}</span>。<br>
+          ${a(r.method||"")}</p></div>
         <div class="box"><div class="k">调候</div>
-          <p>${e(p.narration||p.text||"—")}</p></div>
+          <p>${a(f.narration||f.text||"—")}</p></div>
       </div>
 
-      ${o.tiaohou&&o.tiaohou.qt&&o.tiaohou.qt.quote?`<div class="quote">「${e(o.tiaohou.qt.quote)}」
-        <small>${e(o.tiaohou.qt.label||"")}　·　${e(o.tiaohou.qt.note||"")}</small></div>`:""}
+      ${r.tiaohou&&r.tiaohou.qt&&r.tiaohou.qt.quote?`<div class="quote">「${a(r.tiaohou.qt.quote)}」
+        <small>${a(r.tiaohou.qt.label||"")}　·　${a(r.tiaohou.qt.note||"")}</small></div>`:""}
 
       <h2 class="rt">地支与从格</h2>
-      <p>${e(t.frame&&t.frame.structure&&t.frame.structure.detail||"—")}</p>
+      <p>${a(t.frame&&t.frame.structure&&t.frame.structure.detail||"—")}</p>
       <div class="cols">
         <div class="box"><div class="k">静态从格</div>
-          <p>${e(t.frame&&t.frame.structure&&t.frame.structure.word||"—")}${t.frame&&t.frame.structure&&t.frame.structure.congRange?`（${e(t.frame.structure.congRange)}）`:""}</p></div>
+          <p>${a(t.frame&&t.frame.structure&&t.frame.structure.word||"—")}${t.frame&&t.frame.structure&&t.frame.structure.congRange?`（${a(t.frame.structure.congRange)}）`:""}</p></div>
         <div class="box"><div class="k">财库</div>
-          <p>${e(t.frame&&t.frame.caiKu&&t.frame.caiKu.verdict||"—")}${t.frame&&t.frame.caiKu&&t.frame.caiKu.detail?`<br>${e(t.frame.caiKu.detail)}`:""}</p></div>
+          <p>${a(t.frame&&t.frame.caiKu&&t.frame.caiKu.verdict||"—")}${t.frame&&t.frame.caiKu&&t.frame.caiKu.detail?`<br>${a(t.frame.caiKu.detail)}`:""}</p></div>
       </div>
 
       <h2 class="rt">三平衡</h2>
-      <p>${e(t.frame&&t.frame.balance&&(t.frame.balance.text||t.frame.balance.detail)||"—")}</p>
-    `)}function K(t,a){const i=(t&&t.sections||[]).filter(s=>s&&s.label&&String(s.text||"").trim());if(!i.length)return[];const r=[];let n=[],o=0;const c=1250,d=(s,f)=>{if(s.length<=f)return[s,""];let p=f;for(;p>Math.floor(f*.55)&&!"。；！？".includes(s[p-1]);)p--;return p<=Math.floor(f*.55)?[s.slice(0,f),s.slice(f)]:[s.slice(0,p),s.slice(p)]};for(const s of i){let f=String(s.text).replace(/\s+$/,""),p=0;for(;f;){const g=(n.length?c-o:c)-40;if(g<240){r.push(n),n=[],o=0;continue}const[y,$]=d(f,Math.min(g,1e3));n.push({label:p===0?s.label:`${s.label}（续）`,text:y}),o+=y.length+40,f=$,p+=1,f&&(r.push(n),n=[],o=0)}}n.length&&r.push(n);const m=["III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV"];return r.map((s,f)=>x({plate:`PLATE ${m[f]||"XIV"} · 解读`,right:`解读 ${f+1} / ${r.length}`,sys:S[t&&t.system||""]||t&&t.systemLabel||"",page:k,foot:a.foot},`
-      ${f===0?`<div class="eyebrow">Reading</div><h1 class="rt">${e(t&&t.title||"这一张在说什么")}</h1>
-        ${t&&t.lead?`<p class="lead">${e(t.lead)}</p>`:""}`:`<div class="eyebrow">Reading · ${f+1}</div>
-        <h1 class="rt">${e(s[0].label||"继续读")}</h1>`}
-      ${s.map((p,g)=>`<div class="sec">${f>0&&g===0?"":`<div class="k">${e(p.label)}</div>`}<p>${M(p.text)}</p></div>`).join("")}
-    `))}const W=40;function N(t){if(!t)return 0;const a=(i,r)=>Math.ceil(String(i||"").length/(r||52));switch(t.t){case"stats":return 5;case"cols":return 1+Math.ceil((t.items||[]).reduce((i,r)=>i+1.4+a(r.text,30),0)/2);case"prose":return 1.6+a(t.text,56);case"table":{const i=(t.cols||[]).length||3,r=i>=6?7:i===5?9:i===4?11:i===3?15:22;return 2.4+(t.rows||[]).reduce((o,c)=>o+1.1+Math.max(1,...c.map(d=>a(d,r))),0)+(t.note?a(t.note,50):0)}case"list":return(t.items||[]).reduce((i,r)=>i+3.2+a(r.text,42)+(r.ev&&r.ev.length?.8+a(r.ev.join("　"),38):0),0);case"timeline":return(t.items||[]).reduce((i,r)=>i+2.6+a(r.note,30),0);case"bars":return 9;case"kv":return Math.ceil((t.items||[]).length/2)*1.5+1;case"action":return 1.4+a(t.text,48)+(Array.isArray(t.steps)?t.steps.reduce((i,r)=>i+.5+a(r,44),0):0)+(t.avoid?1+a(t.avoid,44):0)+(t.watch?1+a(t.watch,44):0);case"evidence":return 1.6+Math.ceil((t.items||[]).length/2);case"note":return 1+a(t.text,60);default:return 1}}function Z(t){if(!t)return"";if(t.t==="stats")return`<div class="fr-stats">${(t.items||[]).map(a=>`<div class="fr-stat"><div class="k">${e(a.k)}</div>
-        <div class="v">${e(a.v)}${a.s?`<small>${e(a.s)}</small>`:""}</div>${a.n?`<div class="n">${e(a.n)}</div>`:""}</div>`).join("")}</div>`;if(t.t==="cols")return`${t.h?`<div class="fr-sec"><div class="h">${e(t.h)}</div></div>`:""}<div class="fr-cols">${(t.items||[]).map(a=>`<div class="fr-col">
-        <div class="k">${e(a.k)}</div>${a.v?`<div class="v">${e(a.v)}</div>`:""}<p>${M(a.text||"")}</p></div>`).join("")}</div>`;if(t.t==="prose")return`<div class="fr-sec">${t.h?`<div class="h">${e(t.h)}</div>`:""}<p>${M(t.text||"")}</p></div>`;if(t.t==="table")return`<div class="fr-tbwrap">${t.h?`<div class="cap">${e(t.h)}</div>`:""}<table class="rt">
-        <thead><tr>${(t.cols||[]).map(a=>`<th>${e(a)}</th>`).join("")}</tr></thead>
-        <tbody>${(t.rows||[]).map(a=>`<tr>${a.map(i=>`<td>${e(i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-        ${t.note?`<p class="fr-tn">${e(t.note)}</p>`:""}</div>`;if(t.t==="list")return`${t.h?`<div class="fr-sec"><div class="h">${e(t.h)}</div></div>`:""}${(t.items||[]).map(a=>`<div class="fr-item">
-        <div class="fr-ih">${a.p||a.no?`<span class="p">${e(a.p||a.no)}</span>`:""}<b>${e(a.title)}</b>${a.sub?`<span>${e(a.sub)}</span>`:""}
-          ${a.conf?`<span class="fr-conf">${e(a.conf)}%<i style="--w:${Math.max(0,Math.min(100,Number(a.conf)||0))}%"></i></span>`:""}</div>
-        ${a.text?`<p>${M(a.text)}</p>`:""}
-        ${a.ev&&a.ev.length?`<div class="fr-ev"><em>依据</em>${a.ev.map(i=>`<span>${e(i)}</span>`).join("")}</div>`:""}
-      </div>`).join("")}`;if(t.t==="timeline")return`${t.h?`<div class="fr-sec"><div class="h">${e(t.h)}</div></div>`:""}<div class="fr-tl">${(t.items||[]).map(a=>`<div class="fr-tlrow">
-        <div class="fr-tly">${e(a.year)}<small>${a.age!=null?`${a.age} 岁`:""}</small></div>
-        <div class="fr-tlb"><b>${e(a.title||"")}</b>${a.conf?`<em>${e(a.conf)}%</em>`:""}<p>${e(a.note||"")}</p></div>
-      </div>`).join("")}</div>`;if(t.t==="bars"){const a=Math.max(.001,...(t.items||[]).map(i=>Math.abs(Number(i.v)||0)));return`<div class="fr-bars">${(t.items||[]).map(i=>{const r=Number(i.v)||0,n=Math.round(Math.abs(r)/a*100);return`<div class="fr-bcol"><div class="fr-bhalf top">${r>0?`<i style="height:${n}%"></i>`:""}</div>
-          <div class="fr-bhalf bot">${r<0?`<i class="neg" style="height:${n}%"></i>`:""}</div><span>${e(i.label)}</span></div>`}).join("")}</div>`}if(t.t==="kv")return`<div class="fr-kv">${(t.items||[]).map(a=>`<div class="fr-kvi"><b>${e(a[0])}</b><span>${e(a[1])}</span></div>`).join("")}</div>`;if(t.t==="action"){const a=Array.isArray(t.steps)&&t.steps.length?`<ol class="fr-steps">${t.steps.map(n=>`<li>${e(n)}</li>`).join("")}</ol>`:"",i=t.avoid?`<p class="fr-avoid"><i>不要</i>${e(t.avoid)}</p>`:"",r=t.watch?`<p class="fr-watch"><i>怎么验</i>${e(t.watch)}</p>`:"";return`<div class="fr-act"><b>${e(t.p)}　${e(t.title)}</b><p>${e(t.text)}</p>${a}${i}${r}</div>`}return t.t==="evidence"?`<div class="fr-ebox"><b>${e(t.h||"本页依据")}</b>${(t.items||[]).map(a=>`<span>${e(a)}</span>`).join("")}</div>`:t.t==="note"?`<p class="fr-note">${e(t.text)}</p>`:""}function U(t){const a=t.id==="appendix"?34:W,i=4.6+(t.lead?Math.ceil(String(t.lead).length/46)*1.25:0),r=[];let n=[],o=0;const c=()=>{n.length&&(r.push(n),n=[],o=0)},d=(m,s)=>{n.length&&o+s>a&&c(),n.push(m),o+=s};for(const m of t.blocks||[]){let s=m;for(;s;){const f=N(s);if(f>a&&s.t==="list"&&(s.items||[]).length>1){const p=s.items.slice();let g=0,y=0;for(;g<p.length;){const b=N({...s,items:[p[g]]});if(g>0&&y+b+.8>a)break;y+=b,g+=1}d({...s,items:p.slice(0,g)},y);const $=p.slice(g);s=$.length?{...s,items:$}:null;continue}d(s,f),s=null}}if(c(),r.length&&i>a*.4&&r[0].length>1){const m=r[0].shift();m&&r.unshift([m])}return r.length?r:[[]]}function J(t,a){if(!t||!Array.isArray(t.plates)||!t.plates.length)return[];const i=[];return t.plates.forEach(r=>{U(r).forEach((o,c)=>{i.push(x({plate:`PLATE ${r.no}${r.kicker?" · "+r.kicker:""}`,right:c?`${r.no} 续`:r.right||r.no,sys:t.system==="ziwei"?"紫微":"八字",page:k,foot:a.foot},`
-          ${c===0?`<h1 class="fr-title">${e(r.title)}</h1>
-            ${r.lead?`<p class="fr-lead">${e(r.lead)}</p>`:""}`:`<h1 class="fr-title">${e(r.title)}（续）</h1>`}
-          ${o.map(Z).join("")}
-        `))})}),i}function Q(t,a,i){if(!t||!t.rows)return"";const r=t.cross||[],n=r.reduce((h,v)=>{const z=v.conclusion==="一致"?"same":v.conclusion==="同向"?"along":v.conclusion==="待核"?"pending":"tension";return h[z]+=1,h},{same:0,along:0,tension:0,pending:0}),o=["strength","medicine","pattern","agreement"].map(h=>[h,t.scores&&t.scores[h]]).filter(h=>h[1]).map(([h,v])=>{const z=h==="agreement"&&r.length?[n.same&&`${n.same} 一致`,n.along&&`${n.along} 同向`,n.tension&&`${n.tension} 张力`,n.pending&&`${n.pending} 待核`].filter(Boolean).join(" · ")+` → ${v.score}（加权）`:"";return`<div class="ov-card"><b>${e(v.label)}</b><i>${e(v.score)}</i><s>${e(v.level.label)}</s><p>${e(v.note||"")}</p>${z?`<em>${e(z)}</em>`:""}</div>`}).join(""),c=r.map(h=>`<tr><th>${e(h.topic)}</th><td>${e(h.bazi)}</td><td class="dim">${e(h.ziwei)}</td><td>${e(h.conclusion)}</td></tr>`).join(""),d=`<tr><th>维度</th>${(t.stages||[]).map(h=>`<th>${e(h.label)}</th>`).join("")}</tr>`,m=(t.rows||[]).map(h=>`<tr><th>${e(h.label)}</th>${h.cells.map(v=>`<td class="lv-${v.level}"><b>${v.score}</b><s>${e(v.levelLabel)}</s></td>`).join("")}</tr>`).join(""),s=t.stages||[],f=Number(String(t.meta&&t.meta.birth||"").slice(0,4))||0,p=new Set((t.keyYears||[]).map(h=>{const v=h.year-f;return s.findIndex(z=>v>=z.from&&v<=z.to)}).filter(h=>h>=0)),g=(t.rows||[]).flatMap(h=>h.cells.map(v=>v.score)),y=Math.min(...g),$=Math.max(...g),b=h=>g.length?$-y>=20?Math.round(25+(h-y)/($-y)*75):Math.round(20+Math.max(0,Math.min(100,h))*.8):60,j=(t.rows||[]).map(h=>`<div><span>${e(h.label)}</span><div class="ov-g5">${h.cells.map((v,z)=>`<i class="${v.level==="shun"||v.level==="ping"?"hi ":""}${p.has(z)?"k":""}" style="height:${b(v.score)}%"></i>`).join("")}</div></div>`).join(""),ht=(t.conclusion||[]).map((h,v)=>`<p><b>${["定","看","界"][v]||"·"}</b>${e(h)}</p>`).join(""),Y=(t.keyYears||[]).slice(0,5),ut=Y.length?Y.map(h=>`${h.year}（${h.title}）`).join("　·　"):"—";return x({plate:"FRONT MATTER · 总览",right:e(t.meta&&t.meta.structureText||"").slice(0,40),sys:S[a.system]||a.system||"",page:k,foot:i.foot},`
+      <p>${a(t.frame&&t.frame.balance&&(t.frame.balance.text||t.frame.balance.detail)||"—")}</p>
+    `)}function tt(t,o){const e=t&&t.factHead||null,i=String(t&&t.summary||"").split(`
+`).map(m=>m.trim()).filter(Boolean),n=(e&&Array.isArray(e.facts)?e.facts:[]).filter(m=>m&&m.k&&m.v);if(!i.length&&!n.length)return"";const r=e&&e.kicker||j[t.system]||"一览",c=i[0]||"",d=i.slice(1),l=e&&e.headline||c.replace(/^【[^】]*】\s*/,""),s=e&&e.headline?c.replace(/^【[^】]*】\s*/,""):"";return w({plate:"正文",right:j[t.system]||"",sys:j[t.system]||"",page:k,foot:o.foot},`
+      <div class="eyebrow">${a(r)}</div>
+      <h1 class="rt">${a(l)}</h1>
+      ${s?`<p class="lead">${a(s)}</p>`:""}
+      ${n.length?`<table class="rt">${n.map(m=>`<tr><th>${a(m.k)}</th><td>${a(m.v)}</td></tr>`).join("")}</table>`:""}
+      ${d.map(m=>`<div class="sec"><p>${a(m)}</p></div>`).join("")}
+      ${e&&e.note?`<div class="sec"><p class="dim">${a(e.note)}</p></div>`:""}
+    `)}function et(t,o){const e=(t&&t.sections||[]).filter(l=>l&&l.label&&String(l.text||"").trim());if(!e.length)return[];const i=[];let n=[],r=0;const c=1250,d=(l,s)=>{if(l.length<=s)return[l,""];let m=s;for(;m>Math.floor(s*.55)&&!"。；！？".includes(l[m-1]);)m--;return m<=Math.floor(s*.55)?[l.slice(0,s),l.slice(s)]:[l.slice(0,m),l.slice(m)]};for(const l of e){let s=String(l.text).replace(/\s+$/,""),m=0;for(;s;){const f=(n.length?c-r:c)-40;if(f<240){i.push(n),n=[],r=0;continue}const[h,y]=d(s,Math.min(f,1e3));n.push({label:m===0?l.label:`${l.label}（续）`,text:h}),r+=h.length+40,s=y,m+=1,s&&(i.push(n),n=[],r=0)}}return n.length&&i.push(n),i.map((l,s)=>w({plate:"解读",right:`解读 ${s+1} / ${i.length}`,sys:j[t&&t.system||""]||t&&t.systemLabel||"",page:k,foot:o.foot},`
+      ${s===0?`<div class="eyebrow">Reading</div><h1 class="rt">${a(t&&t.title||"这一张在说什么")}</h1>
+        ${t&&t.lead?`<p class="lead">${a(t.lead)}</p>`:""}`:`<div class="eyebrow">Reading · ${s+1}</div>
+        <h1 class="rt">${a(l[0].label||"继续读")}</h1>`}
+      ${l.map((m,f)=>`<div class="sec">${s>0&&f===0?"":`<div class="k">${a(m.label)}</div>`}<p>${P(m.text)}</p></div>`).join("")}
+    `))}const at=40;function O(t){if(!t)return 0;const o=(e,i)=>Math.ceil(String(e||"").length/(i||52));switch(t.t){case"stats":return 5;case"cols":return 1+Math.ceil((t.items||[]).reduce((e,i)=>e+1.4+o(i.text,30),0)/2);case"prose":return 1.6+o(t.text,56);case"table":{const e=(t.cols||[]).length||3,i=e>=6?7:e===5?9:e===4?11:e===3?15:22;return 2.4+(t.rows||[]).reduce((r,c)=>r+1.1+Math.max(1,...c.map(d=>o(d,i))),0)+(t.note?o(t.note,50):0)}case"list":return(t.items||[]).reduce((e,i)=>e+3.2+o(i.text,42)+(i.ev&&i.ev.length?.8+o(i.ev.join("　"),38):0),0);case"timeline":return(t.items||[]).reduce((e,i)=>e+2.6+o(i.note,30),0);case"bars":return 9;case"kv":return Math.ceil((t.items||[]).length/2)*1.5+1;case"action":return 1.4+o(t.text,48)+(Array.isArray(t.steps)?t.steps.reduce((e,i)=>e+.5+o(i,44),0):0)+(t.avoid?1+o(t.avoid,44):0)+(t.watch?1+o(t.watch,44):0);case"evidence":return 1.6+Math.ceil((t.items||[]).length/2);case"note":return 1+o(t.text,60);default:return 1}}function it(t,o){if(!t)return"";if(t.t==="stats")return`<div class="fr-stats">${(t.items||[]).map(e=>`<div class="fr-stat"><div class="k">${a(e.k)}</div>
+        <div class="v">${a(e.v)}${e.s?`<small>${a(e.s)}</small>`:""}</div>${e.n?`<div class="n">${a(e.n)}</div>`:""}</div>`).join("")}</div>`;if(t.t==="cols")return`${t.h?`<div class="fr-sec"><div class="h">${a(t.h)}</div></div>`:""}<div class="fr-cols">${(t.items||[]).map(e=>`<div class="fr-col">
+        <div class="k">${a(e.k)}</div>${e.v?`<div class="v">${a(e.v)}</div>`:""}<p>${P(e.text||"")}</p></div>`).join("")}</div>`;if(t.t==="prose")return`<div class="fr-sec">${t.h?`<div class="h">${a(t.h)}</div>`:""}<p>${P(t.text||"")}</p></div>`;if(t.t==="table")return`<div class="fr-tbwrap">${t.h?`<div class="cap">${a(t.h)}</div>`:""}<table class="rt">
+        <thead><tr>${(t.cols||[]).map(e=>`<th>${a(e)}</th>`).join("")}</tr></thead>
+        <tbody>${(t.rows||[]).map(e=>`<tr>${e.map(i=>`<td>${a(i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+        ${t.note?`<p class="fr-tn">${a(t.note)}</p>`:""}</div>`;if(t.t==="list")return`${t.h?`<div class="fr-sec"><div class="h">${a(t.h)}</div></div>`:""}${(t.items||[]).map(e=>`<div class="fr-item">
+        <div class="fr-ih">${e.p||e.no?`<span class="p">${a(U(e.p||e.no))}</span>`:""}<b>${a(e.title)}</b>${e.sub?`<span>${a(e.sub)}</span>`:""}
+          ${e.confShown?`<span class="fr-conf">${a(e.confShown)}</span>`:e.conf?`<span class="fr-conf">${a(e.conf)}%<i style="--w:${Math.max(0,Math.min(100,Number(e.conf)||0))}%"></i></span>`:""}</div>
+        ${e.text?`<p>${P(e.text)}</p>`:""}
+        ${e.ev&&e.ev.length?`<div class="fr-ev"><em>依据</em>${e.ev.map(i=>`<span>${a(i)}</span>`).join("")}</div>`:""}
+      </div>`).join("")}`;if(t.t==="timeline")return`${t.h?`<div class="fr-sec"><div class="h">${a(t.h)}</div></div>`:""}<div class="fr-tl">${(t.items||[]).map(e=>`<div class="fr-tlrow">
+        <div class="fr-tly">${a(e.year)}<small>${e.age!=null?`${e.age} 岁`:""}</small></div>
+        <div class="fr-tlb"><b>${a(e.title||"")}</b>${e.confShown?`<em>${a(e.confShown)}</em>`:e.conf?`<em>${a(e.conf)}%</em>`:""}<p>${a(e.note||"")}</p></div>
+      </div>`).join("")}</div>`;if(t.t==="bars"){const e=Math.max(.001,...(t.items||[]).map(i=>Math.abs(Number(i.v)||0)));return`<div class="fr-bars">${(t.items||[]).map(i=>{const n=Number(i.v)||0,r=Math.round(Math.abs(n)/e*100);return`<div class="fr-bcol"><div class="fr-bhalf top">${n>0?`<i style="height:${r}%"></i>`:""}</div>
+          <div class="fr-bhalf bot">${n<0?`<i class="neg" style="height:${r}%"></i>`:""}</div><span>${a(i.label)}</span></div>`}).join("")}</div>`}if(t.t==="kv")return`<div class="fr-kv">${(t.items||[]).map(e=>`<div class="fr-kvi"><b>${a(e[0])}</b><span>${a(o&&e[2]?e[2]:e[1])}</span></div>`).join("")}</div>`;if(t.t==="action"){const e=o&&t.plainTitle?t.plainTitle:t.title,i=o&&t.plain?t.plain:t.text,n=o&&Array.isArray(t.plainSteps)&&t.plainSteps.length?t.plainSteps:t.steps,r=o&&t.plainWatch?t.plainWatch:t.watch,c=Array.isArray(n)&&n.length?`<ol class="fr-steps">${n.map(s=>`<li>${a(s)}</li>`).join("")}</ol>`:"",d=t.avoid?`<p class="fr-avoid"><i>不要</i>${a(t.avoid)}</p>`:"",l=r?`<p class="fr-watch"><i>怎么验</i>${a(r)}</p>`:"";return`<div class="fr-act"><b>${a(t.p)}　${a(e)}</b><p>${a(i)}</p>${c}${d}${l}</div>`}return t.t==="evidence"?`<div class="fr-ebox"><b>${a(t.h||"本页依据")}</b>${(t.items||[]).map(e=>`<span>${a(e)}</span>`).join("")}</div>`:t.t==="note"?`<p class="fr-note">${a(o&&t.plain?t.plain:t.text)}</p>`:""}function rt(t){const o=t.id==="appendix"?34:at,e=4.6+(t.lead?Math.ceil(String(t.lead).length/46)*1.25:0),i=[];let n=[],r=0;const c=()=>{n.length&&(i.push(n),n=[],r=0)},d=(s,m)=>{n.length&&r+m>o&&c(),n.push(s),r+=m},l=(t.prose||[]).map(s=>({t:"prose",text:s})).concat(t.blocks||[]);for(const s of l){let m=s;for(;m;){const f=O(m);if(f>o&&m.t==="list"&&(m.items||[]).length>1){const h=m.items.slice();let y=0,$=0;for(;y<h.length;){const x=O({...m,items:[h[y]]});if(y>0&&$+x+.8>o)break;$+=x,y+=1}d({...m,items:h.slice(0,y)},$);const v=h.slice(y);m=v.length?{...m,items:v}:null;continue}d(m,f),m=null}}if(c(),i.length&&e>o*.4&&i[0].length>1){const s=i[0].shift();s&&i.unshift([s])}return i.length?i:[[]]}function nt(t,o){if(!t||!Array.isArray(t.plates)||!t.plates.length)return[];const e=o&&o.edition==="plain"&&Array.isArray(t.platesPlain)&&t.platesPlain.length?t.platesPlain:t.plates,i=!!(o&&o.edition==="plain"&&Array.isArray(t.platesPlain)&&t.platesPlain.length),n=t&&t.ctxBrief||null,r=W(),c=[];return e.forEach(d=>{const l=n&&r&&!i?Object.assign({},d,{prose:r.proseOf(d.id,n)}):d;rt(l).forEach((m,f)=>{c.push(w({plate:`${l.no}、${l.kicker||""}`,right:f?`${l.no}、（续）`:l.right||`${l.no}、`,sys:t.system==="ziwei"?"紫微":"八字",page:k,foot:o.foot},`
+          ${f===0?`<h1 class="fr-title">${a(l.title)}</h1>
+            ${l.lead?`<p class="fr-lead">${a(l.lead)}</p>`:""}`:`<div class="fr-cont">${a(l.title)}（续）</div>`}
+          ${m.map(h=>it(h,i)).join("")}
+        `))})}),c}function ot(t,o,e){if(!t||!t.rows)return"";const i=!!(e&&e.edition==="plain"),n=t.meta||{},r=i&&n.plainStructureText||n.structureText||"",c=t.cross||[],d=c.reduce((g,b)=>{const S=b.conclusion==="一致"?"same":b.conclusion==="同向"?"along":b.conclusion==="待核"?"pending":"tension";return g[S]+=1,g},{same:0,along:0,tension:0,pending:0}),l=["strength","medicine","pattern","agreement"].map(g=>[g,t.scores&&t.scores[g]]).filter(g=>g[1]).map(([g,b])=>{const S=g==="agreement"&&c.length?[d.same&&`${d.same} 一致`,d.along&&`${d.along} 同向`,d.tension&&`${d.tension} 张力`,d.pending&&`${d.pending} 待核`].filter(Boolean):[],_=!!b.pending,K=_?`${d.pending} 处待核`:S.length?`${S.join(" · ")} → ${b.score}（加权）`:"";return`<div class="ov-card"><b>${a(i&&b.plainLabel||b.label)}</b><i>${_?"—":a(b.score)}</i><s>${_?"待核":a(b.level.label)}</s><p>${a(i&&b.plainNote||b.note||"")}${K?`<em>${a(K)}</em>`:""}</p></div>`}).join(""),s=c.map(g=>`<tr><th>${a(g.topic)}</th><td>${a(i&&g.plainBazi||g.bazi)}</td><td class="dim">${a(i&&g.plainZiwei||g.ziwei)}</td><td>${a(g.conclusion)}</td></tr>`).join(""),m=`<tr><th>维度</th>${(t.stages||[]).map(g=>`<th>${a(g.label)}</th>`).join("")}</tr>`,f=(t.rows||[]).map(g=>`<tr><th>${a(g.label)}</th>${g.cells.map(b=>`<td class="lv-${b.level}"><b>${b.score}</b><s>${a(b.levelLabel)}</s></td>`).join("")}</tr>`).join(""),h=t.stages||[],y=Number(String(t.meta&&t.meta.birth||"").slice(0,4))||0,$=new Set((t.keyYears||[]).map(g=>{const b=g.year-y;return h.findIndex(S=>b>=S.from&&b<=S.to)}).filter(g=>g>=0)),v=(t.rows||[]).flatMap(g=>g.cells.map(b=>b.score)),x=Math.min(...v),G=Math.max(...v),wt=g=>v.length?G-x>=20?Math.round(25+(g-x)/(G-x)*75):Math.round(20+Math.max(0,Math.min(100,g))*.8):60,xt=(t.rows||[]).map(g=>`<div><span>${a(g.label)}</span><div class="ov-g5">${g.cells.map((b,S)=>`<i class="${b.level==="shun"||b.level==="ping"?"hi ":""}${$.has(S)?"k":""}" style="height:${wt(b.score)}%"></i>`).join("")}</div></div>`).join(""),zt=(i?t.plainConclusion||t.conclusion:t.conclusion||[]).map((g,b)=>`<p><b>${["定","看","界"][b]||"·"}</b>${a(g)}</p>`).join(""),I=(t.keyYears||[]).slice(0,5),St=I.length?I.map(g=>`${g.year}（${i&&g.plainTitle||g.title}）`).join("　·　"):t.keyYearsNote||"—";return w({plate:"总览",right:a(r).slice(0,40),sys:j[o.system]||o.system||"",page:k,foot:e.foot},`
       <div class="eyebrow">Overview</div>
       <h1 class="rt ov-h1">总览</h1>
       <p class="dim" style="font-size:8.2pt;margin:0 0 3.2mm">
-        ${e(t.meta&&t.meta.pillars||"")}　·　${e(t.meta&&t.meta.birth||"")}　·　${e((t.meta&&t.meta.gender)==="female"?"坤造":"乾造")}
+        ${a(t.meta&&t.meta.pillars||"")}　·　${a(t.meta&&t.meta.birth||"")}　·　${a((t.meta&&t.meta.gender)==="female"?"坤造":"乾造")}
         　·　结构分是清晰度，不是概率。
       </p>
       <div class="ov">
-        <div><div class="ov-scores">${o}</div>
+        <div><div class="ov-scores">${l}</div>
           <p class="ov-legend"><b>结构分</b> ≥75 顺　60–74 平　40–59 紧　&lt;40 弱　·　柱底竖线＝关键年落在这一段　·　柱高为本盘相对高低，非绝对分</p>
         </div>
 
@@ -541,83 +567,83 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
           <table class="ov ov-x">
             <colgroup><col style="width:18%"><col style="width:30%"><col style="width:36%"><col style="width:16%"></colgroup>
             <thead><tr><th>议题</th><th>八字给出的</th><th>紫微给出的</th><th>结论</th></tr></thead>
-          <tbody>${c}</tbody></table></div>
+          <tbody>${s}</tbody></table></div>
 
         <div><p class="ov-h">五个阶段，六处看什么</p>
           <table class="ov ov-t">
             <colgroup><col style="width:15mm">${(t.stages||[]).map(()=>"<col>").join("")}</colgroup>
-            <thead>${d}</thead><tbody>${m}</tbody></table></div>
+            <thead>${m}</thead><tbody>${f}</tbody></table></div>
 
-        <div><p class="ov-h">走势</p><div class="ov-band">${j}</div></div>
+        <div><p class="ov-h">走势</p><div class="ov-band">${xt}</div></div>
 
-        <div class="ov-concl">${ht}</div>
-        <p class="ov-foot">要紧的年份：${e(ut)}</p>
+        <div class="ov-concl">${zt}</div>
+        <p class="ov-foot">要紧的年份：${a(St)}</p>
       </div>
-    `)}function tt(t,a){const i=(t.liunian||[]).slice(0,10);if(!i.length)return"";const r=(t.dayun&&t.dayun.list||[]).find(o=>{const c=Number(String(o.fromDate||"").slice(0,4)),d=Number(String(o.toDate||"").slice(0,4)),m=new Date().getFullYear();return m>=c&&m<=d}),n=i.map(o=>`<tr>
-      <td class="num">${e(o.year)}</td>
-      <td class="num dim">${e(o.age!=null?o.age:"")}</td>
-      <td style="padding-left:5mm"><b>${e(o.ganzhi)}</b></td>
-      <td>${e(o.stemTenGod||"")}</td>
-      <td>${e(o.luck&&o.luck.tier||"—")}<span class="dim">${o.luck&&o.luck.score!=null?" "+w(o.luck.score,1):""}</span></td>
-      <td class="dim">${e((o.relations||[]).join("、")||"—")}</td>
-    </tr>`).join("");return x({plate:"PLATE · 逐年",right:r?`当运 ${r.ganzhi}`:"",sys:"八字",page:k,foot:a.foot},`
+    `)}function st(t,o){const e=(t.liunian||[]).slice(0,10);if(!e.length)return"";const i=(t.dayun&&t.dayun.list||[]).find(r=>{const c=Number(String(r.fromDate||"").slice(0,4)),d=Number(String(r.toDate||"").slice(0,4)),l=new Date().getFullYear();return l>=c&&l<=d}),n=e.map(r=>`<tr>
+      <td class="num">${a(r.year)}</td>
+      <td class="num dim">${a(r.age!=null?r.age:"")}</td>
+      <td style="padding-left:5mm"><b>${a(r.ganzhi)}</b></td>
+      <td>${a(r.stemTenGod||"")}</td>
+      <td>${a(r.luck&&r.luck.tier||"—")}<span class="dim">${r.luck&&r.luck.score!=null?" "+z(r.luck.score,1):""}</span></td>
+      <td class="dim">${a((r.relations||[]).join("、")||"—")}</td>
+    </tr>`).join("");return w({plate:"逐年",right:i?`当运 ${i.ganzhi}`:"",sys:"八字",page:k,foot:o.foot},`
       <div class="eyebrow">Years</div>
       <h1 class="rt">往后十年</h1>
-      <p class="dim" style="font-size:9pt">${e(r?`当前大运 ${r.ganzhi}（${r.stemTenGod||""}），${String(r.fromDate||"").slice(0,10)} 起。`:"")}
+      <p class="dim" style="font-size:9pt">${a(i?`当前大运 ${i.ganzhi}（${i.stemTenGod||""}），${String(i.fromDate||"").slice(0,10)} 起。`:"")}
         吉凶档只按干支喜忌折算，不替代具体判断。</p>
       <table class="rt">
         <thead><tr><th class="num">年</th><th class="num">岁</th><th>干支</th><th>十神</th><th>吉凶</th><th>关系</th></tr></thead>
         <tbody>${n}</tbody>
       </table>
-      ${i.filter(o=>o.suiyun&&(o.suiyun.signals||[]).length).slice(0,3).map(o=>`<p style="font-size:9pt">
-        <span class="gold">${e(o.year)}</span>　${e((o.suiyun.signals||[]).map(c=>c.detail||[c.type,c.target].filter(Boolean).join("·")).join("；"))}</p>`).join("")}
-    `)}const et={巳:[1,1],午:[1,2],未:[1,3],申:[1,4],酉:[2,4],戌:[3,4],亥:[4,4],子:[4,3],丑:[4,2],寅:[4,1],卯:[3,1],辰:[2,1]};function at(t,a){const i=t.palaces||[];if(i.length!==12)return"";const r=i.map(o=>{const c=et[o.branch]||[1,1],d=(o.stars||[]).map(m=>{const s=m.type==="主星";return`${s?"<b>":""}${e(m.name)}${m.brightness?`<i>${e(m.brightness)}</i>`:""}${m.mutagen?`<i>化${e(m.mutagen)}</i>`:""}${s?"</b>":""}`}).join("　");return`<div class="c${o.isSoul||o.isBody?" hit":""}" style="grid-row:${c[0]};grid-column:${c[1]}">
-        <div class="h"><b>${e(o.palace)}</b><span>${e(o.ganzhi)}${o.isBody?" · 身":""}</span></div>
+      ${e.filter(r=>r.suiyun&&(r.suiyun.signals||[]).length).slice(0,3).map(r=>`<p style="font-size:9pt">
+        <span class="gold">${a(r.year)}</span>　${a((r.suiyun.signals||[]).map(c=>c.detail||[c.type,c.target].filter(Boolean).join("·")).join("；"))}</p>`).join("")}
+    `)}const lt={巳:[1,1],午:[1,2],未:[1,3],申:[1,4],酉:[2,4],戌:[3,4],亥:[4,4],子:[4,3],丑:[4,2],寅:[4,1],卯:[3,1],辰:[2,1]};function pt(t,o){const e=t.palaces||[];if(e.length!==12)return"";const i=e.map(r=>{const c=lt[r.branch]||[1,1],d=(r.stars||[]).map(l=>{const s=l.type==="主星";return`${s?"<b>":""}${a(l.name)}${l.brightness?`<i>${a(l.brightness)}</i>`:""}${l.mutagen?`<i>化${a(l.mutagen)}</i>`:""}${s?"</b>":""}`}).join("　");return`<div class="c${r.isSoul||r.isBody?" hit":""}" style="grid-row:${c[0]};grid-column:${c[1]}">
+        <div class="h"><b>${a(r.palace)}</b><span>${a(r.ganzhi)}${r.isBody?" · 身":""}</span></div>
         <div class="st">${d||'<span class="dim">—</span>'}</div>
-        <div class="ft">${o.daxian?`大限 ${e(o.daxian.start)}–${e(o.daxian.end)}`:""}${(o.selfHua||[]).length?"　自化 "+e(o.selfHua.map(m=>`${m.star}化${m.type}`).join(" ")):""}</div>
-      </div>`}).join(""),n=(t.patterns||[]).slice(0,3).map(o=>`<tr>
-      <td><b>${e(o.name)}</b></td><td class="dim">${e(o.evidence||"")}</td>
-      <td class="nowrap">${e(o.status==="broken"?"破格":o.status==="ok"?"成格":o.status||"")}</td>
-      <td class="dim" style="font-size:8pt">${e((o.breaks||[]).join("；")||"—")}</td></tr>`).join("");return x({plate:"PLATE · 十二宫",right:`${e(t.soul&&t.soul.ganzhi||"")}`,sys:"紫微",page:k,foot:a.foot,cls:"zw-page"},`
+        <div class="ft">${r.daxian?`大限 ${a(r.daxian.start)}–${a(r.daxian.end)}`:""}${(r.selfHua||[]).length?"　自化 "+a(r.selfHua.map(l=>`${l.star}化${l.type}`).join(" ")):""}</div>
+      </div>`}).join(""),n=(t.patterns||[]).slice(0,3).map(r=>`<tr>
+      <td><b>${a(r.name)}</b></td><td class="dim">${a(r.evidence||"")}</td>
+      <td class="nowrap">${a(r.status==="broken"?"破格":r.status==="formed"||r.status==="ok"?"成格":r.status==="n/a"?"未判":r.status||"")}</td>
+      <td class="dim" style="font-size:8pt">${a((r.breaks||[]).join("；")||"—")}</td></tr>`).join("");return w({plate:"十二宫",right:`${a(t.soul&&t.soul.ganzhi||"")}`,sys:"紫微",page:k,foot:o.foot,cls:"zw-page"},`
       <div class="eyebrow">The Twelve Palaces</div>
       <h1 class="rt">十二宫全图</h1>
       <div class="zw">
-        ${r}
+        ${i}
         <div class="mid">
-          <div class="t">${e(t.bureau&&t.bureau.name||"")}</div>
+          <div class="t">${a(t.bureau&&t.bureau.name||"")}</div>
           <div class="m">
-            <span>命宫</span><b>${e(t.soul&&t.soul.branch||"")}　${e(t.soul&&t.soul.ganzhi||"")}</b>
-            <span>身宫</span><b>${e(t.body&&t.body.palace||"")}</b>
-            <span>命主</span><b>${e(t.lifeMaster||"")}</b>
-            <span>身主</span><b>${e(t.bodyMaster||"")}</b>
-            <span>大限</span><b>${e(t.daxian&&t.daxian.rule||"")}</b>
+            <span>命宫</span><b>${a(t.soul&&t.soul.branch||"")}　${a(t.soul&&t.soul.ganzhi||"")}</b>
+            <span>身宫</span><b>${a(t.body&&t.body.palace||"")}</b>
+            <span>命主</span><b>${a(t.lifeMaster||"")}</b>
+            <span>身主</span><b>${a(t.bodyMaster||"")}</b>
+            <span>大限</span><b>${a(t.daxian&&t.daxian.rule||"")}</b>
           </div>
         </div>
       </div>
       ${n?`<h2 class="rt">格局</h2><table class="rt pat">
         <colgroup><col style="width:24mm"><col><col style="width:14mm"><col style="width:56mm"></colgroup>
         <thead><tr><th>格局</th><th>依据</th><th>状态</th><th>破格条件</th></tr></thead><tbody>${n}</tbody></table>`:""}
-    `)}function it(t,a,i){const r=a&&(a.limits||a.caveats)||[],n=(Array.isArray(r)?r:[r]).filter(Boolean).slice(0,6);return x({plate:"PLATE · 依据",right:"方法与边界",sys:S[t.system]||t.system||"",page:k,foot:i.foot},`
+    `)}function ct(t,o,e){const i=o&&(o.limits||o.caveats)||[],n=(Array.isArray(i)?i:[i]).filter(Boolean).slice(0,6);return w({plate:"依据",right:"方法与边界",sys:j[t.system]||t.system||"",page:k,foot:e.foot},`
       <div class="eyebrow">Method</div>
       <h1 class="rt">这份报告怎么读</h1>
       <p>本页由插件在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
       <h2 class="rt">已知边界</h2>
       ${n.length?`<ul style="margin:0 0 4mm;padding-left:5mm;font-size:9.4pt;line-height:1.9;color:#b9b1a0">
-        ${n.map(o=>`<li>${e(typeof o=="string"?o:o.text||o.note||"")}</li>`).join("")}
+        ${n.map(r=>`<li>${a(typeof r=="string"?r:r.text||r.note||"")}</li>`).join("")}
       </ul>`:'<p class="dim">未附边界说明，以页面「方法与验证」为准。</p>'}
       <h2 class="rt">出处</h2>
       <div class="meta">
-        <div><span>版本</span><b>v${e(i.ver||"")}</b></div>
-        <div><span>盘号</span><b>${e(t.shortId||"—")}</b></div>
-        <div><span>体系</span><b>${e(S[t.system]||t.system||"—")}</b></div>
-        <div><span>生成</span><b>${e(i.stamp||"")}</b></div>
+        <div><span>版本</span><b>v${a(e.ver||"")}</b></div>
+        <div><span>盘号</span><b>${a(t.shortId||"—")}</b></div>
+        <div><span>体系</span><b>${a(j[t.system]||t.system||"—")}</b></div>
+        <div><span>生成</span><b>${a(e.stamp||"")}</b></div>
       </div>
       <p class="dim" style="margin-top:8mm;font-size:8.6pt">内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
       <div style="margin-top:auto;text-align:center">
         <div class="brand-mark">烛微命盘</div>
         <div class="dim" style="font-size:7.5pt;letter-spacing:.24em;margin-top:2mm">ZHUWEI YANXI · LOCAL COMPUTATION</div>
       </div>
-    `)}function C(t,a){const i=t&&t.r||null;if(!i)return null;const r=t&&t.it||null,n={ver:typeof window<"u"&&window.__MP_VER||"",stamp:T(),datetime:[t.date,t.time].filter(Boolean).join(" "),sub:[t.date,t.time].filter(Boolean).join("　")+(t.gender?`　·　${t.gender==="female"?"坤造":"乾造"}`:"")+(t.address?`　·　${t.address}`:""),title2:i.system==="bazi"?[(i.dayMaster&&i.dayMaster.stem||"")+(i.dayMaster&&i.dayMaster.element||""),(i.pillars&&i.pillars.month&&i.pillars.month.branch||"")+"月",i.strength&&i.strength.level||""].filter(Boolean).join("　·　"):"",...a||{}},o=[],c=()=>o.length,d=b=>{b&&o.push(b)},m=r&&r.fullRead||null;m&&(n.fr=m),d(H(i,r,n));const s=r&&r.overview||m&&m.overview||null;s&&d(Q(s,i,n)),i.system==="bazi"?d(V(i,n)):i.system==="ziwei"&&d(at(i,n)),(i.system==="bazi"||i.system==="ziwei")&&m?J(m,n).forEach(d):(i.system==="bazi"&&d(X(i,r,n)),K(r,n).forEach(d),i.system==="bazi"&&d(tt(i,n)));const f=o.length+1,p=b=>`${String(b+1).padStart(2,"0")} / ${String(f).padStart(2,"0")}`,g=(b,j)=>b.split(k).join(p(j)),y=o.map((b,j)=>g(b,j)).join(""),$=g(it(i,r,{...n}),f-1);return{html:y+$,pages:f,css:E}}let u=null,F=!1;const l={last:null,mode:"auto",theme:"dark",mq:null,onMq:null,mo:null,docs:Object.create(null),scale:1,fit:!0,onResize:null},rt=.4,nt=2.4;function ot(){if(F)return;F=!0;const t=document.createElement("style");t.setAttribute("data-plugin","@local/metaphysics-report"),t.textContent=E,document.head.appendChild(t)}function st(){return u&&u.isConnected||(ot(),u=document.createElement("div"),u.id="mp-report",u.className="mp-rt",u.setAttribute("role","dialog"),u.setAttribute("aria-modal","true"),u.setAttribute("aria-label","精装 PDF 预览"),document.body.appendChild(u)),u}function O(){const t=(i,r,n)=>{const o=c=>(c/=255,c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*o(i)+.7152*o(r)+.0722*o(n)},a=i=>{const r=i&&i.match(/rgba?\(([^)]+)\)/);if(!r)return null;const n=r[1].split(",").map(Number);return{r:n[0],g:n[1],b:n[2],a:n[3]==null?1:n[3]}};try{const i=document.documentElement,r=document.body,n=[i&&i.getAttribute("data-theme"),i&&i.getAttribute("data-color-mode"),r&&r.getAttribute("data-theme")].filter(Boolean).join(" ").toLowerCase();if(/dark|night|black/.test(n))return"dark";if(/light|day|white/.test(n))return"light";const o=[i&&i.className,r&&r.className].filter(Boolean).join(" ").toLowerCase();if(/(?:^|[\s-])(dark|night|theme-dark|dsh-dark)(?:$|[\s-])/.test(o))return"dark";if(/(?:^|[\s-])(light|theme-light|dsh-light)(?:$|[\s-])/.test(o))return"light";let c=null;for(let d=r;d&&!c;d=d.parentElement){const m=a(getComputedStyle(d).backgroundColor);m&&m.a>.5&&(c=m)}if(c){const d=t(c.r,c.g,c.b);if(d<.25)return"dark";if(d>.72)return"light"}if(r){const d=a(getComputedStyle(r).color);if(d&&t(d.r,d.g,d.b)>.6)return"dark"}}catch{}try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch{return"light"}}function A(){if(!u||!l.last)return;l.theme=l.mode==="auto"?O():l.mode,u.classList.toggle("lt",l.theme==="light"),document.body.classList.toggle("mp-lt",l.theme==="light");const t=u.querySelector(".mp-rt-bar .tip");t&&(t.textContent=l.theme==="light"?"浅色纸面 · 直接打印，省墨":"深色纸面 · 打印时勾选「背景图形」"),u.querySelectorAll("[data-rt-theme]").forEach(n=>{n.setAttribute("aria-pressed",String(n.getAttribute("data-rt-theme")===l.mode))});const a=u.querySelector(".mp-rt-stage");if(!a)return;let i=l.docs[l.theme];if(!i){let n=null;try{n=C(l.last,{theme:l.theme})}catch(o){console.error("[metaphysics] 排版导出失败",o)}if(!n)return;i=l.docs[l.theme]={html:n.html,pfs:null}}const r=u.scrollTop;a.innerHTML=i.html,i.pfs?gt(u,i.pfs):i.pfs=ft(u),q(u),u.scrollTop=r}function lt(){const t=l.theme==="light"?"dark":"light";if(!l.last||l.docs[t])return;const a=()=>{if(!(!l.last||l.docs[t]))try{const i=C(l.last,{theme:t});i&&(l.docs[t]={html:i.html,pfs:null})}catch{}};typeof requestIdleCallback=="function"?requestIdleCallback(a,{timeout:2500}):setTimeout(a,400)}function pt(){B();try{const t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");t&&typeof t.addEventListener=="function"&&(l.mq=t,l.onMq=()=>{l.mode==="auto"&&A()},t.addEventListener("change",l.onMq))}catch{}try{typeof MutationObserver=="function"&&(l.mo=new MutationObserver(()=>{l.mode==="auto"&&A()}),l.mo.observe(document.documentElement,{attributes:!0,attributeFilter:["class","data-theme","data-color-mode","style"]}))}catch{}}function B(){if(l.mq&&l.onMq)try{l.mq.removeEventListener("change",l.onMq)}catch{}if(l.mq=null,l.onMq=null,l.mo)try{l.mo.disconnect()}catch{}l.mo=null}function P(){B(),document.body.classList.remove("mp-reporting","mp-lt"),u&&(u.remove(),u=null),document.removeEventListener("keydown",_),l.onResize&&(window.removeEventListener("resize",l.onResize),l.onResize=null),l.last=null,l.fit=!0,l.scale=1,l.docs=Object.create(null)}function _(t){t.key==="Escape"&&(t.preventDefault(),P())}function ct(t){const a=t.target&&t.target.closest?t.target.closest("[data-rt],[data-rt-theme],[data-rt-zoom]"):null;if(a){if(a.dataset.rtTheme){l.mode=a.dataset.rtTheme,A();return}if(a.dataset.rtZoom){mt(a.dataset.rtZoom);return}if(a.dataset.rt==="close"&&P(),a.dataset.rt==="print")try{window.print()}catch(i){console.error(i)}}}function mt(t){if(!u)return;const a=u.querySelector(".mp-rt-stage");if(a){if(t==="fit")l.fit=!0;else{const i=Number(a.style.getPropertyValue("--rt-scale"))||l.scale||1;l.fit=!1;const r=t==="in"?i*1.15:i/1.15;l.scale=Math.min(nt,Math.max(rt,r))}q(u)}}function dt(t,a){let i=null;try{i=C(t)}catch(o){console.error("[metaphysics] 排版导出失败",o)}if(!i){alert("这张盘还没有可导出的结果。");return}P(),l.last=t,l.mode=a&&a.theme||"auto",l.fit=!0,l.scale=1;const r=st(),n=`<div class="mp-rt-bar">
+    `)}function A(t,o){const e=t&&t.r||null;if(!e)return null;const i=t&&t.it||null,n={ver:typeof window<"u"&&window.__MP_VER||"",stamp:T(),datetime:[t.date,t.time].filter(Boolean).join(" "),sub:[t.date,t.time].filter(Boolean).join("　")+(t.gender?`　·　${t.gender==="female"?"坤造":"乾造"}`:"")+(t.address?`　·　${t.address}`:""),title2:e.system==="bazi"?[(e.dayMaster&&e.dayMaster.stem||"")+(e.dayMaster&&e.dayMaster.element||""),(e.pillars&&e.pillars.month&&e.pillars.month.branch||"")+"月",e.strength&&e.strength.level||""].filter(Boolean).join("　·　"):"",...o||{}},r=[],c=()=>r.length,d=v=>{v&&r.push(v)},l=i&&i.fullRead||null;l&&(n.fr=l),d(V(e,i,n));const s=i&&i.overview||l&&l.overview||null;if(s&&d(ot(s,e,n)),e.system==="bazi"?d(J(e,n)):e.system==="ziwei"&&d(pt(e,n)),(e.system==="bazi"||e.system==="ziwei")&&l)nt(l,n).forEach(d);else{e.system==="bazi"&&d(Q(e,i,n));const v=et(i,n);v.length?v.forEach(d):d(tt(e,n)),e.system==="bazi"&&d(st(e,n))}const m=r.length+1,f=v=>`${String(v+1).padStart(2,"0")} / ${String(m).padStart(2,"0")}`,h=(v,x)=>v.split(k).join(f(x)),y=r.map((v,x)=>h(v,x)).join(""),$=h(ct(e,i,{...n}),m-1);return{html:y+$,pages:m,css:q}}let u=null,B=!1;const p={last:null,mode:"auto",theme:"dark",edition:"evidence",hasPlain:!1,mq:null,onMq:null,mo:null,docs:Object.create(null),scale:1,fit:!0,onResize:null},dt=.4,mt=2.4;function ft(){if(B)return;B=!0;const t=document.createElement("style");t.setAttribute("data-plugin","@local/metaphysics-report"),t.textContent=q,document.head.appendChild(t)}function gt(){return u&&u.isConnected||(ft(),u=document.createElement("div"),u.id="mp-report",u.className="mp-rt",u.setAttribute("role","dialog"),u.setAttribute("aria-modal","true"),u.setAttribute("aria-label","精装 PDF 预览"),document.body.appendChild(u)),u}function F(){const t=(e,i,n)=>{const r=c=>(c/=255,c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4));return .2126*r(e)+.7152*r(i)+.0722*r(n)},o=e=>{const i=e&&e.match(/rgba?\(([^)]+)\)/);if(!i)return null;const n=i[1].split(",").map(Number);return{r:n[0],g:n[1],b:n[2],a:n[3]==null?1:n[3]}};try{const e=document.documentElement,i=document.body,n=[e&&e.getAttribute("data-theme"),e&&e.getAttribute("data-color-mode"),i&&i.getAttribute("data-theme")].filter(Boolean).join(" ").toLowerCase();if(/dark|night|black/.test(n))return"dark";if(/light|day|white/.test(n))return"light";const r=[e&&e.className,i&&i.className].filter(Boolean).join(" ").toLowerCase();if(/(?:^|[\s-])(dark|night|theme-dark|dsh-dark)(?:$|[\s-])/.test(r))return"dark";if(/(?:^|[\s-])(light|theme-light|dsh-light)(?:$|[\s-])/.test(r))return"light";let c=null;for(let d=i;d&&!c;d=d.parentElement){const l=o(getComputedStyle(d).backgroundColor);l&&l.a>.5&&(c=l)}if(c){const d=t(c.r,c.g,c.b);if(d<.25)return"dark";if(d>.72)return"light"}if(i){const d=o(getComputedStyle(i).color);if(d&&t(d.r,d.g,d.b)>.6)return"dark"}}catch{}try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch{return"light"}}function M(){if(!u||!p.last)return;p.theme=p.mode==="auto"?F():p.mode,u.classList.toggle("lt",p.theme==="light"),document.body.classList.toggle("mp-lt",p.theme==="light");const t=u.querySelector(".mp-rt-bar .tip");t&&(t.textContent=p.theme==="light"?"浅色纸面 · 直接打印，省墨":"深色纸面 · 打印时勾选「背景图形」"),u.querySelectorAll("[data-rt-theme]").forEach(r=>{r.setAttribute("aria-pressed",String(r.getAttribute("data-rt-theme")===p.mode))}),u.querySelectorAll("[data-rt-edition]").forEach(r=>{r.setAttribute("aria-pressed",String(r.getAttribute("data-rt-edition")===p.edition))});const o=u.querySelector(".mp-rt-stage");if(!o)return;const e=p.theme+"|"+p.edition;let i=p.docs[e];if(!i){let r=null;try{r=A(p.last,{theme:p.theme,edition:p.edition})}catch(c){console.error("[metaphysics] 排版导出失败",c)}if(!r){o.innerHTML='<div class="mp-rt-fail">这张盘的结果不完整，排版没跑出来。关掉预览重新排一次盘再看。</div>';return}i=p.docs[e]={html:r.html,pfs:null}}const n=u.scrollTop;o.innerHTML=i.html,i.pfs?kt(u,i.pfs):i.pfs=$t(u),E(u),u.scrollTop=n}function ht(){const t=p.theme==="light"?"dark":"light",o=t+"|"+p.edition;if(!p.last||p.docs[o])return;const e=()=>{if(!(!p.last||p.docs[o]))try{const i=A(p.last,{theme:t,edition:p.edition});i&&(p.docs[o]={html:i.html,pfs:null})}catch{}};typeof requestIdleCallback=="function"?requestIdleCallback(e,{timeout:2500}):setTimeout(e,400)}function ut(){Y();try{const t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");t&&typeof t.addEventListener=="function"&&(p.mq=t,p.onMq=()=>{p.mode==="auto"&&M()},t.addEventListener("change",p.onMq))}catch{}try{typeof MutationObserver=="function"&&(p.mo=new MutationObserver(()=>{p.mode==="auto"&&M()}),p.mo.observe(document.documentElement,{attributes:!0,attributeFilter:["class","data-theme","data-color-mode","style"]}))}catch{}}function Y(){if(p.mq&&p.onMq)try{p.mq.removeEventListener("change",p.onMq)}catch{}if(p.mq=null,p.onMq=null,p.mo)try{p.mo.disconnect()}catch{}p.mo=null}function C(){Y(),document.body.classList.remove("mp-reporting","mp-lt"),u&&(u.remove(),u=null),document.removeEventListener("keydown",H),p.onResize&&(window.removeEventListener("resize",p.onResize),p.onResize=null),p.last=null,p.fit=!0,p.scale=1,p.edition="evidence",p.hasPlain=!1,p.docs=Object.create(null)}function H(t){t.key==="Escape"&&(t.preventDefault(),C())}function vt(t){const o=t.target&&t.target.closest?t.target.closest("[data-rt],[data-rt-theme],[data-rt-edition],[data-rt-zoom]"):null;if(o){if(o.dataset.rtTheme){p.mode=o.dataset.rtTheme,M();return}if(o.dataset.rtEdition){D(o.dataset.rtEdition);return}if(o.dataset.rtZoom){bt(o.dataset.rtZoom);return}if(o.dataset.rt==="close"&&C(),o.dataset.rt==="print"){const e=u.querySelector(".mp-rt-stage");if(!(e?e.querySelectorAll(".sheet").length:0)){alert("纸面还没排出来，等一秒或重新打开预览再打印。");return}try{window.print()}catch(n){console.error(n)}}}}function bt(t){if(!u)return;const o=u.querySelector(".mp-rt-stage");if(o){if(t==="fit")p.fit=!0;else{const e=Number(o.style.getPropertyValue("--rt-scale"))||p.scale||1;p.fit=!1;const i=t==="in"?e*1.15:e/1.15;p.scale=Math.min(mt,Math.max(dt,i))}E(u)}}function D(t){const o=t==="plain"?"plain":"evidence";p.edition!==o&&(p.edition=o,u&&p.last&&M())}async function yt(t,o){if(!window.__MP_PROSE&&window.__mpReq)try{await window.__mpReq.async("./client.prose.js")}catch(c){console.warn("[metaphysics] 长文层没取到",c)}let e=null;try{e=A(t)}catch(c){console.error("[metaphysics] 排版导出失败",c)}if(!e){alert("这张盘还没有可导出的结果。");return}C(),p.last=t,p.mode=o&&o.theme||"auto",p.fit=!0,p.scale=1;const i=t&&t.it&&t.it.fullRead||null;p.hasPlain=!!(i&&Array.isArray(i.platesPlain)&&i.platesPlain.length),window.__MP_DBG&&console.info("[mp-open]",JSON.stringify({has:p.hasPlain,it:!!(t&&t.it),keys:i?Object.keys(i).slice(0,14):null,pl:i?typeof i.platesPlain:"none",len:i&&Array.isArray(i.platesPlain)?i.platesPlain.length:-1})),p.edition="evidence";const n=gt(),r=`<div class="mp-rt-bar${p.hasPlain?" has-edition":""}">
         <b>精装 PDF · 预览</b>
         <span class="sp"></span>
         <span class="seg" role="group" aria-label="纸面外观">
@@ -625,6 +651,10 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
           <button type="button" data-rt-theme="dark" aria-pressed="false" title="墨底鎏金，适合屏幕阅读">深色</button>
           <button type="button" data-rt-theme="light" aria-pressed="false" title="宣纸赭石，直接打印省墨">浅色</button>
         </span>
+        ${p.hasPlain?`<span class="seg seg-ed" role="group" aria-label="版别">
+          <button type="button" data-rt-edition="evidence" aria-pressed="true" title="依据与断语都在，篇幅长">依据版</button>
+          <button type="button" data-rt-edition="plain" aria-pressed="false" title="只留断语，篇幅短">断语版</button>
+        </span>`:""}
         <span class="tip"></span>
         <span class="zoom" role="group" aria-label="预览缩放">
           <button type="button" data-rt-zoom="out" title="缩小纸面">−</button>
@@ -633,6 +663,6 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
           <button type="button" data-rt-zoom="fit" aria-pressed="true" title="撑满可视宽度">适应</button>
         </span>
         <button type="button" class="pri" data-rt="print">打印 / 存为 PDF</button>
-        <button type="button" data-rt="close">关闭</button>
+        <button type="button" data-rt="close" title="退出预览，回到结果页（Esc）">← 返回</button>
       </div>
-      <div class="mp-rt-stage"></div>`;r.innerHTML=n,document.body.classList.add("mp-reporting"),document.addEventListener("keydown",_),r.addEventListener("click",ct),A(),r.scrollTop=0,pt(),lt(),l.onResize&&window.removeEventListener("resize",l.onResize),l.onResize=()=>{u&&q(u)},window.addEventListener("resize",l.onResize)}function ft(t){const a=[1,.96,.92,.88,.84],i=[];return t.querySelectorAll(".sheet").forEach((r,n)=>{let o=1;for(const c of a){if(r.scrollHeight-r.clientHeight<=2)break;r.style.setProperty("--pf",String(c)),o=c}i[n]=o}),i}function gt(t,a){let i=0;t.querySelectorAll(".sheet").forEach(r=>{const n=a[i];i+=1,n&&n!==1&&r.style.setProperty("--pf",String(n))})}function q(t){const a=t.querySelector(".mp-rt-stage");if(!a)return;const i=a.clientWidth-20,r=20160/25.4;let n=l.fit?Math.min(1,i/r):l.scale;(!isFinite(n)||n<=0)&&(n=1),l.scale=n,a.style.setProperty("--rt-scale",n.toFixed(4));const o=t.querySelector(".mp-rt-bar .zoom-val");o&&(o.textContent=Math.round(n*100)+"%");const c=t.querySelector('.mp-rt-bar [data-rt-zoom="fit"]');c&&c.setAttribute("aria-pressed",l.fit?"true":"false")}window.__MP_REPORT={build:C,open:dt,close:P,detectTheme:O,CSS:E}})(),{report:window.__MP_REPORT}}});
+      <div class="mp-rt-stage"></div>`;n.innerHTML=r,document.body.classList.add("mp-reporting"),document.addEventListener("keydown",H),n.addEventListener("click",vt),M(),n.scrollTop=0,ut(),ht(),p.onResize&&window.removeEventListener("resize",p.onResize),p.onResize=()=>{u&&E(u)},window.addEventListener("resize",p.onResize)}function $t(t){const o=[1,.96,.92,.88,.84,.8,.76,.72],e=[];return t.querySelectorAll(".sheet").forEach((i,n)=>{let r=1;for(const c of o){if(i.scrollHeight-i.clientHeight<=2)break;i.style.setProperty("--pf",String(c)),r=c}e[n]=r}),e}function kt(t,o){let e=0;t.querySelectorAll(".sheet").forEach(i=>{const n=o[e];e+=1,n&&n!==1&&i.style.setProperty("--pf",String(n))})}function E(t){const o=t.querySelector(".mp-rt-stage");if(!o)return;const e=o.clientWidth-20,i=20160/25.4;let n=p.fit?Math.min(1,e/i):p.scale;(!isFinite(n)||n<=0)&&(n=1),p.scale=n,o.style.setProperty("--rt-scale",n.toFixed(4));const r=t.querySelector(".mp-rt-bar .zoom-val");r&&(r.textContent=Math.round(n*100)+"%");const c=t.querySelector('.mp-rt-bar [data-rt-zoom="fit"]');c&&c.setAttribute("aria-pressed",p.fit?"true":"false")}window.__MP_REPORT={build:A,open:yt,close:C,detectTheme:F,setEdition:D,edition:()=>p.edition,CSS:q}})(),{report:window.__MP_REPORT}}});

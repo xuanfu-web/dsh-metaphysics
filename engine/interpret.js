@@ -343,11 +343,19 @@ function baziInterpret(r) {
     .slice()
     .sort((a, b) => (Number(groups[b]) || 0) - (Number(groups[a]) || 0));
 
+  // 别的格局条目要带状态：破格是「不成」，待定是「条件未全」，假从是「行运助身则不再从」。
+  // 只写名字会把这些讲成既成事实——实测 3312 盘里有 1303 盘的专旺格是破格态。
+  const otherNames = (Array.isArray(frame.geju) ? frame.geju : [])
+    .filter((g) => g.name && g.name !== primary)
+    .map((g) => {
+      const tag = g.status === '破格' ? '（破）' : g.status === '待定' ? '（待定）' : g.status === '假从' ? '（假从）' : '';
+      return `${g.name}${tag}`;
+    });
   const frameworkText = [
     `**日主**：${dm.stem}${dm.element}（${dm.yinYang}${dm.element}）${season ? `生于${season.branch}月，日主在月令「${season.word}」` : ''}，命局${level}（${pick(st, 'score', '—')} 分）${stemP ? `——${stemP.image}之象` : ''}。${st.boundary && st.boundary.near ? `\n**档位临界**：${st.boundary.plain}` : ''}`,
     `**用神**：喜${join(favor) || '—'}（${join(ys.favorRoles || []) || '—'}），忌${join(avoid) || '—'}（${join(ys.avoidRoles || []) || '—'}）。${neutral.length ? `（${join(neutral.map((n) => n.element))} 近零，按中性偏忌看）` : ''}${frameToneOf(level, favorRolesByWeight)}`,
-    `**格局**：${primary}（${pick(frame.primary, 'evidence', '')}）${(Array.isArray(frame.geju) ? frame.geju : []).filter((g) => g.name && g.name !== primary).length
-      ? `，另有${frame.geju.map((g) => g.name).filter((n) => n && n !== primary).join('、')}`
+    `**格局**：${primary}（${pick(frame.primary, 'evidence', '')}）${otherNames.length
+      ? `，另有${otherNames.join('、')}`
       : ''}${frame.patternScore && frame.patternScore.applicable ? `。成格评分 ${frame.patternScore.score}/100（${frame.patternScore.grade}）——${frame.patternScore.pass ? '说的是这条路走得顺，别当成富贵的判词' : '这是贵格标准的结论，不是命差的结论（见格局依据）'}` : ''}。`,
   ].join('\n');
 
@@ -1857,6 +1865,9 @@ import { knowledgeFor, caveatsFor, STATUS_LABEL, KNOWLEDGE_DISCLAIMER } from './
 import { citationSourceOf } from './citations.js';
 import { limitsFor } from './limits.js';
 import { GUIDE } from './guide.js';
+
+// 三层导读（数/象/辞）里点名的「干支、节气、纳甲、十神、宫位」只属于这几套。
+const GUIDE_SYSTEMS = ['bazi', 'ziwei', 'liuyao'];
 import { CLASSIC_BOOKS, suiyunClassicOf, classicOf } from './classics.js';
 
 /**
@@ -2056,7 +2067,11 @@ const withReportMeta = (body, r, ask) => {
     // 能力边界走公共收尾，奇门那条支路也能带上（它不经过正文组装）
     limits: body.limits || limitsFor(r.system),
     // 三层导读：静态内容，放结果里由两套 UI 各自决定怎么折叠，不在引擎里拼 HTML
-    guide: GUIDE,
+    // 三层导读是给「有干支 / 纳甲 / 十神 / 宫位」这几个坐标的体系写的。
+    // 原来无条件挂给所有体系，于是塔罗、梅花、黄历、称骨、奇门、大六壬的正文里
+    // 都出现了「纳甲」「十神」——这些体系里根本没有这几个东西。
+    // 改成白名单：不在这几个体系里的，这一块整体不出（panel-kit 那边有 it.guide ? 保护）。
+    guide: GUIDE_SYSTEMS.includes(r.system) ? GUIDE : null,
     ask,
   }, r, ask);
 };

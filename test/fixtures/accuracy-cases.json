@@ -70,5 +70,40 @@
     "birth": { "datetime": "1980-08-08T12:00", "gender": "female", "place": "武汉", "trueSolar": true, "lateZi": false },
     "facts": [],
     "notes": "正午，生日 8 月 8 日，紧邻立秋。专测交运年份与生日的先后顺序会不会把首步大运整一年推错"
+  },
+  {
+    "id": "X01",
+    "birth": { "datetime": "1900-01-05T08:00", "gender": "male", "place": "北京", "trueSolar": false, "lateZi": false },
+    "facts": [],
+    "extreme": true,
+    "notes": "极端盘：1900 年生，基准年 2026 已过 90 岁窗口。第五轮手搭盘固化——P2 应期/流年表越界、P10 三段人生缺段都靠它复现"
+  },
+  {
+    "id": "X02",
+    "birth": { "datetime": "2099-03-15T10:00", "gender": "male", "place": "北京", "trueSolar": false, "lateZi": false },
+    "facts": [],
+    "extreme": true,
+    "notes": "极端盘：2099 年生，年龄为负、起运在基准年之后。P2/P3/P4 的「未出生」分支靠它复现"
+  },
+  {
+    "id": "X03",
+    "birth": { "datetime": "1982-06-10T12:00", "gender": "male", "place": "北京", "trueSolar": false, "lateZi": false },
+    "facts": [],
+    "extreme": true,
+    "notes": "极端盘：2026 年 44 岁，当前大运 39–48（下一次换运 49 岁）。P8 的写死「45 岁」在这一档与 49 对不上，靠它复现"
+  },
+  {
+    "id": "X04",
+    "birth": { "datetime": "2006-03-08T09:00", "gender": "female", "place": "北京", "trueSolar": false, "lateZi": false },
+    "facts": [],
+    "extreme": true,
+    "notes": "极端盘：2026 年 20 岁，大运只走了两步。P8 验「20 岁与 44 岁那句话里的岁数必须不同」"
+  },
+  {
+    "id": "X05",
+    "birth": { "datetime": "1981-02-20T16:00", "gender": "male", "place": "北京", "trueSolar": false, "lateZi": false },
+    "facts": [],
+    "extreme": true,
+    "notes": "极端盘：2026 年 45 岁，正好压在老的「45 岁前」门槛上（本盘下一次换运 55 岁）。验新的换运年口径在这一档怎么说"
   }
 ]

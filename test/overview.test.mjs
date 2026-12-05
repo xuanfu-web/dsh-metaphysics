@@ -5,7 +5,7 @@ import path from 'node:path';
 import { ok, eq } from './_harness.mjs';
 import * as Engine from '../engine/index.js';
 import { buildOverview, STAGES, DOMAINS, THRESHOLDS, WEIGHTS } from '../engine/overview.js';
-import { plainViolations } from '../engine/claims.js';
+import { predictViolations } from '../engine/claims.js';
 import { buildTimeline } from '../engine/timing.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -55,20 +55,24 @@ eq('核对表五行', ov.cross.length, 5);
 ok('结论只用四个词', ov.cross.every((c) => CONCL.has(c.conclusion)), ov.cross.map((c) => c.conclusion).join(','));
 ok('每行都写了八字与紫微两侧', ov.cross.every((c) => c.topic && c.bazi && c.ziwei));
 
-// —— 版本口径：总览是 front matter，不算第十三版 ——
-// 版数不写死：盘面 1 版 + 传进来几版。单独调不传 plates 就只有盘面那一版。
-eq('不传 plates 时 plateCount 只有盘面 1 版', ov.meta.plateCount, 1);
-eq('传 11 版就是 12', buildOverview({ bazi, ziwei, nowYear: NOW, plates: new Array(11).fill({}) }).meta.plateCount, 12);
+// —— 版本口径：总览是 front matter，盘面页是前置页，两个都不算一「版」 ——
+// 版数不写死：传进来几版就是几版。单独调不传 plates 时没有长文，版数是 0。
+eq('不传 plates 时没有版', ov.meta.plateCount, 0);
+eq('传 11 版就是 11', buildOverview({ bazi, ziwei, nowYear: NOW, plates: new Array(11).fill({}) }).meta.plateCount, 11);
 ok('frontMatter 只有 overview', JSON.stringify(ov.meta.frontMatter) === JSON.stringify(['overview']));
-eq('versionLabel', ov.meta.versionLabel, '总览 + 十二版');
+// versionLabel 本来写死「十二版」，加版时会骗人；现在跟 plateCount 一起现算，三种都钉住
+eq('不传 plates 时 versionLabel 只有总览', ov.meta.versionLabel, '总览');
+eq('传 12 版时 versionLabel 是十二版', buildOverview({ bazi, ziwei, nowYear: NOW, plates: new Array(12).fill({}) }).meta.versionLabel, '总览 + 十二版');
 eq('没有外部事实样本', ov.meta.factsTotal, 0);
 ok('写明仅作结构总览', ov.conclusion.some((s) => s.includes('回测样本不足')), ov.conclusion.join(' | '));
 ok('写明结构分不是概率', /不是概率/.test(ov.meta.caveat) || /不是概率/.test(ov.conclusion.join(' ')));
 eq('总断三句', ov.conclusion.length, 3);
 
-// —— 措辞：结构版也要过黑名单 ——
-eq('总览自身不触发断语黑名单', ov.meta.warnings.length, 0, JSON.stringify(ov.meta.warnings));
-ok('结论句不含黑名单词', ov.conclusion.every((s) => plainViolations(s).length === 0));
+// —— 措辞：结构版拦的是预测化措辞，不是术语 ——
+// 0.90 M2 的断语闸（PLAIN_BLACKLIST）只管断语版；结构版正文本来就该写「8 步大运」「比肩格」，
+// 拿断语闸来拦它会一路假红，所以这里换成 predictViolations（禁「一定 / 必然 / 注定」这类断言词）。
+eq('总览自身不把结构说成断言', ov.meta.warnings.length, 0, JSON.stringify(ov.meta.warnings));
+ok('结论句无预测化措辞', ov.conclusion.every((s) => predictViolations(s).length === 0));
 
 // —— 应期只走 timing ——
 ok('timeline 口径是周岁', ov.timeline.ageConvention === 'solar' || ov.timeline.ageConvention === 'zhxu');

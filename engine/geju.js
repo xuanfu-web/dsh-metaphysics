@@ -74,8 +74,16 @@ function godStats(pillars, dayStem) {
     add(pillars[key].stem, key === 'day' ? 0.6 : 1);
     (HIDDEN[pillars[key].branch] || []).forEach((h, i) => add(h, HIDDEN_W[i] ?? 0.1));
   }
-  for (const k of Object.keys(total)) total[k] = Math.round(total[k] * 10) / 10;
-  for (const k of Object.keys(byGod)) byGod[k] = Math.round(byGod[k] * 10) / 10;
+  // 归一到 10（下游一律 *10 当百分比用）：原始权重合计随盘浮动，不归一会印出 84%–112%
+  const keys = Object.keys(total);
+  const sc = 10 / (keys.reduce((a, k) => a + total[k], 0) || 1);
+  const out = {};
+  keys.forEach((k) => { out[k] = Math.floor(total[k] * sc * 10) / 10; });
+  let rest = Math.round((10 - keys.reduce((a, k) => a + out[k], 0)) * 10);
+  keys.slice().sort((a, b) => (total[b] * sc % 1) - (total[a] * sc % 1))
+    .forEach((k, i) => { if (i < rest) out[k] = Math.round((out[k] + 0.1) * 10) / 10; });
+  keys.forEach((k) => { total[k] = out[k]; });
+  for (const k of Object.keys(byGod)) byGod[k] = Math.round(byGod[k] * sc * 10) / 10;
   return { groups: total, byGod };
 }
 
@@ -517,6 +525,35 @@ export function tongguanOf(favor = [], avoid = [], wuxing = {}) {
   return null;
 }
 
+/**
+ * 从格反转后的喜忌（只认真从）。
+ *
+ * 从格顺的是「从党」、逆的是「帮身」，方向与扶抑正好相反：从儿格（食伤当旺）喜食伤、财，
+ * 忌印、官杀；从杀格喜官杀、财，忌比劫、印；从财格喜财、官杀、食伤，忌比劫、印；
+ * 从强格喜印、比劫，忌财、官杀、食伤。假从不在此列——假从是「从得不干净」，
+ * 行运把身扶起来反而不破格，方向上与扶抑同路。
+ *
+ * 单独成函数的理由：病药层（bingyaoOf）与人话总结（plain-summary）都要这份反转，
+ * 过去只有病药层自己写了一份，总结仍读 yongshen.favor，于是同一份输出里
+ * 「从儿格，真从食伤」与「少把自己放在火过重的环境里」（火＝食伤）并存。
+ * 反转表只能有一份，两处都调这里。
+ */
+export function congFavorOf(geju, dayStem) {
+  const cong = (Array.isArray(geju) ? geju : []).find((x) => x && x.kind === '从格' && x.status === '真从');
+  if (!cong) return null;
+  const roles = elementRoles(dayStem);
+  if (cong.name === '从强格') {
+    return { name: cong.name, source: '从格反转', favor: [roles.inMe, roles.me], avoid: [roles.cai, roles.guan, roles.shi] };
+  }
+  if (cong.name === '从儿格') {
+    return { name: cong.name, source: '从格反转', favor: [roles.shi, roles.cai], avoid: [roles.inMe, roles.guan] };
+  }
+  if (cong.name === '从杀格') {
+    return { name: cong.name, source: '从格反转', favor: [roles.guan, roles.cai], avoid: [roles.me, roles.inMe] };
+  }
+  return { name: cong.name, source: '从格反转', favor: [roles.cai, roles.guan, roles.shi], avoid: [roles.me, roles.inMe] };
+}
+
 // ── 病药（炳祥高级第 6 课口径）───────────────────────────────
 // 只做只读标注：病＝最强忌神，药＝能克忌神的喜神（其次取泄），不改喜忌结论。
 // 门槛按课里：正格忌神 >35%、从格 >15%；从格能量放大，10% ≈ 正格 30-40%。
@@ -530,6 +567,7 @@ export function bingyaoOf({ dayStem, strength, wuxing = {}, yongshen = {}, geju 
   const total = Object.values(wuxing).reduce((n, v) => n + (Number(v) || 0), 0);
   const pctOf = (el) => (total > 0 ? Math.round((w(el) / total) * 1000) / 10 : 0);
   const desc = (x) => `${x.element}（${x.role}·${x.pct}%）`;
+
 
   const cong = (geju || []).find((g) => g.kind === '从格');
   const threshold = cong ? BING_THRESHOLD.从格 : BING_THRESHOLD.正格;

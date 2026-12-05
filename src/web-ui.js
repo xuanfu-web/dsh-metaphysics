@@ -1121,12 +1121,16 @@
             trueSolar: !!(last.r.input && last.r.input.trueSolar),
           });
         } catch (e) { zw = null; }
-        it.fullRead = window.Engine.buildFullRead(last.r, { zw });
+        // editions 必须显式要 both：不传就拿不到 platesPlain，
+        // 预览工具栏的版别两档会整组不渲染（而且不会报错，只是点击后没有那一排）
+        it.fullRead = window.Engine.buildFullRead(last.r, { zw, editions: 'both' });
       } catch (e) { it.fullRead = null; }
     }
-    // 紫微全解：盘面字段已经够用，不再现算另一套；失败静默，保留原解析
+    // 紫微全解：盘面字段已经够用，不再现算另一套；失败静默，保留原解析。
+    // editions 要传 both：紫微的断语长文（engine/prose-ziwei.js）与八字那套同构，
+    // 不传就只有依据版，工具栏那两个版别按钮永远不出现——面板那边早就传了，这里漏过一次。
     if (it && last.tab === 'ziwei' && last.r && window.Engine.buildZiweiFullRead) {
-      try { it.fullRead = window.Engine.buildZiweiFullRead(last.r); } catch (e) { it.fullRead = null; }
+      try { it.fullRead = window.Engine.buildZiweiFullRead(last.r, { editions: 'both' }); } catch (e) { it.fullRead = null; }
     }
     // 段序与取舍交给 __MPCompose：与宿主面板共用同一份，不再各自拼一遍
     el('out').innerHTML = window.__MPCompose.composeResult({ // html-sink:ok 拼装入口，以下每段都出自 *HTML() 渲染器或已转义文本

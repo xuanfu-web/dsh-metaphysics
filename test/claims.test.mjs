@@ -73,7 +73,8 @@ eq('P3 映射到 love', c1.domain, 'love');
 eq('判断级 claim 没有窗口要求', c1.level, 'structure');
 eq('ev 进 evidence', c1.evidence.length, 2);
 eq('conf 原样带过来', c1.confidence, 85);
-eq('id 带 P 编号', c1.id, 'bazi.judge.P3');
+// M2：id 改成 `${plateId}.judge.${n}`，n 取 P 编号（这里没有 plate 上下文，默认 bazi）
+eq('id 带 P 编号', c1.id, 'bazi.judge.3');
 eq('没有 title 的条目返回 null', claimFromJudge({ p: 'P1' }), null);
 eq('P7 映到 children', claimFromJudge({ ...judge, p: 'P7' }).domain, 'children');
 eq('未知编号落 other', claimFromJudge({ ...judge, p: 'P9' }).domain, 'other');

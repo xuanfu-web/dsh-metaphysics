@@ -214,7 +214,7 @@
 
   function plateHTML(p) {
     return `<section class="mp-fr-plate">
-      <div class="mp-fr-ph"><b>${esc(p.no)}</b><span>${esc(p.kicker || '')}</span><em>${esc(p.right || '')}</em></div>
+      <div class="mp-fr-ph"><b>第${esc(p.no)}版</b><span>${esc(p.kicker || '')}</span><em>${esc(p.right || '')}</em></div>
       <h3 class="mp-fr-title">${esc(p.title)}</h3>
       ${p.lead ? `<p class="mp-fr-lead">${esc(p.lead)}</p>` : ''}
       ${(p.blocks || []).map(blockHTML).join('')}
@@ -224,7 +224,7 @@
   function html(fr) {
     if (!fr || !fr.plates || !fr.plates.length) return '';
     // 版数由数据算，不再写死「十一版」：加一版就自动跟着变
-  const versions = fr.versionLabel || `${(fr.plates || []).length + 1} 版`;
+  const versions = fr.versionLabel || `${(fr.plates || []).length} 版`;
     const readNote = fr.readNote || '按「骨架 → 七件事 → 走过的路 → 出处 → 事业 → 婚姻 → 健康 → 行运 → 对策 → 口径」读一遍。置信度是结构确定度，不是事情发生的概率。';
     return `<div class="mp-fr" id="mp-full-read">
       <div class="mp-fr-head"><b>${esc(fr.title || '命盘全解')}</b><span>${esc((fr.meta && fr.meta.structure) || '')}</span><i>${esc(versions)} · 每条判断带依据与置信度</i></div>
