@@ -627,6 +627,13 @@ window.__ModuleLoader__.load({id:"dsh-metaphysics",chunk:"client.report.js",fact
       <div class="eyebrow">Method</div>
       <h1 class="rt">这份报告怎么读</h1>
       <p>本页由插件在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
+      <h2 class="rt">这套算法固定在哪几条上</h2>
+      <ul style="margin:0 0 4mm;padding-left:5mm;font-size:9.4pt;line-height:1.9;color:#b9b1a0">
+        <li>取格看月令、透干优先；旺衰按「得令即旺」再看得地得势——所以本方盘里身强偏强占一半以上，这是口径，不是每个人都强。</li>
+        <li>喜忌以扶抑为主、调候为辅；从格只认真从，假从仍按扶抑读。</li>
+        <li>紫微按《全书》安星与十干四化，主星亮度用六位对称那一版；格局只对会照立，判不了的写「未判」。</li>
+        <li>与别家最可能差的三处：旺衰是否加权、贪狼亮度用逐宫表还是对称表、从格是否反转喜忌。三处都没有唯一解，选一个并写明，比装作没有分歧可靠。</li>
+      </ul>
       <h2 class="rt">已知边界</h2>
       ${n.length?`<ul style="margin:0 0 4mm;padding-left:5mm;font-size:9.4pt;line-height:1.9;color:#b9b1a0">
         ${n.map(r=>`<li>${a(typeof r=="string"?r:r.text||r.note||"")}</li>`).join("")}
