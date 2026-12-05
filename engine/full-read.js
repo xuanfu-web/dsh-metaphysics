@@ -917,6 +917,30 @@ function sevenThings(c) {
 }
 
 /* ── 版 4：复盘 + 三段人生 ───────────────────────────────── */
+// 一张盘的运程上界（岁）：末步大运起点 + 9。流年、婚期窗、回顾节点都必须落在这一段里。
+// 不设这道界时，同一份 PDF 里总览说「基准年不在本盘运程内」，版四却在排 100 岁的节点、
+// 版七在排 116–131 岁的婚期——三页各说各的。
+function lifeEnd(c) {
+  return c.dayun && c.dayun.length ? Number(c.dayun[c.dayun.length - 1].startAge) + 9 : 90;
+}
+
+// 出生那一条原来写死「未土助燥、火气偏旺」——那是 C01 一张盘的话，16/17 盘照着印，
+// 寒湿盘（X01 / C05 / C10）一边在骨架写「寒湿」、一边在这里说「容易上火」，自相矛盾。
+// 按该盘 climate.kind 取一句体质实话（两版共用一句：这句话本来就该是口语）。
+const CLIMATE_BIRTH = {
+  燥热: '偏燥热，容易上火、皮肤干',
+  燥: '偏干，皮肤嗓子容易干',
+  温热: '偏湿热，容易闷和长痘',
+  湿滞: '偏湿，容易困重、舌苔厚',
+  寒湿: '偏寒湿，手脚凉、怕冷',
+  寒: '偏寒，手脚凉、精力起得慢',
+  平和: '不偏，毛病多跟着作息走',
+};
+function climateBirth(c) {
+  const cl = (c.r && c.r.climate) || c.climate || {};
+  return { kind: CLIMATE_BIRTH[cl.kind] ? cl.kind : '平和', body: CLIMATE_BIRTH[cl.kind] || CLIMATE_BIRTH.平和 };
+}
+
 function plateReview(c) {
   const nodes = [];
   const pushNode = (year, title, note, conf, score, plainTitle, plainNote) => {
@@ -938,10 +962,13 @@ function plateReview(c) {
     nodes.push({ year, age: c.ageAt(year), title, note, conf, score, plainTitle: plainTitle || title, plainNote: plainNote || note });
   };
 
-  // 出生：童年那一段不是空白，印重与燥热从第一年就在
-  pushNode(c.birthY, '出生　童年的底色', `未土助燥、火气偏旺，体质上容易上火、鼻干、皮肤干。${c.g.印 >= 2.5 ? '母亲主导生活细节，父亲更多是「一个标准」。' : '家里的照顾是够的，标准也不算松。'}`, 80, 1.5,
+  // 出生：童年那一段不是空白，气候与印重从第一年就在
+  const cb = climateBirth(c);
+  const muLine = c.g.印 >= 2.5 ? '母亲主导生活细节，父亲更多是「一个标准」。' : '家里的照顾是够的，标准也不算松。';
+  const muLinePlain = c.g.印 >= 2.5 ? '生活里的细节多是母亲在管，父亲更像「一个标准」。' : '家里的照顾够用，标准也不算松。';
+  pushNode(c.birthY, '出生　童年的底色', `生在${(c.ps[1] && c.ps[1].branch) || '本命'}月，${cb.body}。${muLine}`, 80, 1.5,
     '出生　最早的那点底子',
-    `体质偏燥，一落地就带着：容易上火、鼻子干、皮肤干。${c.g.印 >= 2.5 ? '生活里的细节多是母亲在管，父亲更像「一个标准」。' : '家里的照顾够用，标准也不算松。'}`);
+    `体质${cb.body}。${muLinePlain}`);
 
   // 大运交接
   c.dayun.forEach((d) => {
@@ -1011,7 +1038,10 @@ function plateReview(c) {
     干合: ['再合一次：合同续签、岗位再调，或又添一笔投入，落定的是同一类事。', '第三次还是同一处：先算清账，再谈新的。', '第四次又落在这：把上一笔的收尾做完，再谈下一笔。', '第五回仍是这一处：别再添新合同，先把手里的做完。'],
     合: ['又一次「定」：这回定的是早就该定的那件。', '第三次还是「定」：手续、名分要再走一遍。', '第四次仍是「定」：这回把上次没走完的手续补齐。', '第五回还在「定」：说明前面几回都没真正落地。'],
   };
-  for (let y = c.birthY + 1; y <= c.nowY; y += 1) {
+  // 只扫运程覆盖内的年份：原来扫到 nowY，1900 年生的盘会排出 92/96/100 岁的节点，
+  // 末步大运只到 88 岁——排出来的是脱了运的干支，纸上却当成人生节点讲。
+  const scanEnd = Math.min(c.nowY, c.birthY + lifeEnd(c));
+  for (let y = c.birthY + 1; y <= scanEnd; y += 1) {
     if (c.ageAt(y) < 14) continue;
     const rels = yearRelations(c, y);
     const w = relWeight(rels);
@@ -1040,10 +1070,10 @@ function plateReview(c) {
       ? `${(MOVE_HEAD_FOR[major.target] || MOVE_HEAD_FOR.month)[tidx]}`
       : plainHeadList[0];
     const ageY = c.ageAt(y);
-    // 对策按「同支第几次」取：第一次给通用的一条，之后给能照着做的一条。
-    // 不能拿 tidx 索引——tidx 是给标题/正文轮换用的（%3），而对策只有两条，第三次会取到 undefined。
+    // 对策按「同支第几次」轮换：原来用 min(次数,1)，于是第 3、4 次冲同一支时
+    // 又是第二句——X01 一页四个冲日支，四句话里三句逐字相同。取模才是真轮换。
     const advList = MOVE_ADVICE[major.target] || MOVE_ADVICE.month;
-    const adv = advList[Math.min(targetSeen[major.target] || 0, 1)] || advList[0] || '';
+    const adv = advList[(targetSeen[major.target] || 0) % advList.length] || advList[0] || '';
     // 断语版只说年龄与发生了什么，不把「冲日支」这类指标带进正文（那是指标，不是人话）
     // 非冲的条目也会在同一页出现两次（干合两次、合日支两次）：第二次换一句能对上的说法，
     // 不然 2010 与 2020 逐字相同，读起来就是模板。
@@ -1160,9 +1190,11 @@ function plateReview(c) {
   return {
     id: 'review', no: 'V', kicker: 'RETROSPECT', title: '已经走过的路',
     plainTitle: '已经走过的那段路',
-    // 出生年份晚于当前年（2099 这类盘）时不能写成「2099 到 2026」，那是倒着走的区间。
-    right: c.birthY > c.nowY ? `${c.birthY}（尚未开始）` : `${c.birthY} — ${c.nowY}`,
-    plainRight: c.birthY > c.nowY ? `${c.birthY} 起` : `${c.birthY} 到 ${c.nowY}`,
+    // 出生年份晚于当前年（2099 这类盘）时不能写成「2099 到 2026」，那是倒着走的区间；
+    // 运程在基准年之前就走完时（1900 这类盘）也不能写到 2026——节点只排到 88 岁，
+    // 右标写到 2026 就成了「1900 到 2026」却一条 1988 年之后的节点都没有。
+    right: c.birthY > c.nowY ? `${c.birthY}（尚未开始）` : `${c.birthY} — ${scanEnd}`,
+    plainRight: c.birthY > c.nowY ? `${c.birthY} 起` : `${c.birthY} 到 ${scanEnd}`,
     lead: '下面是大运与流年推出来的节点，标了置信度。这一节请你用它来校准我：对得上的，后面几年的判断可以信；对不上的，直接告诉我，我会改口径。命理最该有的用法是校准，不是结论。',
     plainLead: '下面这些年份是按运程推出来的。这一节请你拿来跟我对：对得上的，后面几年的判断可以信；对不上的，直接告诉我，我改口径。哪一年跟别的年份不一样，我会单独标出来。这东西最该有的用法是对账，不是结论。',
     blocks: [
@@ -1416,10 +1448,12 @@ function plateMarriage(c) {
   const trait = fuqiStars.length ? (ZW_TRAIT[fuqiStars[0].name] || '') : '';
   const trait2 = fuqiStars[1] ? (ZW_TRAIT[fuqiStars[1].name] || '') : '';
 
-  // 时间窗：只看日支的合、冲
+  // 时间窗：只看日支的合、冲。上界取运程末尾：原来只看 nowY+12，
+  // 1900 年生的盘会排出 2016–2031（116–131 岁）的「婚期」，末步大运只到 88 岁。
+  const winEnd = Math.min(c.nowY + 12, c.birthY + lifeEnd(c));
   const windows = [];
   let chongSeq = 0; // 同一页出现第几个「冲」的时间窗，用第几种说法（与版 IV 共用 moveStory）
-  for (let y = c.birthY + 15; y <= c.nowY + 12; y += 1) {
+  for (let y = c.birthY + 15; y <= winEnd; y += 1) {
     const b = yearGz(y)[1];
     if (LIUHE[b] === c.dayBranch) {
       windows.push({ year: y, age: c.ageAt(y), kind: 'he', title: y <= c.nowY ? '定关系 / 见家长' : '最近一个明确窗口', conf: y <= c.nowY ? 70 : 70, note: y <= c.nowY ? '合日支：关系在这一年被按下来，或至少被摆到台面上。' : '合日支：谈的方式是「被绑住」，家里的事、长辈的意见、责任的分摊会一起进来。适合定，不适合散。',
@@ -1435,7 +1469,9 @@ function plateMarriage(c) {
         plainNote: '一段关系、一个岗位或一笔钱被按下来：过程未必顺，但结果留下了。' });
     }
   }
-  const picked = windows.filter((x) => x.year >= c.nowY - 12 && x.year <= c.nowY + 8).slice(0, 5);
+  // 取窗同样带上运程上界：winEnd 是纸面上还在运的一侧，nowY+8 只是「往前后各看几年」的习惯值。
+  const pickEnd = Math.min(c.nowY + 8, c.birthY + lifeEnd(c));
+  const picked = windows.filter((x) => x.year >= c.nowY - 12 && x.year <= pickEnd).slice(0, 5);
   // 同一页里同一种「定」出现第二、三次时，两版各换一句能对上的说法：
   // 2014 和 2026 都写「关系会被按下来」，读者一眼就看出是模板；
   // 依据版这边更明显——C02 一页里三个干合窗口，note 原本逐字相同。
@@ -1522,7 +1558,9 @@ function plateMarriage(c) {
             plainText: `对方身上有「${c.dayHidden[0] ? (/印/.test(c.dayHidden[0].tenGod) ? '体面、有学历、有职业身份' : (/财/.test(c.dayHidden[0].tenGod) ? '务实、会过日子、对钱有概念' : (/官|杀/.test(c.dayHidden[0].tenGod) ? '能干、要强、有主见' : '会来事、情绪直接、要人陪'))) : '稳当、能过日子'}」的一面。两套说法合起来看：${c.zwStarText('夫妻') ? '本身不差' : '这一宫本身没法定高低'}，卡在节奏和界线。` },
         ],
       },
-      { t: 'timeline', h: '时间窗', items: picked, compact: true },
+      // 一个窗都没取到时（运程已排完、或最近的合冲年份离基准年太远）不出这一块：
+      // 只留「时间窗」三个字、底下空白，读起来像坏页。依据那行仍写「时间窗：—」。
+      ...(picked.length ? [{ t: 'timeline', h: '时间窗', items: picked, compact: true }] : []),
       { t: 'list', h: '三条可直接用的判断', items: three.map((x, i) => ({ no: ['一', '二', '三'][i], title: x[0], text: x[1], plainTitle: x[3], plainText: x[2] })), compact: true },
       evidence([
         `${spouseLabel} ${n1(c.spouseW * 10)}%${spousePos ? `（${spousePos}）` : '（原局不显）'}`,
@@ -1706,10 +1744,15 @@ function plateDecade(c) {
     ? `这张盘要到 ${c.birthY + firstStart} 年（${firstStart} 岁）才起运，这一段到那时才成立${good.length ? `；结构上靠前的是 ${good.slice(0, 2).join('、')}` : ''}。先按结构看，不按眼下看。`
     : '这张盘的几段十年已经走完，这一页只作回顾，不是眼下的建议。';
 
+  // 右标原来写死 nowY — nowY+9，表体却按运程上界过滤过：2099 年生的盘页眉写
+  // 「2026 — 2035」，正下方一张表排的是 2099–2108。右标跟表体取同一段。
+  const winA = win10[0].year;
+  const winB = win10[win10.length - 1].year;
+
   return {
     id: 'decade', no: 'X', kicker: 'THE WINDOWS', title: '接下来的十年，哪几年该动',
     plainTitle: '往后十年，哪几年适合动',
-    right: `${c.nowY} — ${c.nowY + 9}`, plainRight: `${c.nowY} 到 ${c.nowY + 9}`,
+    right: `${winA} — ${winB}`, plainRight: `${winA} 到 ${winB}`,
     lead: '「档位」说的是这一年顺不顺手，不是会发生什么。年份不顺时，把重要动作挪到顺的年份，比硬扛省事得多。',
     plainLead: '「档位」只说明这一年顺不顺手，不说明会发生什么。年份不顺的时候，把重要的事挪到顺的年份，比硬扛省事得多。',
     blocks: [
