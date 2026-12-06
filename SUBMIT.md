@@ -63,12 +63,13 @@ PR 合并后站点与 dsh-market 会自动重建，通常一天内可见。
 npm publish --access public
 ```
 
-## 四、提交状态（2026-12-05 更新）
+## 四、提交状态（2026-12-06 更新）
 
-- **当前版本**：`0.90.2`（**未发布**，工作区）：`build-all --gate` 253/253、断言 22662 条、`e2e-panel` 231 / 0、`e2e-dom` 196、`print-all` 17 盘 × 两版 619 / 351 页、`ui-matrix` 132 组合全绿；本版撤掉生命数字（22 个 tab / 24 个分块）、星座卡只留星级。
-- **已发布最新**：`0.90.1`（2026-12-05）：tag `v0.90.1`、npm `latest = 0.90.1`（shasum `bb24da645133945a792f71bfa3be5efdf8ac45e4`，141 个文件，2.6 MB）、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.1 。
-- **上一版**：`0.90.0`（2026-12-05 发布，141 个文件，shasum `04751057a460e773bbb99845a57e3f1c3841b072`；长文层与断语版、算法逐表核对、版号改目录体例）。
-- **更早一版**：`0.62.5`（2026-11-09 发布，104 个文件；B14 引文库补三书 + 炳祥课堂只读量化层 + 交运 23 例第三方对拍与《命理口径总纲》，不改排盘口径、不改旺衰与取格结论）。
+- **当前版本**：`0.90.2`（2026-12-06 已发布）：`build-all --gate` 253/253、断言 22662 条、`e2e-panel` 231 / 0、`e2e-dom` 196、`print-all` 17 盘 × 两版 619 / 351 页、`ui-matrix` 132 组合全绿；本版撤掉生命数字（22 个 tab / 24 个分块）、星座卡只留星级。
+- **已发布最新**：`0.90.2`（2026-12-06）：tag `v0.90.2`、npm `latest = 0.90.2`（shasum `f8d88d35eb4c9d28ed38082edab623904c1357b6`，139 个文件，2.6 MB，解包 7.2 MB）、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.2 。比 0.90.1 少两个文件：生命数字整块撤掉，删掉了 `client.numerology.js` 与 `engine/numerology.js`（`git show 0aa7d65 --name-status` 里正好这两条 D）。
+- **上一版**：`0.90.1`（2026-12-05 发布，141 个文件，shasum `bb24da645133945a792f71bfa3be5efdf8ac45e4`；入口开关文案、推送通道换 SSH）。
+- **更早一版**：`0.90.0`（2026-12-05 发布，141 个文件，shasum `04751057a460e773bbb99845a57e3f1c3841b072`；长文层与断语版、算法逐表核对、版号改目录体例）。
+- **再早一版**：`0.62.5`（2026-11-09 发布，104 个文件；B14 引文库补三书 + 炳祥课堂只读量化层 + 交运 23 例第三方对拍与《命理口径总纲》，不改排盘口径、不改旺衰与取格结论）。
 - **PR**：https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/10409 已合并；#10557 也已合并（条目同步到 0.46 能力）。
 - **PR（2026-11-08）**：https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/13335 已提交，补齐 0.47–0.62.4 的条目描述（分支 `update-dsh-metaphysics-0.62.4` → upstream `main`，单文件 +2/−2，待维护者合并）。本批写入古籍引文库（66 本 / 464 条索引 / 584 条可核验原文，逐句对 341 页底本快照核子串）、影子盘与推导链、《周易》经文 / 1062 字库 / 78 张牌义三大资料库，以及 0.59–0.62 的交互层；首屏 gzip 由 86KB 订正为 90KB。`submit/xuanfu-web__dsh-metaphysics.yml` 是真身，本文件「一、条目文件」是镜像，两者 en/zh 逐字一致。
 - **CI**：`Submission gate` 首轮失败，原因只有一条 `repository is 0.0 days old (needs 1)`；仓库创建已满一天，该检查重跑后应转绿
