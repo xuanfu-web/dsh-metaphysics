@@ -69,6 +69,7 @@
     "hooks:remove": "node tools/hooks-install.mjs --remove",
     "build:html": "node tools/build-html.mjs",
     "build:desktop": "node tools/build-html.mjs --desktop",
+    "build:shortcut": "node tools/build-shortcut.mjs",
     "build:verification": "node tools/verification.mjs",
     "build:citations": "node tools/citations.mjs",
     "test": "node tools/test-all.mjs",

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { page } from '../tools/build-html.mjs';
+import { webUrl, shortcutText, shortcutName, writeShortcut } from '../tools/build-shortcut.mjs';
 import { ok } from './_harness.mjs';
 
 const html = page();
@@ -98,4 +99,32 @@ ok('内联图标可解回原 SVG', (() => {
   ok('照文档用相对路径执行，真的写出文件', r.status === 0 && fs.existsSync(tmp), (r.stderr || r.stdout || '').slice(0, 200));
   ok('相对路径写出的内容与 page() 逐字一致', fs.existsSync(tmp) && fs.readFileSync(tmp, 'utf8') === html);
   try { fs.unlinkSync(tmp); } catch (e) { /* 临时文件删不掉不影响结论 */ }
+}
+
+// ── ⑧ 在线网页版 + 每人一份离线快捷方式 ──
+// 在线版已由 docs/ 发布；桌面产物改成几百字节的链接文件，不再每人拷一份 3.3 MB 页面。
+{
+  const url = webUrl();
+  ok('快捷方式地址从 package.json 的 repository 推导', url === 'https://xuanfu-web.github.io/dsh-metaphysics/', url);
+  const text = shortcutText('win32', url);
+  ok('Windows 快捷方式是标准 InternetShortcut', text.startsWith('[InternetShortcut]\n') && text.includes(`URL=${url}\n`), text.slice(0, 80));
+  ok('快捷方式不到 512B 且不含引擎代码', Buffer.byteLength(text) < 512 && !text.includes('__MP_VER'), String(Buffer.byteLength(text)));
+  ok('mac / Linux 也各有链接格式', shortcutText('darwin', url).includes('<plist') && shortcutText('linux', url).startsWith('[Desktop Entry]'));
+  ok('快捷方式按平台取名', shortcutName('win32').endsWith('.url') && shortcutName('darwin').endsWith('.webloc'));
+  const tmpDir = path.join(os.tmpdir(), `mp-shortcut-${process.pid}`);
+  const saved = process.env.MP_SHORTCUT_DIR;
+  try {
+    process.env.MP_SHORTCUT_DIR = tmpDir;
+    const a = writeShortcut();
+    const b = writeShortcut();
+    ok('可重复生成且内容不变', a === b && fs.readFileSync(a, 'utf8') === text, a);
+  } finally {
+    if (saved === undefined) delete process.env.MP_SHORTCUT_DIR; else process.env.MP_SHORTCUT_DIR = saved;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  const bsrc = fs.readFileSync(new URL('../tools/build-html.mjs', import.meta.url), 'utf8');
+  ok('桌面构建改成生成快捷方式，不再写整份桌面 HTML', /writeShortcut\(\)/.test(bsrc)
+    && !/path\.join\(os\.homedir\(\), 'Desktop', '命理排盘\.html'\)/.test(bsrc));
+  const rsrc = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  ok('README 说明首次联网后断网可用', rsrc.includes('build:shortcut') && rsrc.includes('sw.js') && rsrc.includes('断网'));
 }

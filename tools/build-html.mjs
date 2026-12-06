@@ -1,6 +1,5 @@
 // 生成可双击打开的单文件 HTML（引擎 + 界面全部内联，无需服务器）
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { buildModule, MODULE_ORDER } from './build-client.mjs';
@@ -11,6 +10,7 @@ import { stripKitCssSource } from './css-strip.mjs';
 // 询问方向的选项直接取自引擎，避免界面与解析层两处维护
 import { DIRECTIONS, DIRECTION_DEFAULT } from '../engine/interpret.js';
 import { GROUPS } from '../src/groups.mjs';
+import { writeShortcut } from './build-shortcut.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -977,35 +977,19 @@ export { page };
   if (entry && entry === selfUrl) {
   const out = page();
   // 默认写进仓库根的 命理排盘.html：这个文件随 npm 包一起发出去（见 package.json 的 files），
-  // 订阅者装完包就有离线页，不必自己构建。`--out <file>` 可另存（例如同步到桌面那份拷贝）。
+  // 仓库根留一份完整离线页（无网环境 / e2e / PDF 排印用）。`--out <file>` 可另存。
   const outIdx = process.argv.indexOf('--out');
   const target = outIdx > 0 && process.argv[outIdx + 1]
     ? path.resolve(process.argv[outIdx + 1])
     : path.resolve(root, '命理排盘.html');
   fs.writeFileSync(target, out, 'utf8');
   console.log(`written: ${target}  (${(out.length / 1024).toFixed(1)} KB)`);
-  // 桌面那份是手工拷的产物，源码一改就旧了。`--desktop` 让它跟着构建走，
-  // 页面左上角的版本徽标用来核对是不是最新构建。
+  // 桌面那份不再是 3.3 MB 的单文件页拷贝：改成几百字节的快捷方式，指向线上 PWA。
+  // 线上首次打开后由 sw.js 缓存，断网可开；要无网环境直接双击的完整页，仓库根那份仍在。
+  // 旧的桌面 HTML 不删——它是个人文件，留删由用户决定。
   if (process.argv.includes('--desktop')) {
-    const desktop = path.join(os.homedir(), 'Desktop', '命理排盘.html');
-    fs.mkdirSync(path.dirname(desktop), { recursive: true });
-    if (path.resolve(desktop) !== path.resolve(target)) {
-      fs.writeFileSync(desktop, out, 'utf8');
-      console.log(`written: ${desktop}  (${(out.length / 1024).toFixed(1)} KB)`);
-    }
-  } else {
-    // 没加 --desktop 时，顺手看一眼桌面那份是不是停在旧版本。
-    // 不加这句的话，改了源码、只跑 build:html，桌面那份会一直停在上一个大版本，
-    // 而打开它的人是照徽标判断新旧的——看到「0.59.0」就以为是新的。
-    try {
-      const desktop = path.join(os.homedir(), 'Desktop', '命理排盘.html');
-      if (fs.existsSync(desktop) && path.resolve(desktop) !== path.resolve(target)) {
-        const verOf = (text) => (String(text).match(/__MP_VER = "([^"]+)"/) || [])[1] || '';
-        const dv = verOf(fs.readFileSync(desktop, 'utf8'));
-        const sv = verOf(out);
-        if (dv && sv && dv !== sv) console.log(`hint: 桌面那份还停在 ${dv}，要一并刷新请跑 npm run build:desktop`);
-      }
-    } catch (e) { /* 没有桌面目录或读不了就跳过，不影响构建 */ }
+    const link = writeShortcut();
+    console.log(`written: ${link}  (${fs.statSync(link).size} B)`);
   }
 }
 }

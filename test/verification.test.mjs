@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 eq('卦例 128 条', t.liuyao, 128);
 eq('成对卦例 93 条', t.liuyaoPaired, 93);
 eq('静卦 35 条', t.liuyaoStatic, 35);
-eq('剔除 8 条（5 条卦例原文冲突 + 1 条夏令时口径 + 2 条奇门门盘流派）', t.excluded, 8);
+eq('剔除 8 条（5 条卦例原文冲突 + 1 条夏令时口径 + 2 条奇门门盘差异）', t.excluded, 8);
 eq('紫微扫描盘 312 张', t.ziweiCharts, 312);
 eq('紫微格局 34 条', t.ziweiPatterns, 34);
 eq('紫微判定 10,608 条', t.ziweiJudgments, 10608);
@@ -32,9 +32,9 @@ ok('34 条格局每条至少命中一次', data.patternStats.length === 34 && da
 ok('34 条格局没有不一致', data.patternStats.every((s) => s.mismatch === 0));
 
 const excluded = data.rows.filter((r) => r.status === '剔除');
-ok('剔除 8 条（5 条卦例原文冲突 + 1 条夏令时口径 + 2 条奇门门盘流派）', excluded.length === 8, String(excluded.length));
+ok('剔除 8 条（5 条卦例原文冲突 + 1 条夏令时口径 + 2 条奇门门盘差异）', excluded.length === 8, String(excluded.length));
 ok('剔除项都带理由', excluded.every((r) => r.reason && r.reason.length > 3), excluded.map((r) => r.reason).join('｜'));
-ok('剔除 8 条 = 六爻原文冲突 5 + 八字夏令时 1 + 奇门门盘流派 2', excluded.filter((r) => r.system === '六爻').length === 5
+ok('剔除 8 条 = 六爻原文冲突 5 + 八字夏令时 1 + 奇门门盘差异 2', excluded.filter((r) => r.system === '六爻').length === 5
   && excluded.filter((r) => r.system === '八字').length === 1
   && excluded.filter((r) => r.system === '奇门·kinqimen').length === 2,
   excluded.map((r) => r.system).join('、'));
@@ -142,7 +142,7 @@ ok('徽章为 0 处不符的绿色', badge.includes('0 处不符') && badge.incl
 
 // ── 六爻 × liuyao、奇门 × kinqimen：另两个第三方实现 ────────────────────────
 // 与 iztro 那组同样的守则：期望值必须带对方版本号、改坏对方数据必须变红、
-// 对方已知的讹误不许被悄悄改成「一致」，门盘那种流派分歧要标「剔除」而不是「一致」。
+// 对方已知的讹误不许被悄悄改成「一致」，门盘那种原因未定的差异要标「剔除」而不是「一致」。
 {
   const ly = data.rows.filter((r) => r.system === '六爻·liuyao');
   eq('六爻对拍 64 卦', t.liuyaoKin, 64);
@@ -168,8 +168,8 @@ ok('徽章为 0 处不符的绿色', badge.includes('0 处不符') && badge.incl
   eq('奇门对拍 36 时辰', t.qimenKin, 36);
   eq('奇门对拍 36 行一一对应', qk.length, 36);
   eq('奇门核心层不一致 0 个', t.qimenKinMismatch, 0);
-  eq('奇门门盘流派分歧 2 个（标剔除）', t.qimenKinExcluded, 2);
-  ok('奇门剔除的那两条只差门盘', qk.filter((r) => r.status === '剔除').every((r) => r.reason.includes('五项全同') && r.reason.includes('非排盘错误')),
+  eq('奇门门盘差异 2 个（标剔除，原因未定）', t.qimenKinExcluded, 2);
+  ok('奇门剔除的那两条只差门盘且写明原因未定与来源', qk.filter((r) => r.status === '剔除').every((r) => r.reason.includes('五项全同') && r.reason.includes('原因未定') && r.reason.includes(`kinqimen ${t.qimenKinVersion}`)),
     qk.filter((r) => r.status === '剔除').map((r) => r.reason).join('｜'));
   ok('奇门行写明五项含门盘单列', qk.every((r) => ['四柱', '定局', '地盘干', '天盘干', '星盘'].every((x) => r.item.includes(x)) && r.item.includes('门盘')),
     qk[0] && qk[0].item);

@@ -781,8 +781,9 @@ export function buildLiuyaoKinRows() {
 
 // ── 第三方独立对拍：奇门 × 开源 kinqimen ────────────────────────────────────
 // 期望值来自 kinqimen（转盘 + 拆补）。硬指标五项：四柱、定局、地盘干、天盘干、星盘。
-// 门盘单列：值使门在旬内走宫的起算位置两边有分歧，差的那几个时辰标「剔除」并写明理由，
-// 不混进「不一致」——那是流派分歧，不是哪一边排错了。八神名不进比对（勾陈/朱雀 vs 白虎/玄武）。
+// 门盘单列：2 个时辰两边八宫全不同，且只出现在阴遁八局 × 甲午旬。原因未定——不判为流派分歧，
+// 也不说哪边排错；标「剔除」并写明期望值来自 kinqimen、本仓值来自 engine/qimen.js，不混进「不一致」。
+// 八神名不进比对（勾陈/朱雀 vs 白虎/玄武）。
 export function verifyQimenKinCase(c) {
   const [date, time] = String(c.clock).split('T');
   const [year, month, day] = date.split('-').map(Number);
@@ -817,7 +818,7 @@ export function verifyQimenKinCase(c) {
     reason: fails.length
       ? fails.slice(0, 4).join('；')
       : doorFails.length
-        ? `四柱·定局·天地盘·星盘五项全同；门盘 ${doorFails.length} 宫不同（${doorFails.slice(0, 2).join('，')}），值使门在旬内走宫的起算位置两派不一，非排盘错误`
+        ? `四柱·定局·天地盘·星盘五项全同；门盘 ${doorFails.length} 宫不同（${doorFails.slice(0, 2).join('，')}），仅见于阴遁八局×甲午旬，原因未定；期望值 kinqimen ${QIMEN_KIN.meta.version}，本仓按转盘拆补复算，标剔除不计入不一致`
         : `四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）`,
     search: `${c.clock} kinqimen ${k.ju.dun}${k.ju.num}`,
   };

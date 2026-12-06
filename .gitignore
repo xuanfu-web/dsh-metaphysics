@@ -63,3 +63,8 @@ shots/
 
 # 一次性探针脚本（_r7-* / _r8-*，本地复现用，不进库；复现方法写在 docs F 段）
 _r[0-9]-*.mjs
+
+# 快捷方式（build:desktop / build:shortcut 生成：默认写桌面，MP_SHORTCUT_DIR 可改）
+烛微命盘.url
+烛微命盘.webloc
+烛微命盘.desktop

@@ -9,7 +9,8 @@
 // 只把「四柱 / 定局 / 地盘干 / 天盘干 / 星盘」当硬指标：这五项两边口径一致，
 // 不一致就是真差异，脚本直接失败。门盘与八神名不强求一致，原因写在 fixture 的 meta 里：
 //   1) 八神名：本仓用鸣法系的「勾陈、朱雀」，kinqimen 用转盘通行的「白虎、玄虎」——名称流派不同，同一位置。
-//   2) 门盘：值使门在旬内走宫的起算位置，kinqimen 在部分时辰与本仓不同（见 meta.doorDiff）。
+//   2) 门盘：36 个时辰里 2 个（阴遁八局 × 甲午旬）八宫全不同，原因未定；标「剔除」，
+//      不写「流派分歧」结论，也不改本仓排法（见 meta.不强求.门盘）。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -108,7 +109,7 @@ const payload = {
     硬指标: '四柱 / 定局（阴阳·局数·三元）/ 地盘干 / 天盘干 / 星盘',
     不强求: {
       八神名: '本仓用鸣法系「勾陈、朱雀」，kinqimen 用转盘通行「白虎、玄武」，同一位置不同叫法',
-      门盘: `值使门在旬内走宫的起算位置有分歧，${doorDiffs.length} 个时辰门盘与本仓不同：${doorDiffs.join('、')}`,
+      门盘: `本仓与 kinqimen 的门盘在 ${doorDiffs.length} 个时辰八宫全不同：${doorDiffs.join('、')}；两次都是阴遁八局 × 甲午旬。差异原因未定，不判为流派分歧也不改本仓排法；期望值来自 kinqimen ${pkg.version}，本仓值来自 engine/qimen.js 的转盘拆补`,
     },
     generatedBy: 'tools/gen-qimen-kin.mjs',
   },
