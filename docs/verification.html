@@ -81,7 +81,10 @@ tr[hidden]{display:none}
     <div class="card"><span>交运案例</span><b>12</b><small>取节 · 比例 · 闰日 · 真太阳时</small></div>
     <div class="card"><span>八字样本</span><b>18</b><small>四柱 · 纳音 · 藏干 · 十神 · 旬空 · 顺逆</small></div>
     <div class="card"><span>真实命例</span><b>117</b><small>四柱对拍 · 上游 lunar-python · 剔除 1</small></div>
-    <div class="card"><span>不一致</span><b>0</b><small>剔除 6 条（理由见下表） · 未核 127 项（原表无起卦日，旬空不比对）</small></div>
+    <div class="card"><span>紫微 × iztro</span><b>42</b><small>第三方开源库复算 · 不一致 0 · 2.6.5</small></div>
+    <div class="card"><span>六爻 × liuyao</span><b>64</b><small>第三方开源库装卦 · 不一致 0 · 1.0.1</small></div>
+    <div class="card"><span>奇门 × kinqimen</span><b>36</b><small>第三方开源库排盘 · 不一致 0 · 剔除 2 · 0.4.0</small></div>
+    <div class="card"><span>不一致</span><b>0</b><small>剔除 8 条（理由见下表） · 未核 127 项（原表无起卦日，旬空不比对）</small></div>
   </div>
 
   <div class="controls" role="group" aria-label="筛选对拍结果">
@@ -100,6 +103,9 @@ tr[hidden]{display:none}
       <button type="button" data-system-filter="奇门" aria-pressed="false">奇门</button>
       <button type="button" data-system-filter="交运" aria-pressed="false">交运</button>
       <button type="button" data-system-filter="八字" aria-pressed="false">八字</button>
+      <button type="button" data-system-filter="紫微·iztro" aria-pressed="false">紫微·iztro</button>
+      <button type="button" data-system-filter="六爻·liuyao" aria-pressed="false">六爻·liuyao</button>
+      <button type="button" data-system-filter="奇门·kinqimen" aria-pressed="false">奇门·kinqimen</button>
     </div>
     <input id="q" type="search" placeholder="搜索案例 / 格局 / 理由" aria-label="搜索对拍记录">
     <span id="shown" aria-live="polite"></span>
@@ -4114,6 +4120,384 @@ tr[hidden]{display:none}
       <td data-label="状态" class="status ok">一致</td>
       <td data-label="说明" class="reason">独立谓词只读星位与四化</td>
     </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1990-05-12 14:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：4月18｜土五局｜命戌·身子｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：4月18｜土五局｜命戌·身子｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1996-01-19 07:31｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：11月29｜水二局｜命申·身辰｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：11月29｜水二局｜命申·身辰｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1984-06-15 10:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：5月16｜水二局｜命丑·身亥｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：5月16｜水二局｜命丑·身亥｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2000-02-29 06:05｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：1月25｜土五局｜命亥·身巳｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：1月25｜土五局｜命亥·身巳｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1901-02-19 05:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：1月1｜木三局｜命亥·身巳｜化权禄忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：1月1｜木三局｜命亥·身巳｜化权禄忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2099-12-31 22:00｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：11月20｜水二局｜命丑·身亥｜化科忌禄权</td>
+      <td data-label="引擎结果" class="mono">本仓：11月20｜水二局｜命丑·身亥｜化科忌禄权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2014-11-08 21:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：9月16闰｜水二局｜命子·身戌｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：9月16闰｜水二局｜命子·身戌｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2014-10-30 09:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：9月7闰｜木三局｜命巳·身卯｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：9月7闰｜木三局｜命巳·身卯｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2023-03-22 10:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月1闰｜水二局｜命戌·身申｜化科权禄忌</td>
+      <td data-label="引擎结果" class="mono">本仓：2月1闰｜水二局｜命戌·身申｜化科权禄忌</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2023-04-10 16:00｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月20闰｜木三局｜命申·身子｜化科权禄忌</td>
+      <td data-label="引擎结果" class="mono">本仓：2月20闰｜木三局｜命申·身子｜化科权禄忌</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2020-06-01 12:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：4月10闰｜土五局｜命亥·身亥｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：4月10闰｜土五局｜命亥·身亥｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2020-06-10 23:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：4月20闰｜木三局｜命午·身午｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：4月20闰｜木三局｜命午·身午｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1995-11-10 23:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：9月19｜土五局｜命戌·身戌｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：9月19｜土五局｜命戌·身戌｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2040-12-05 23:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：11月3｜火六局｜命子·身子｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：11月3｜火六局｜命子·身子｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2001-01-01 00:10｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：12月7｜火六局｜命丑·身丑｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：12月7｜火六局｜命丑·身丑｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1987-07-09 03:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：6月14｜火六局｜命巳·身酉｜化权科禄忌</td>
+      <td data-label="引擎结果" class="mono">本仓：6月14｜火六局｜命巳·身酉｜化权科禄忌</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1988-06-01 12:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：4月17｜水二局｜命亥·身亥｜化科忌权禄</td>
+      <td data-label="引擎结果" class="mono">本仓：4月17｜水二局｜命亥·身亥｜化科忌权禄</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1991-09-10 08:00｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：8月3｜水二局｜命巳·身丑｜化权禄忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：8月3｜水二局｜命巳·身丑｜化权禄忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1986-05-04 02:30｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：3月26｜木三局｜命卯·身巳｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：3月26｜木三局｜命卯·身巳｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1976-10-13 04:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：8月20闰｜火六局｜命申·身子｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：8月20闰｜火六局｜命申·身子｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1952-07-10 00:30｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：5月19闰｜水二局｜命未·身未｜化禄科忌权</td>
+      <td data-label="引擎结果" class="mono">本仓：5月19闰｜水二局｜命未·身未｜化禄科忌权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1930-07-13 03:30｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：6月18｜金四局｜命巳·身酉｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：6月18｜金四局｜命巳·身酉｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1949-10-01 15:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：8月10｜水二局｜命丑·身巳｜化科忌禄权</td>
+      <td data-label="引擎结果" class="mono">本仓：8月10｜水二局｜命丑·身巳｜化科忌禄权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1966-02-10 22:30｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：1月21｜木三局｜命卯·身丑｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：1月21｜木三局｜命卯·身丑｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2010-10-10 10:10｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：9月3｜金四局｜命巳·身卯｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：9月3｜金四局｜命巳·身卯｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2038-10-07 13:30｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：9月9｜水二局｜命卯·身巳｜化科忌权禄</td>
+      <td data-label="引擎结果" class="mono">本仓：9月9｜水二局｜命卯·身巳｜化科忌权禄</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2060-03-01 11:00｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：1月29｜水二局｜命申·身申｜化忌禄科权</td>
+      <td data-label="引擎结果" class="mono">本仓：1月29｜水二局｜命申·身申｜化忌禄科权</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2008-08-08 20:08｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：7月8｜水二局｜命戌·身午｜化科忌权禄</td>
+      <td data-label="引擎结果" class="mono">本仓：7月8｜水二局｜命戌·身午｜化科忌权禄</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">2099-01-15 07:00｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：12月25｜木三局｜命酉·身巳｜化科忌权禄</td>
+      <td data-label="引擎结果" class="mono">本仓：12月25｜木三局｜命酉·身巳｜化科忌权禄</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1905-05-05 05:05｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：4月2｜土五局｜命寅·身申｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：4月2｜土五局｜命寅·身申｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 00:20｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜土五局｜命卯·身卯｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜土五局｜命卯·身卯｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 02:20｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜土五局｜命寅·身辰｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜土五局｜命寅·身辰｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 04:20｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜火六局｜命丑·身巳｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜火六局｜命丑·身巳｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 06:20｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜火六局｜命子·身午｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜火六局｜命子·身午｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 08:20｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜土五局｜命亥·身未｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜土五局｜命亥·身未｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 10:20｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜土五局｜命戌·身申｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜土五局｜命戌·身申｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 12:20｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜水二局｜命酉·身酉｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜水二局｜命酉·身酉｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 14:20｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜水二局｜命申·身戌｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜水二局｜命申·身戌｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 16:20｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜木三局｜命未·身亥｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜木三局｜命未·身亥｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 18:20｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜木三局｜命午·身子｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜木三局｜命午·身子｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 20:20｜女</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜金四局｜命巳·身丑｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜金四局｜命巳·身丑｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
+<tr data-status="一致" data-system="紫微·iztro">
+      <td data-label="体系">紫微·iztro</td>
+      <td data-label="案例" class="case">1975-03-16 22:20｜男</td>
+      <td data-label="对拍项">农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运</td>
+      <td data-label="期望 / 来源" class="mono">iztro 2.6.5：2月4｜金四局｜命辰·身寅｜化禄权忌科</td>
+      <td data-label="引擎结果" class="mono">本仓：2月4｜金四局｜命辰·身寅｜化禄权忌科</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">开源 iztro 2.6.5 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同</td>
+    </tr>
 <tr data-status="一致" data-system="交运">
       <td data-label="体系">交运</td>
       <td data-label="案例" class="case">1990-05-12T14:30｜男</td>
@@ -4401,6 +4785,330 @@ tr[hidden]{display:none}
       <td data-label="引擎结果" class="mono">丙午 戊戌 癸酉 己未｜阴遁8局·中元｜符 天冲@7｜使 伤门@7｜9/9 宫</td>
       <td data-label="状态" class="status ok">一致</td>
       <td data-label="说明" class="reason">参照盘逐宫比对：四柱、局数、值符、值使、星门神与天盘干</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-01-10 00:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：乙巳年己丑月甲申…｜阳8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：乙巳己丑甲申甲子｜阳8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-01-10 04:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：乙巳年己丑月甲申…｜阳8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：乙巳己丑甲申丙寅｜阳8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-01-10 08:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：乙巳年己丑月甲申…｜阳8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：乙巳己丑甲申戊辰｜阳8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-01-10 12:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：乙巳年己丑月甲申…｜阳8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：乙巳己丑甲申庚午｜阳8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-01-10 16:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：乙巳年己丑月甲申…｜阳8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：乙巳己丑甲申壬申｜阳8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-01-10 20:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：乙巳年己丑月甲申…｜阳8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：乙巳己丑甲申甲戌｜阳8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-02-05 00:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚寅月庚戌…｜阳8局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚寅庚戌丙子｜阳8局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-02-05 04:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚寅月庚戌…｜阳8局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚寅庚戌戊寅｜阳8局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-02-05 08:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚寅月庚戌…｜阳8局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚寅庚戌庚辰｜阳8局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-02-05 12:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚寅月庚戌…｜阳8局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚寅庚戌壬午｜阳8局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-02-05 16:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚寅月庚戌…｜阳8局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚寅庚戌甲申｜阳8局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-02-05 20:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚寅月庚戌…｜阳8局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚寅庚戌丙戌｜阳8局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-03-20 00:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年辛卯月癸巳…｜阳4局下元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午辛卯癸巳壬子｜阳4局下元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-03-20 04:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年辛卯月癸巳…｜阳4局下元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午辛卯癸巳甲寅｜阳4局下元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-03-20 08:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年辛卯月癸巳…｜阳4局下元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午辛卯癸巳丙辰｜阳4局下元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-03-20 12:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年辛卯月癸巳…｜阳4局下元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午辛卯癸巳戊午｜阳4局下元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-03-20 16:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年辛卯月癸巳…｜阳4局下元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午辛卯癸巳庚申｜阳4局下元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-03-20 20:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年辛卯月癸巳…｜阳4局下元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午辛卯癸巳壬戌｜阳4局下元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-10-24 00:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年戊戌月辛未…｜阴8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午戊戌辛未戊子｜阴8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-10-24 04:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年戊戌月辛未…｜阴8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午戊戌辛未庚寅｜阴8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-10-24 08:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年戊戌月辛未…｜阴8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午戊戌辛未壬辰｜阴8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-10-24 12:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年戊戌月辛未…｜阴8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午戊戌辛未甲午｜阴8局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="剔除" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-10-24 16:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年戊戌月辛未…｜阴8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午戊戌辛未丙申｜阴8局中元</td>
+      <td data-label="状态" class="status skip">剔除</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘五项全同；门盘 8 宫不同（离宫 死门/对方 开门，坤宫 惊门/对方 休门），值使门在旬内走宫的起算位置两派不一，非排盘错误</td>
+    </tr>
+<tr data-status="剔除" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-10-24 20:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年戊戌月辛未…｜阴8局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午戊戌辛未戊戌｜阴8局中元</td>
+      <td data-label="状态" class="status skip">剔除</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘五项全同；门盘 8 宫不同（离宫 杜门/对方 生门，坤宫 景门/对方 伤门），值使门在旬内走宫的起算位置两派不一，非排盘错误</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-11-08 00:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年己亥月丙戌…｜阴9局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午己亥丙戌戊子｜阴9局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-11-08 04:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年己亥月丙戌…｜阴9局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午己亥丙戌庚寅｜阴9局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-11-08 08:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年己亥月丙戌…｜阴9局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午己亥丙戌壬辰｜阴9局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-11-08 12:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年己亥月丙戌…｜阴9局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午己亥丙戌甲午｜阴9局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-11-08 16:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年己亥月丙戌…｜阴9局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午己亥丙戌丙申｜阴9局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-11-08 20:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年己亥月丙戌…｜阴9局中元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午己亥丙戌戊戌｜阴9局中元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-12-20 00:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚子月戊辰…｜阴4局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚子戊辰壬子｜阴4局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-12-20 04:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚子月戊辰…｜阴4局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚子戊辰甲寅｜阴4局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-12-20 08:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚子月戊辰…｜阴4局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚子戊辰丙辰｜阴4局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-12-20 12:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚子月戊辰…｜阴4局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚子戊辰戊午｜阴4局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-12-20 16:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚子月戊辰…｜阴4局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚子戊辰庚申｜阴4局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
+    </tr>
+<tr data-status="一致" data-system="奇门·kinqimen">
+      <td data-label="体系">奇门·kinqimen</td>
+      <td data-label="案例" class="case">2026-12-20 20:00</td>
+      <td data-label="对拍项">四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）</td>
+      <td data-label="期望 / 来源" class="mono">kinqimen 0.4.0：丙午年庚子月戊辰…｜阴4局上元</td>
+      <td data-label="引擎结果" class="mono">本仓：丙午庚子戊辰壬戌｜阴4局上元</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）</td>
     </tr>
 <tr data-status="一致" data-system="八字">
       <td data-label="体系">八字</td>
@@ -5617,6 +6325,78 @@ tr[hidden]{display:none}
       <td data-label="状态" class="status ok">一致</td>
       <td data-label="说明" class="reason">外部基准 lunar-python 1.4.8</td>
     </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">坤宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：坤宫（土）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：坤宫（—）｜坤为地、地雷复、地泽临、地天泰、雷天大壮、水地比、水天需、泽天夬</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">坎宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：坎宫（水）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：坎宫（—）｜地水师、地火明夷、雷火丰、水雷屯、坎为水、水泽节、水火既济、泽火革</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">兑宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：兑宫（土）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：兑宫（—）｜地山谦、雷泽归妹、雷山小过、水山蹇、泽地萃、泽水困、兑为泽、泽山咸</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同（对方把地山谦的宫五行写成土，同宫另七卦都写金，属对方数据讹误，本仓记金）</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">震宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：震宫（木）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：震宫（—）｜地风升、雷地豫、震为雷、雷水解、雷风恒、水风井、泽雷随、泽风大过</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">乾宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：乾宫（金）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：乾宫（—）｜山地剥、火地晋、火天大有、风地观、天地否、天山遁、天风姤、乾为天</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">巽宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：巽宫（木）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：巽宫（—）｜山雷颐、山风蛊、火雷噬嗑、风雷益、风火家人、巽为风、风天小畜、天雷无妄</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">离宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：离宫（火）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：离宫（—）｜山水蒙、火水未济、火山旅、离为火、火风鼎、风水涣、天水讼、天火同人</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
+<tr data-status="一致" data-system="六爻·liuyao">
+      <td data-label="体系">六爻·liuyao</td>
+      <td data-label="案例" class="case">艮宫（8 卦）</td>
+      <td data-label="对拍项">宫五行 / 世爻 / 应爻 / 六爻纳甲六亲</td>
+      <td data-label="期望 / 来源" class="mono">liuyao 1.0.1：艮宫（土）｜8 卦</td>
+      <td data-label="引擎结果" class="mono">本仓：艮宫（—）｜山泽损、艮为山、山火贲、山天大畜、火泽睽、风泽中孚、风山渐、天泽履</td>
+      <td data-label="状态" class="status ok">一致</td>
+      <td data-label="说明" class="reason">8 卦的宫五行、世应、六爻纳甲六亲全同</td>
+    </tr>
       </tbody>
     </table>
   </div>
@@ -5666,8 +6446,13 @@ tr[hidden]{display:none}
     <b>同源与复算</b><br>
     本页由 <code>tools/verification.mjs</code> 生成；<code>test/verification.test.mjs</code> 直接 import 同一个生成器，断言 128 条卦例、312 张紫微盘、20 个奇门时辰、12 个交运案例与 0 处不符，并要求本页与徽章和生成结果逐字节一致。任何判定变化或忘记重建报告，CI 都会变红。<br>
     六爻：<code>test/fixtures/classics.json</code>（成对 93 + 静卦 35；源 138 条中 5 条因原文动爻标记与变卦推导冲突被剔除，理由逐条列在上表）。<br>
+    <b>六爻「未核」127 条是怎么来的</b>：断旬空要拿起卦日的日干支去推，可《卜筮正宗》原表这一批只记月日干支（「辰月丙辰日」这种），没记起卦日——逐条查过 26 条原文里出现的日辰，全是「应期 / 病愈之日」，不是起卦那天。所以这 127 条的旬空无从复算，表里标「未核」而<b>不当成一致</b>；能核的 1 条已经核了。漏掉的是「古例在这一项上的实证」，不是「规则没验」：旬空规则本身另有独立核对，<code>test/classics.test.mjs</code> ⑨ 把六旬旬空表（甲子旬戌亥、甲戌旬申酉、甲申旬午未、甲午旬辰巳、甲辰旬寅卯、甲寅旬子丑）按 60 组干支逐组验过。<br>
     紫微：312 张扫描盘 × 34 条格局 = 10,608 条判定；独立谓词只读 <code>palaces[].stars</code> 与四化，不调用引擎的格局函数。<br>
+    紫微 × iztro：42 张盘按开源库 <a href="https://github.com/SylarLong/iztro" rel="noopener">iztro 2.6.5</a> 独立复排，核农历月日、五行局、命宫、身宫、14 主星在 12 宫的落点、四化、大限起运共 7 项，不一致 0 张。这是本报告里紫微唯一的第三方实现对照（其余紫微项仍是本仓独立谓词）。两边必须拨到同一套开关才可比：<b>真太阳时关</b>（iztro 只吃钟面时间）、<b>夏令时关</b>（iztro 不认 1986–1991 中国夏令时，本仓夏令时另有独立测试）、<b>晚子时换日</b>（iztro 23 点后起盘日顺延，本仓对应 <code>lateZishi: 'next-day'</code>，默认是 current-day）、<b>闰月按日切分</b>（iztro <code>fixLeap=true</code>，本仓默认 <code>split</code>）。开关之外的差异一条都没有，说明这四项不是「算法对不上」，而是可选择的口径。<b>没核的</b>：星曜亮度（各家档位不同，iztro 自己也分派）、杂曜与神煞的排法、格局判定（iztro 不判格局）。<br>
     奇门：20 个时辰 × 9 宫 = 180 个宫位；参照盘来自 <code>test/fixtures/qimen-20.json</code>，逐宫核四柱、局数、值符、值使、星门神与天盘干。<br>
+    六爻 × liuyao：64 卦按开源库 <a href="https://github.com/baendlorel/tsumugi-lib/tree/main/packages/liuyao" rel="noopener">liuyao 1.0.1</a>（另一个仓库里的独立装卦实现，数据取自《增删卜易》）逐卦复核，核卦宫、宫五行、世爻、应爻、六爻纳甲（六亲·干支·五行）共 5 项，64 卦里不一致 0 处、按卦宫折成 8 行。对方有一处数据讹误已单列：地山谦的宫五行写成「土」，同宫另外七卦都写「金」——兑为泽，宫属金，本仓记金，不跟着改。<br>
+    奇门 × kinqimen：36 个时辰（跨冬至后与霜降后两个阴阳遁季，每个时辰核八宫）按开源库 <a href="https://www.npmjs.com/package/kinqimen" rel="noopener">kinqimen 0.4.0</a> 独立排盘，盘式同为转盘、定局同为拆补，核四柱、定局（阴阳·局数·三元）、地盘干、天盘干、星盘共 5 项，不一致 0 个。门盘单列：2 个时辰的值使门落宫与对方不同，差的是「值使门在旬内走宫的起算位置」这一条流派分歧，不是排盘错误，所以标「剔除」而不是「不一致」。八神名不进比对——本仓用鸣法系「勾陈、朱雀」，对方用转盘通行「白虎、玄武」，同一位置不同叫法。<br>
+    <b>没有第三方对照的</b>：大六壬、小六壬。这两个体系在 npm 与主流开源仓库里没有可用的独立实现（只有一个通用历法库，不含课盘），本仓不拿「自己写的第二套代码」冒充第三方，也不假装对拍过；它们的正确性目前只由典籍条文、规则级单测与 20 张外部参照盘覆盖。<br>
     交运：出生 jd + 到相邻节令的真实天数 × 365.2422/3；核顺逆取节、比例、与 startAge 同源、闰日退位与真太阳时口径。尚未与第三方排盘软件批量对拍，样本为独立复算。<br>
     八字：18 个样本，四柱 / 纳音 / 藏干 / 十神 / 旬空 / 大运顺逆六项由 <code>tools/verification.mjs</code> 里的 <code>recomputeBaziPillars()</code> 按五虎遁、五鼠遁、六十甲子、藏干与十神规则重推一边，再与引擎逐项比对——期望值不读 <code>engine/bazi.js</code> 的对应实现。样本日期全避开节令交界日，交界日只核日柱与时柱。<b>没核的</b>（不在这张表里，也不假装核过）：旺衰分值与格局取用（无唯一文本口径）、神煞吉凶。<br>
     八字真实命例：117 个真实命例（<code>test/fixtures/baziqa-pillars.json</code>，取自 <a href="https://github.com/ChenJiangxi/BaziQA" rel="noopener">ChenJiangxi/BaziQA</a>，香港青年术数家协会「全球算命师大赛」2010–2026 参赛盘），四柱由上游 lunar-python 1.4.8 排定，本引擎按同一份原文钟表时间重排——这是本报告里唯一一处期望值不来自本仓的地方。116 例四柱全同；1 例剔除，理由是夏令时口径差异（本插件夏令时表只收中国大陆时段，1974 年香港那例该扣未扣，差在时柱）。上游该案无时柱的命例只比年月日三柱。同理<b>没核的</b>：旺衰与格局的优劣判定（竞赛题的人生事实题本仓不取，也就无从打分）。

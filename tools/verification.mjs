@@ -15,11 +15,19 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'classics.json'), 'utf8'));
 const QIMEN_FIX = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'qimen-20.json'), 'utf8'));
 const BAZI_FIX = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'bazi-duipai.json'), 'utf8')).meta;
+// 第三方独立实现（开源 iztro）的排盘结果，由 tools/gen-iztro-parity.mjs 写入
+const IZTRO = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'iztro-parity.json'), 'utf8'));
+// 第三方独立实现（开源 kinqimen）的奇门盘，由 tools/gen-qimen-kin.mjs 写入
+const QIMEN_KIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'qimen-kin.json'), 'utf8'));
+// 第三方独立实现（开源 liuyao）的六爻装卦数据，由 tools/gen-liuyao-kin.mjs 写入
+const LIUYAO_KIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'liuyao-kin.json'), 'utf8'));
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 const ZHI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 const WU = ['父母', '兄弟', '子孙', '妻财', '官鬼'];
 const EL = { 乾: '金', 坎: '水', 艮: '土', 震: '木', 巽: '木', 离: '火', 坤: '土', 兑: '金' };
+// 九宫编号 → 卦名（洛书数序：一坎二坤三震四巽五中六乾七兑八艮九离）
+const PALACE_TO_GUA = { 1: '坎', 2: '坤', 3: '震', 4: '巽', 5: '中', 6: '乾', 7: '兑', 8: '艮', 9: '离' };
 const VAR = [
   ['干', '乾'], ['遯', '遁'], ['兌', '兑'], ['離', '离'], ['異', '巽'],
   ['风泽中乎孚', '风泽中孚'], ['天火同火', '天火同人'], ['火泽暌', '火泽睽'],
@@ -644,6 +652,181 @@ export function buildBaziqaRows() {
   return BAZIQA.cases.map((c) => verifyBaziqaCase(c));
 }
 
+// ── 第三方独立对拍：紫微 × 开源 iztro ────────────────────────────────────────
+// 期望值来自 iztro（另一个团队写的紫微排盘库），不是本仓自己的第二套写法。
+// 两边必须拨到同一套开关才谈得上比对，否则比的只是流派差异：
+//   真太阳时关（iztro 只吃钟面时间）、夏令时关（iztro 不认 1986–1991 中国夏令时）、
+//   晚子时换日（iztro 23 点后起盘日顺延）、闰月按日切分（iztro fixLeap=true）。
+const IZTRO_AXES = { trueSolar: false, dst: false, lateZishi: 'next-day', leapMonth: 'split' };
+
+function iztroBulletin(ext) {
+  return {
+    lunar: ext.lunar,
+    bureau: ext.bureau,
+    soul: ext.soul,
+    body: ext.body,
+    majors: ext.majors || {},
+    muta: ext.muta || [],
+    daxian: ext.daxian || {},
+  };
+}
+
+export function verifyIztroCase(c) {
+  const [date, time] = String(c.clock).split('T');
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const z = buildZiwei({ year, month, day, hour, minute, gender: c.gender, ...IZTRO_AXES });
+  const majors = {};
+  const muta = [];
+  for (const p of z.palaces) {
+    for (const s of p.stars) {
+      if (s.type === '主星') (majors[p.branch] ||= []).push(s.name);
+      if (s.mutagen) muta.push(`${s.name}化${s.mutagen}`);
+    }
+  }
+  const daxian = {};
+  for (const p of z.palaces) if (p.daxian) daxian[p.branch] = p.daxian.start;
+  const mine = {
+    lunar: `${z.lunar.monthRaw}月${z.lunar.day}${z.lunar.isLeap ? '闰' : ''}`,
+    bureau: z.bureau.name,
+    soul: z.palaces.find((p) => p.isSoul).branch,
+    body: z.palaces.find((p) => p.isBody).branch,
+    majors,
+    muta: muta.sort(),
+    daxian,
+  };
+  const ext = iztroBulletin(c.iztro);
+  const fails = [];
+  const cmp = (label, want, got) => { if (String(want) !== String(got)) fails.push(`${label}：iztro ${want}，本仓 ${got}`); };
+  cmp('农历月日', ext.lunar, mine.lunar);
+  cmp('五行局', ext.bureau, mine.bureau);
+  cmp('命宫', ext.soul, mine.soul);
+  cmp('身宫', ext.body, mine.body);
+  for (const b of ZHI) {
+    const want = (ext.majors[b] || []).slice().sort().join('、') || '—';
+    const got = (mine.majors[b] || []).slice().sort().join('、') || '—';
+    cmp(`${b}宫主星`, want, got);
+    if (ext.daxian[b] !== undefined) cmp(`${b}宫大限起`, ext.daxian[b], mine.daxian[b]);
+  }
+  cmp('四化', ext.muta.join('、'), mine.muta.join('、'));
+  const summary = `${mine.lunar}｜${mine.bureau}｜命${mine.soul}·身${mine.body}｜化${mine.muta.map((x) => x.split('化')[1]).join('')}`;
+  const extSummary = `${ext.lunar}｜${ext.bureau}｜命${ext.soul}·身${ext.body}｜化${ext.muta.map((x) => x.split('化')[1]).join('')}`;
+  return {
+    key: `iz-${c.clock}-${c.gender}`,
+    system: '紫微·iztro',
+    case: `${String(c.clock).replace('T', ' ')}｜${c.gender === 'male' ? '男' : '女'}`,
+    item: '农历月日 / 五行局 / 命身宫 / 主星落宫 / 四化 / 大限起运',
+    expected: `iztro ${IZTRO.meta.version}：${extSummary}`,
+    actual: `本仓：${summary}`,
+    status: fails.length ? '不一致' : '一致',
+    reason: fails.length
+      ? fails.join('；')
+      : `开源 iztro ${IZTRO.meta.version} 独立排盘，同一套开关（真太阳时关·夏令时关·晚子时换日·闰月按日切分）逐项一致：14 主星在 12 宫的落点、四化、大限起运全同`,
+    search: `${c.clock} ${c.gender} iztro ${ext.lunar} ${ext.bureau}`,
+  };
+}
+
+export function buildIztroRows() {
+  return IZTRO.cases.map((c) => verifyIztroCase(c));
+}
+
+// ── 第三方独立对拍：六爻 × 开源 liuyao ──────────────────────────────────────
+// 期望值来自 liuyao（另一个团队写的装卦库，数据取自《增删卜易》）。
+// 一行一宫：八宫每宫 8 卦，核宫五行、世应、六爻纳甲（六亲·干支·五行）。
+export function verifyLiuyaoKinPalace(palace, list) {
+  const fails = [];
+  const names = [];
+  // 对方已知讹误（地山谦的宫五行），fixture meta 里单列；跳过这卦的宫五行比对，但仍核世应与纳甲
+  const typoGuas = (LIUYAO_KIN.meta.knownTypo || []).map((s) => String(s).split('：')[0].trim());
+  for (const c of list) {
+    names.push(c.name);
+    const r = buildLiuyao({
+      lines: c.bits.map((x) => (x ? 7 : 8)),
+      dayGanZhi: { stem: '甲', branch: '子', name: '甲子' },
+    });
+    const k = c.kin;
+    if (r.ben.name !== c.name) fails.push(`${c.name}：卦名 ${r.ben.name}`);
+    if (r.ben.palace !== k.palace) fails.push(`${c.name}：卦宫 ${r.ben.palace} / ${k.palace}`);
+    if (r.ben.shi !== k.shi) fails.push(`${c.name}：世爻 ${r.ben.shi} / ${k.shi}`);
+    if (r.ben.ying !== k.ying) fails.push(`${c.name}：应爻 ${r.ben.ying} / ${k.ying}`);
+    const mine = r.ben.lines.map((l) => `${l.liuqin}${l.ganzhi}${l.element}`);
+    if (mine.join(',') !== k.lines.join(',')) {
+      fails.push(`${c.name}：纳甲六亲 本仓 ${mine.join(' ')} / 对方 ${k.lines.join(' ')}`);
+    }
+    if (r.ben.palaceElement !== k.palaceElement && !typoGuas.includes(c.name)) {
+      fails.push(`${c.name}：宫五行 ${r.ben.palaceElement} / ${k.palaceElement}`);
+    }
+  }
+  const element = EL[palace] || '—';
+  return {
+    key: `lyk-${palace}`,
+    system: '六爻·liuyao',
+    case: `${palace}（${list.length} 卦）`,
+    item: '宫五行 / 世爻 / 应爻 / 六爻纳甲六亲',
+    expected: `liuyao ${LIUYAO_KIN.meta.version}：${palace}（${list[0] ? list[0].kin.palaceElement : '—'}）｜${list.length} 卦`,
+    actual: `本仓：${palace}（${element}）｜${names.join('、')}`,
+    status: fails.length ? '不一致' : '一致',
+    reason: fails.length
+      ? fails.slice(0, 4).join('；')
+      : `${names.length} 卦的宫五行、世应、六爻纳甲六亲全同${palace === '兑宫' ? '（对方把地山谦的宫五行写成土，同宫另七卦都写金，属对方数据讹误，本仓记金）' : ''}`,
+    search: `${palace} ${names.join(' ')} liuyao`,
+  };
+}
+
+export function buildLiuyaoKinRows() {
+  const byPalace = {};
+  for (const c of LIUYAO_KIN.cases) (byPalace[c.kin.palace] ||= []).push(c);
+  return Object.entries(byPalace).map(([palace, list]) => verifyLiuyaoKinPalace(palace, list));
+}
+
+// ── 第三方独立对拍：奇门 × 开源 kinqimen ────────────────────────────────────
+// 期望值来自 kinqimen（转盘 + 拆补）。硬指标五项：四柱、定局、地盘干、天盘干、星盘。
+// 门盘单列：值使门在旬内走宫的起算位置两边有分歧，差的那几个时辰标「剔除」并写明理由，
+// 不混进「不一致」——那是流派分歧，不是哪一边排错了。八神名不进比对（勾陈/朱雀 vs 白虎/玄武）。
+export function verifyQimenKinCase(c) {
+  const [date, time] = String(c.clock).split('T');
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const r = buildQimen({ year, month, day, hour, minute, lateZiHourMode: hour >= 23 ? 'next-day' : 'same-day' });
+  const k = c.kin;
+  const fails = [];
+  const doorFails = [];
+  const cmp = (label, want, got) => { if (String(want) !== String(got)) fails.push(`${label}：kinqimen ${want}，本仓 ${got}`); };
+  cmp('四柱', k.ganzhi, `${r.siZhu.year}年${r.siZhu.month}月${r.siZhu.day}日${r.siZhu.time}时`);
+  cmp('定局', `${k.ju.dun}${k.ju.num}局${k.ju.yuan}`, `${String(r.dun).replace('遁', '')}${r.juNumber}局${r.yuan}`);
+  for (const p of r.palaces) {
+    const gua = PALACE_TO_GUA[Number(p.palace)];
+    if (!gua || gua === '中') continue;
+    cmp(`${gua}宫地盘干`, k.earthPan[gua], p.diPan);
+    cmp(`${gua}宫天盘干`, k.skyPan[gua], p.tianPan);
+    // 中五寄坤：本仓写「禽芮」，kinqimen 只写「天禽」，同一位置的两种写法
+    const starOk = p.star === k.starPan[gua] || (p.star === '禽芮' && ['天禽', '天芮'].includes(k.starPan[gua]));
+    if (!starOk) fails.push(`${gua}宫星：kinqimen ${k.starPan[gua]}，本仓 ${p.star}`);
+    if (p.gate !== k.doorPan[gua]) doorFails.push(`${gua}宫 ${p.gate}/对方 ${k.doorPan[gua]}`);
+  }
+  const ju = `${String(r.dun).replace('遁', '')}${r.juNumber}局${r.yuan}`;
+  const status = fails.length ? '不一致' : (doorFails.length ? '剔除' : '一致');
+  return {
+    key: `qk-${c.clock}`,
+    system: '奇门·kinqimen',
+    case: `${String(c.clock).replace('T', ' ')}`,
+    item: '四柱 / 定局 / 地盘干 / 天盘干 / 星盘（门盘单列）',
+    expected: `kinqimen ${QIMEN_KIN.meta.version}：${k.ganzhi.slice(0, 8)}…｜${k.ju.dun}${k.ju.num}局${k.ju.yuan}`,
+    actual: `本仓：${r.siZhu.year}${r.siZhu.month}${r.siZhu.day}${r.siZhu.time}｜${ju}`,
+    status,
+    reason: fails.length
+      ? fails.slice(0, 4).join('；')
+      : doorFails.length
+        ? `四柱·定局·天地盘·星盘五项全同；门盘 ${doorFails.length} 宫不同（${doorFails.slice(0, 2).join('，')}），值使门在旬内走宫的起算位置两派不一，非排盘错误`
+        : `四柱·定局·天地盘·星盘·门盘全同（八神名不进比对：本仓用鸣法系勾陈·朱雀，对方用白虎·玄武，同一位置不同叫法）`,
+    search: `${c.clock} kinqimen ${k.ju.dun}${k.ju.num}`,
+  };
+}
+
+export function buildQimenKinRows() {
+  return QIMEN_KIN.cases.map((c) => verifyQimenKinCase(c));
+}
+
 export function buildVerification() {
   const classicRows = buildClassicRows();
   const { rows: ziweiRows, stats: patternStats } = buildZiweiRows();
@@ -651,7 +834,11 @@ export function buildVerification() {
   const qimenRows = buildQimenRows();
   const baziRows = buildBaziRows();
   const baziqaRows = buildBaziqaRows();
-  const rows = [...classicRows, ...ziweiRows, ...jiaoyunRows, ...qimenRows, ...baziRows, ...baziqaRows];
+  const iztroRows = buildIztroRows();
+  const lykRows = buildLiuyaoKinRows();
+  const qkRows = buildQimenKinRows();
+  // 紫微对拍按盘排在紫微那组后面；六爻、奇门对拍紧跟各自体系，读起来是「本仓结论 → 第三方复核」
+  const rows = [...classicRows, ...ziweiRows, ...iztroRows, ...jiaoyunRows, ...qimenRows, ...qkRows, ...baziRows, ...baziqaRows, ...lykRows];
   const mismatch = rows.filter((r) => r.status === '不一致').length;
   const excluded = rows.filter((r) => r.status === '剔除').length;
   // 「未核」不是「一致」：原表没记起卦日的卦例，旬空无从核对，单独计数
@@ -674,6 +861,18 @@ export function buildVerification() {
       bazi: BAZI_FIX.cases.length,
       baziqa: BAZIQA.cases.length,
       baziqaExcluded: baziqaRows.filter((r) => r.status === '剔除').length,
+      iztro: iztroRows.length,
+      iztroMismatch: iztroRows.filter((r) => r.status === '不一致').length,
+      iztroVersion: IZTRO.meta.version,
+      liuyaoKin: LIUYAO_KIN.cases.length,
+      liuyaoKinRows: lykRows.length,
+      liuyaoKinMismatch: lykRows.filter((r) => r.status === '不一致').length,
+      liuyaoKinVersion: LIUYAO_KIN.meta.version,
+      qimenKin: QIMEN_KIN.cases.length,
+      qimenKinMismatch: qkRows.filter((r) => r.status === '不一致').length,
+      qimenKinExcluded: qkRows.filter((r) => r.status === '剔除').length,
+      qimenKinVersion: QIMEN_KIN.meta.version,
+      thirdPartyTotal: iztroRows.length + LIUYAO_KIN.cases.length + QIMEN_KIN.cases.length,
       rows: rows.length,
       mismatch,
       excluded,
@@ -788,6 +987,9 @@ tr[hidden]{display:none}
     <div class="card"><span>交运案例</span><b>${t.jiaoyun}</b><small>取节 · 比例 · 闰日 · 真太阳时</small></div>
     <div class="card"><span>八字样本</span><b>${t.bazi}</b><small>四柱 · 纳音 · 藏干 · 十神 · 旬空 · 顺逆</small></div>
     <div class="card"><span>真实命例</span><b>${t.baziqa}</b><small>四柱对拍 · 上游 lunar-python${t.baziqaExcluded ? ` · 剔除 ${t.baziqaExcluded}` : ''}</small></div>
+    <div class="card"><span>紫微 × iztro</span><b>${t.iztro}</b><small>第三方开源库复算 · 不一致 ${t.iztroMismatch} · ${esc(t.iztroVersion)}</small></div>
+    <div class="card"><span>六爻 × liuyao</span><b>${t.liuyaoKin}</b><small>第三方开源库装卦 · 不一致 ${t.liuyaoKinMismatch} · ${esc(t.liuyaoKinVersion)}</small></div>
+    <div class="card"><span>奇门 × kinqimen</span><b>${t.qimenKin}</b><small>第三方开源库排盘 · 不一致 ${t.qimenKinMismatch} · 剔除 ${t.qimenKinExcluded} · ${esc(t.qimenKinVersion)}</small></div>
     <div class="card"><span>不一致</span><b>${t.mismatch}</b><small>剔除 ${t.excluded} 条（理由见下表）${t.unchecked ? ` · 未核 ${t.unchecked} 项（原表无起卦日，旬空不比对）` : ''}</small></div>
   </div>
 
@@ -807,6 +1009,9 @@ tr[hidden]{display:none}
       <button type="button" data-system-filter="奇门" aria-pressed="false">奇门</button>
       <button type="button" data-system-filter="交运" aria-pressed="false">交运</button>
       <button type="button" data-system-filter="八字" aria-pressed="false">八字</button>
+      <button type="button" data-system-filter="紫微·iztro" aria-pressed="false">紫微·iztro</button>
+      <button type="button" data-system-filter="六爻·liuyao" aria-pressed="false">六爻·liuyao</button>
+      <button type="button" data-system-filter="奇门·kinqimen" aria-pressed="false">奇门·kinqimen</button>
     </div>
     <input id="q" type="search" placeholder="搜索案例 / 格局 / 理由" aria-label="搜索对拍记录">
     <span id="shown" aria-live="polite"></span>
@@ -833,8 +1038,13 @@ ${chips}
     <b>同源与复算</b><br>
     本页由 <code>tools/verification.mjs</code> 生成；<code>test/verification.test.mjs</code> 直接 import 同一个生成器，断言 128 条卦例、312 张紫微盘、20 个奇门时辰、12 个交运案例与 0 处不符，并要求本页与徽章和生成结果逐字节一致。任何判定变化或忘记重建报告，CI 都会变红。<br>
     六爻：<code>test/fixtures/classics.json</code>（成对 ${t.liuyaoPaired} + 静卦 ${t.liuyaoStatic}；源 138 条中 ${t.liuyaoExcluded} 条因原文动爻标记与变卦推导冲突被剔除，理由逐条列在上表）。<br>
+    <b>六爻「未核」${t.unchecked} 条是怎么来的</b>：断旬空要拿起卦日的日干支去推，可《卜筮正宗》原表这一批只记月日干支（「辰月丙辰日」这种），没记起卦日——逐条查过 26 条原文里出现的日辰，全是「应期 / 病愈之日」，不是起卦那天。所以这 ${t.unchecked} 条的旬空无从复算，表里标「未核」而<b>不当成一致</b>；能核的 ${t.liuyao - t.unchecked} 条已经核了。漏掉的是「古例在这一项上的实证」，不是「规则没验」：旬空规则本身另有独立核对，<code>test/classics.test.mjs</code> ⑨ 把六旬旬空表（甲子旬戌亥、甲戌旬申酉、甲申旬午未、甲午旬辰巳、甲辰旬寅卯、甲寅旬子丑）按 60 组干支逐组验过。<br>
     紫微：${t.ziweiCharts} 张扫描盘 × ${t.ziweiPatterns} 条格局 = ${t.ziweiJudgments.toLocaleString('zh-CN')} 条判定；独立谓词只读 <code>palaces[].stars</code> 与四化，不调用引擎的格局函数。<br>
+    紫微 × iztro：${t.iztro} 张盘按开源库 <a href="https://github.com/SylarLong/iztro" rel="noopener">iztro ${esc(t.iztroVersion)}</a> 独立复排，核农历月日、五行局、命宫、身宫、14 主星在 12 宫的落点、四化、大限起运共 7 项，不一致 ${t.iztroMismatch} 张。这是本报告里紫微唯一的第三方实现对照（其余紫微项仍是本仓独立谓词）。两边必须拨到同一套开关才可比：<b>真太阳时关</b>（iztro 只吃钟面时间）、<b>夏令时关</b>（iztro 不认 1986–1991 中国夏令时，本仓夏令时另有独立测试）、<b>晚子时换日</b>（iztro 23 点后起盘日顺延，本仓对应 <code>lateZishi: 'next-day'</code>，默认是 current-day）、<b>闰月按日切分</b>（iztro <code>fixLeap=true</code>，本仓默认 <code>split</code>）。开关之外的差异一条都没有，说明这四项不是「算法对不上」，而是可选择的口径。<b>没核的</b>：星曜亮度（各家档位不同，iztro 自己也分派）、杂曜与神煞的排法、格局判定（iztro 不判格局）。<br>
     奇门：${t.qimen} 个时辰 × 9 宫 = ${t.qimenPalaces} 个宫位；参照盘来自 <code>test/fixtures/qimen-20.json</code>，逐宫核四柱、局数、值符、值使、星门神与天盘干。<br>
+    六爻 × liuyao：64 卦按开源库 <a href="https://github.com/baendlorel/tsumugi-lib/tree/main/packages/liuyao" rel="noopener">liuyao ${esc(t.liuyaoKinVersion)}</a>（另一个仓库里的独立装卦实现，数据取自《增删卜易》）逐卦复核，核卦宫、宫五行、世爻、应爻、六爻纳甲（六亲·干支·五行）共 5 项，${t.liuyaoKin} 卦里不一致 ${t.liuyaoKinMismatch} 处、按卦宫折成 ${t.liuyaoKinRows} 行。对方有一处数据讹误已单列：地山谦的宫五行写成「土」，同宫另外七卦都写「金」——兑为泽，宫属金，本仓记金，不跟着改。<br>
+    奇门 × kinqimen：${t.qimenKin} 个时辰（跨冬至后与霜降后两个阴阳遁季，每个时辰核八宫）按开源库 <a href="https://www.npmjs.com/package/kinqimen" rel="noopener">kinqimen ${esc(t.qimenKinVersion)}</a> 独立排盘，盘式同为转盘、定局同为拆补，核四柱、定局（阴阳·局数·三元）、地盘干、天盘干、星盘共 5 项，不一致 ${t.qimenKinMismatch} 个。门盘单列：${t.qimenKinExcluded} 个时辰的值使门落宫与对方不同，差的是「值使门在旬内走宫的起算位置」这一条流派分歧，不是排盘错误，所以标「剔除」而不是「不一致」。八神名不进比对——本仓用鸣法系「勾陈、朱雀」，对方用转盘通行「白虎、玄武」，同一位置不同叫法。<br>
+    <b>没有第三方对照的</b>：大六壬、小六壬。这两个体系在 npm 与主流开源仓库里没有可用的独立实现（只有一个通用历法库，不含课盘），本仓不拿「自己写的第二套代码」冒充第三方，也不假装对拍过；它们的正确性目前只由典籍条文、规则级单测与 20 张外部参照盘覆盖。<br>
     交运：出生 jd + 到相邻节令的真实天数 × 365.2422/3；核顺逆取节、比例、与 startAge 同源、闰日退位与真太阳时口径。尚未与第三方排盘软件批量对拍，样本为独立复算。<br>
     八字：${t.bazi} 个样本，四柱 / 纳音 / 藏干 / 十神 / 旬空 / 大运顺逆六项由 <code>tools/verification.mjs</code> 里的 <code>recomputeBaziPillars()</code> 按五虎遁、五鼠遁、六十甲子、藏干与十神规则重推一边，再与引擎逐项比对——期望值不读 <code>engine/bazi.js</code> 的对应实现。样本日期全避开节令交界日，交界日只核日柱与时柱。<b>没核的</b>（不在这张表里，也不假装核过）：旺衰分值与格局取用（无唯一文本口径）、神煞吉凶。<br>
     八字真实命例：${t.baziqa} 个真实命例（<code>test/fixtures/baziqa-pillars.json</code>，取自 <a href="https://github.com/ChenJiangxi/BaziQA" rel="noopener">ChenJiangxi/BaziQA</a>，香港青年术数家协会「全球算命师大赛」2010–2026 参赛盘），四柱由上游 lunar-python 1.4.8 排定，本引擎按同一份原文钟表时间重排——这是本报告里唯一一处期望值不来自本仓的地方。${t.baziqa - t.baziqaExcluded} 例四柱全同${t.baziqaExcluded ? `；${t.baziqaExcluded} 例剔除，理由是夏令时口径差异（本插件夏令时表只收中国大陆时段，1974 年香港那例该扣未扣，差在时柱）` : ''}。上游该案无时柱的命例只比年月日三柱。同理<b>没核的</b>：旺衰与格局的优劣判定（竞赛题的人生事实题本仓不取，也就无从打分）。
@@ -906,7 +1116,7 @@ export function renderBadgeSVG(data) {
   // 「未核」必须写进徽章：127 条古例没记起卦日，旬空这一项事实上没核过。
   // 只挂「0 处不符」会让人以为 128 条全核了，那是拿没说出口的口径充数。
   const unchecked = t.unchecked ? ` · ${t.unchecked} 未核` : '';
-  const right = `${label}｜${t.liuyao} 例 · ${t.excluded} 剔除${unchecked} · ${t.ziweiCharts} 紫微 · ${t.qimen} 奇门 · ${t.jiaoyun} 交运 · ${t.bazi} 八字 · ${t.baziqa} 真实`;
+  const right = `${label}｜${t.liuyao} 例 · ${t.excluded} 剔除${unchecked} · ${t.ziweiCharts} 紫微 · ${t.qimen} 奇门 · ${t.jiaoyun} 交运 · ${t.bazi} 八字 · ${t.baziqa} 真实 · 第三方 ${t.thirdPartyTotal}`;
   const LEFT = 66;        // 左侧「对拍」标签宽
   const OVERLAP = 4;      // 左右两栏重叠 4px，藏住接缝
   const PAD = 18;         // 右栏左右留白

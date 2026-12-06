@@ -2,7 +2,7 @@
 // 报告页、README 徽章与这里都调用同一个 buildVerification()；
 // 任何一条判定变了、报告忘记重建，或剔除项丢了理由，都会让这个文件变红。
 import fs from 'node:fs';
-import { buildVerification, renderVerificationHTML, renderBadgeSVG, badgeTextWidth, verifyClassicCase, verifyQimenCase, verifyBaziCase, recomputeBaziPillars, verifyBaziqaCase } from '../tools/verification.mjs';
+import { buildVerification, renderVerificationHTML, renderBadgeSVG, badgeTextWidth, verifyClassicCase, verifyQimenCase, verifyBaziCase, recomputeBaziPillars, verifyBaziqaCase, verifyIztroCase, verifyLiuyaoKinPalace, verifyQimenKinCase } from '../tools/verification.mjs';
 import { ok, eq } from './_harness.mjs';
 
 const data = buildVerification();
@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 eq('卦例 128 条', t.liuyao, 128);
 eq('成对卦例 93 条', t.liuyaoPaired, 93);
 eq('静卦 35 条', t.liuyaoStatic, 35);
-eq('剔除 6 条（5 条卦例原文冲突 + 1 条夏令时口径）', t.excluded, 6);
+eq('剔除 8 条（5 条卦例原文冲突 + 1 条夏令时口径 + 2 条奇门门盘流派）', t.excluded, 8);
 eq('紫微扫描盘 312 张', t.ziweiCharts, 312);
 eq('紫微格局 34 条', t.ziweiPatterns, 34);
 eq('紫微判定 10,608 条', t.ziweiJudgments, 10608);
@@ -24,7 +24,7 @@ eq('交运案例 12 个', t.jiaoyun, 12);
 eq('八字样本 18 个', t.bazi, 18);
 eq('真实命例 117 个', t.baziqa, 117);
 eq('真实命例剔除 1 例（香港 1974 夏令时）', t.baziqaExcluded, 1);
-eq('报告总行数', t.rows, 612);
+eq('报告总行数', t.rows, 698);
 eq('不一致 0 条', t.mismatch, 0);
 eq('格局判定不一致 0 条', t.patternMismatch, 0);
 ok('34 条格局每条至少命中一次', data.patternStats.length === 34 && data.patternStats.every((s) => s.hits > 0),
@@ -32,16 +32,20 @@ ok('34 条格局每条至少命中一次', data.patternStats.length === 34 && da
 ok('34 条格局没有不一致', data.patternStats.every((s) => s.mismatch === 0));
 
 const excluded = data.rows.filter((r) => r.status === '剔除');
-ok('剔除项都带理由', excluded.length === 6 && excluded.every((r) => r.reason && r.reason.length > 3),
-  excluded.map((r) => r.reason).join('｜'));
-ok('一致行数为 128 + 312 + 20 + 12 + 18 + 116', data.rows.filter((r) => r.status === '一致').length === 606);
+ok('剔除 8 条（5 条卦例原文冲突 + 1 条夏令时口径 + 2 条奇门门盘流派）', excluded.length === 8, String(excluded.length));
+ok('剔除项都带理由', excluded.every((r) => r.reason && r.reason.length > 3), excluded.map((r) => r.reason).join('｜'));
+ok('剔除 8 条 = 六爻原文冲突 5 + 八字夏令时 1 + 奇门门盘流派 2', excluded.filter((r) => r.system === '六爻').length === 5
+  && excluded.filter((r) => r.system === '八字').length === 1
+  && excluded.filter((r) => r.system === '奇门·kinqimen').length === 2,
+  excluded.map((r) => r.system).join('、'));
+ok('一致行数为 698 − 8 剔除', data.rows.filter((r) => r.status === '一致').length === 690);
 ok('奇门 20 行全部一致', data.rows.filter((r) => r.system === '奇门').every((r) => r.status === '一致'),
   data.rows.filter((r) => r.system === '奇门' && r.status !== '一致').map((r) => r.case).join('、'));
 
 ok('报告文件与生成器逐字节一致', read('docs/verification.html') === html, `${read('docs/verification.html').length} vs ${html.length}`);
 ok('徽章文件与生成器逐字节一致', read('docs/assets/verification-badge.svg') === badge);
-ok('报告有四个状态筛选与五个体系筛选', ['全部', '一致', '剔除 + 理由', '不一致'].every((x) => html.includes(x))
-  && ['六爻', '紫微', '奇门', '交运', '八字'].every((x) => html.includes(`data-system-filter="${x}"`)));
+ok('报告有四个状态筛选与八个体系筛选', ['全部', '一致', '剔除 + 理由', '不一致'].every((x) => html.includes(x))
+  && ['六爻', '紫微', '奇门', '交运', '八字', '紫微·iztro', '六爻·liuyao', '奇门·kinqimen'].every((x) => html.includes(`data-system-filter="${x}"`)));
 ok('报告数字与 totals 同源', html.includes('10,608') && html.includes('312') && html.includes('128') && html.includes('180'));
 ok('报告无未替换占位或 NaN', !/undefined|NaN/.test(html));
 ok('报告自包含（无外链脚本/样式）', !/<script[^>]+src=/.test(html) && !/<link[^>]+stylesheet/.test(html));
@@ -105,11 +109,96 @@ ok('徽章为 0 处不符的绿色', badge.includes('0 处不符') && badge.incl
   const badUp = { ...source, upstream: ['甲子', ...source.upstream.slice(1)] };
   ok('改坏上游年柱会被抓到', verifyBaziqaCase(badUp).status === '不一致', verifyBaziqaCase(badUp).reason);
 }
-ok('徽章披露 6 条剔除与 20 奇门', badge.includes('6 剔除') && badge.includes('20 奇门'), badge.match(/aria-label="[^"]+"/)?.[0]);
+// ── 紫微 × iztro：第三方实现对照不许恒真 ────────────────────────────────
+// 这一组守的是「挂了个『第三方对拍』的牌子，其实比的是自己」。
+// 判据：期望值必须带 iztro 版本号；改坏 iztro 的五行局/主星/四化必须立刻变红；
+// 七项必须真写在行里，不能只写「一致」两个字。
+{
+  const iz = data.rows.filter((r) => r.system === '紫微·iztro');
+  eq('iztro 对拍 42 盘', t.iztro, 42);
+  eq('iztro 样本与行数一一对应', iz.length, 42);
+  eq('iztro 不一致 0 盘', t.iztroMismatch, 0);
+  ok('iztro 42 行全部一致', iz.every((r) => r.status === '一致'),
+    iz.filter((r) => r.status !== '一致').map((r) => `${r.case}：${r.reason}`).join('｜'));
+  ok('iztro 期望值写明来源版本', iz.every((r) => r.expected.startsWith(`iztro ${t.iztroVersion}：`)), iz[0] && iz[0].expected);
+  ok('iztro 行写明七项', iz.every((r) => ['农历月日', '五行局', '命身宫', '主星落宫', '四化', '大限起运'].every((x) => r.item.includes(x))),
+    iz.find((r) => !r.item.includes('大限起运'))?.item);
+  ok('iztro 行的实际值给到局数与命身宫', iz.every((r) => /局｜命[子丑寅卯辰巳午未申酉戌亥]·身[子丑寅卯辰巳午未申酉戌亥]/.test(r.actual)),
+    iz.find((r) => !/局｜命/.test(r.actual))?.actual);
+
+  const SRC = JSON.parse(fs.readFileSync(new URL('./fixtures/iztro-parity.json', import.meta.url), 'utf8'));
+  ok('iztro 基准记了版本与对齐开关', Boolean(SRC.meta.version) && Object.keys(SRC.meta.axes).length === 4,
+    JSON.stringify(SRC.meta.axes));
+  const c0 = SRC.cases[0];
+  const good = verifyIztroCase(c0);
+  ok('iztro 基准本身一致', good.status === '一致', good.reason);
+  const badBureau = verifyIztroCase({ ...c0, iztro: { ...c0.iztro, bureau: c0.iztro.bureau === '水二局' ? '火六局' : '水二局' } });
+  ok('改坏 iztro 五行局会被抓到', badBureau.status === '不一致' && badBureau.reason.includes('五行局'), badBureau.reason);
+  const badStar = verifyIztroCase({ ...c0, iztro: { ...c0.iztro, majors: { ...c0.iztro.majors, 子: ['破军'] } } });
+  ok('改坏 iztro 主星落宫会被抓到', badStar.status === '不一致' && badStar.reason.includes('宫主星'), badStar.reason);
+  const badMuta = verifyIztroCase({ ...c0, iztro: { ...c0.iztro, muta: ['太阴化禄'] } });
+  ok('改坏 iztro 四化会被抓到', badMuta.status === '不一致' && badMuta.reason.includes('四化'), badMuta.reason);
+}
+
+// ── 六爻 × liuyao、奇门 × kinqimen：另两个第三方实现 ────────────────────────
+// 与 iztro 那组同样的守则：期望值必须带对方版本号、改坏对方数据必须变红、
+// 对方已知的讹误不许被悄悄改成「一致」，门盘那种流派分歧要标「剔除」而不是「一致」。
+{
+  const ly = data.rows.filter((r) => r.system === '六爻·liuyao');
+  eq('六爻对拍 64 卦', t.liuyaoKin, 64);
+  eq('六爻按八宫折成 8 行', ly.length, 8);
+  eq('六爻不一致 0 处', t.liuyaoKinMismatch, 0);
+  ok('六爻 8 行全部一致', ly.every((r) => r.status === '一致'), ly.filter((r) => r.status !== '一致').map((r) => r.case).join('、'));
+  ok('六爻期望值写明来源版本', ly.every((r) => r.expected.startsWith(`liuyao ${t.liuyaoKinVersion}：`)), ly[0] && ly[0].expected);
+  ok('六爻行写明四项', ly.every((r) => ['宫五行', '世爻', '应爻', '纳甲'].every((x) => r.item.includes(x))), ly[0] && ly[0].item);
+  ok('六爻行把 8 个卦名列全', ly.every((r) => r.actual.split('｜')[1].split('、').length === 8), ly[0] && ly[0].actual);
+
+  const SRC = JSON.parse(fs.readFileSync(new URL('./fixtures/liuyao-kin.json', import.meta.url), 'utf8'));
+  ok('六爻基准记了版本与对方讹误', Boolean(SRC.meta.version) && SRC.meta.knownTypo.length === 1
+    && SRC.meta.knownTypo[0].includes('地山谦'), JSON.stringify(SRC.meta.knownTypo));
+  const dui = SRC.cases.filter((c) => c.kin.palace === '兑宫');
+  const goodDui = verifyLiuyaoKinPalace('兑宫', dui);
+  ok('兑宫 8 卦除对方那一处讹误外全一致', goodDui.status === '一致' && goodDui.reason.includes('地山谦'), goodDui.reason);
+  const badDui = verifyLiuyaoKinPalace('兑宫', dui.map((c, i) => (i === 1 ? { ...c, kin: { ...c.kin, shi: c.kin.shi === 6 ? 1 : c.kin.shi + 1 } } : c)));
+  ok('改坏对方世爻会被抓到', badDui.status === '不一致' && badDui.reason.includes('世爻'), badDui.reason);
+  const badLine = verifyLiuyaoKinPalace('兑宫', dui.map((c, i) => (i === 2 ? { ...c, kin: { ...c.kin, lines: [c.kin.lines[0].replace(/[子丑寅卯辰巳午未申酉戌亥]/, '子')].concat(c.kin.lines.slice(1)) } } : c)));
+  ok('改坏对方纳甲会被抓到', badLine.status === '不一致' && badLine.reason.includes('纳甲'), badLine.reason);
+
+  const qk = data.rows.filter((r) => r.system === '奇门·kinqimen');
+  eq('奇门对拍 36 时辰', t.qimenKin, 36);
+  eq('奇门对拍 36 行一一对应', qk.length, 36);
+  eq('奇门核心层不一致 0 个', t.qimenKinMismatch, 0);
+  eq('奇门门盘流派分歧 2 个（标剔除）', t.qimenKinExcluded, 2);
+  ok('奇门剔除的那两条只差门盘', qk.filter((r) => r.status === '剔除').every((r) => r.reason.includes('五项全同') && r.reason.includes('非排盘错误')),
+    qk.filter((r) => r.status === '剔除').map((r) => r.reason).join('｜'));
+  ok('奇门行写明五项含门盘单列', qk.every((r) => ['四柱', '定局', '地盘干', '天盘干', '星盘'].every((x) => r.item.includes(x)) && r.item.includes('门盘')),
+    qk[0] && qk[0].item);
+  ok('奇门期望值写明来源版本', qk.every((r) => r.expected.startsWith(`kinqimen ${t.qimenKinVersion}：`)), qk[0] && qk[0].expected);
+  ok('奇门行写明八神名不进比对', qk.filter((r) => r.status === '一致').every((r) => r.reason.includes('八神') || r.reason.includes('全同')),
+    qk.find((r) => r.status === '一致' && !r.reason.includes('全同'))?.reason);
+
+  const QSRC = JSON.parse(fs.readFileSync(new URL('./fixtures/qimen-kin.json', import.meta.url), 'utf8'));
+  ok('奇门基准记了四套对齐口径', Boolean(QSRC.meta.version) && Object.keys(QSRC.meta.axes).length === 4, JSON.stringify(QSRC.meta.axes));
+  const q0 = QSRC.cases[0];
+  const goodQ = verifyQimenKinCase(q0);
+  ok('奇门基准本身一致', goodQ.status === '一致', goodQ.reason);
+  const badGz = verifyQimenKinCase({ ...q0, kin: { ...q0.kin, ganzhi: '甲子年甲子月甲子日甲子時' } });
+  ok('改坏对方四柱会被抓到', badGz.status === '不一致' && badGz.reason.includes('四柱'), badGz.reason);
+  const badJu = verifyQimenKinCase({ ...q0, kin: { ...q0.kin, ju: { ...q0.kin.ju, num: q0.kin.ju.num === 8 ? 5 : 8 } } });
+  ok('改坏对方定局会被抓到', badJu.status === '不一致' && badJu.reason.includes('定局'), badJu.reason);
+  const badDoor = verifyQimenKinCase({ ...q0, kin: { ...q0.kin, doorPan: { ...q0.kin.doorPan, [Object.keys(q0.kin.doorPan)[0]]: '开门' } } });
+  ok('改坏对方门盘只降为剔除不混进不一致', badDoor.status === '剔除' && badDoor.reason.includes('门盘'), badDoor.reason);
+}
+
+ok('徽章披露 8 条剔除与 20 奇门', badge.includes('8 剔除') && badge.includes('20 奇门'), badge.match(/aria-label="[^"]+"/)?.[0]);
+ok('徽章披露第三方对拍总数 142', badge.includes('第三方 142'), badge.match(/aria-label="[^"]+"/)?.[0]);
 // 「0 处不符」不能替「127 条其实没核」兜着：旬空那一项没有起卦日就无从比对，
 // 徽章必须把这个口径写在脸上，否则等于拿没核过的项冒充核过了。
 ok('徽章标注 127 项未核', badge.includes('127 未核'), badge.match(/aria-label="[^"]+"/)?.[0]);
 ok('未核数与 totals 同源', badge.includes(`${t.unchecked} 未核`) && t.unchecked === 127);
+// 「127 条未核」必须交代清楚是怎么来的、以及规则本身另在哪验过；否则读的人只看到一个大数
+ok('报告写明未核的构成与「规则另有核对」', html.includes('六爻「未核」127 条是怎么来的')
+  && html.includes('六旬旬空表') && html.includes('不是「规则没验」'));
 // 徽章是定宽 SVG：宽度要跟着文字长度走，写死就会把新增的「未核」顶出彩色面板。
 {
   const width = Number(badge.match(/^<svg[^>]*width="(\d+)"/)?.[1]);
