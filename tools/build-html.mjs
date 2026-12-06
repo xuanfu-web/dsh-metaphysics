@@ -986,7 +986,9 @@ export { page };
   console.log(`written: ${target}  (${(out.length / 1024).toFixed(1)} KB)`);
   // 桌面那份不再是 3.3 MB 的单文件页拷贝：改成几百字节的快捷方式，指向线上 PWA。
   // 线上首次打开后由 sw.js 缓存，断网可开；要无网环境直接双击的完整页，仓库根那份仍在。
-  // 旧的桌面 HTML 不删——它是个人文件，留删由用户决定。
+  // 旧的桌面单文件拷贝已于 2026-12-06 删掉（当时那份还停在 0.90.3）。
+  // 理由：它每发一版就过期一次，而没人记得重拷；线上 PWA 由 sw.js 缓存后断网同样能开，
+  // 且不会过期。真要无网双击的完整页，仓库根那份每次 build 都重出。
   if (process.argv.includes('--desktop')) {
     const link = writeShortcut();
     console.log(`written: ${link}  (${fs.statSync(link).size} B)`);
