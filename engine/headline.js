@@ -142,7 +142,7 @@ function starHead(r) {
     kicker: '本日一览',
     headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
     facts: facts([
-      // 0.90.3 起星座只出星级，五档话术留给下一版扩写
+      // 0.90.2 起星座只出星级，五档话术留给下一版扩写
       ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : ''],
       ['顺势', [daily.luckyColor && `幸运色${clean(daily.luckyColor)}`, daily.luckyNumber && `数字 ${clean(daily.luckyNumber)}`].filter(Boolean).join(' · ')],
       ['合得来', clean(sign.compatible)],

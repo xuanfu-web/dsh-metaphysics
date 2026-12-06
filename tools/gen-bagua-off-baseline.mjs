@@ -1,6 +1,6 @@
 // 生成 B3-10 的 off 对拍基线：用当前引擎算 49 组固定参数，结果存成 fixture；
 // 此后测试只与这份 fixture 比，不依赖任何外部目录（换机器同样可跑）。
-// 0.90.3 起基线改以当前引擎为准：交运改标准时轴、星座只留星级、撤生命数字都是有意的
+// 0.90.2 起基线改以当前引擎为准：交运改标准时轴、星座只留星级、撤生命数字都是有意的
 // 口径变更，B0-1 冻结树已不代表预期输出；本基线转而守「此后 bagua 层不得再改动 off 输出」。
 //
 // 用法：node tools/gen-bagua-off-baseline.mjs
@@ -12,7 +12,7 @@ const root = process.cwd();
 const baselineUrl = pathToFileURL(path.join(root, 'engine', 'index.js')).href;
 const { compute } = await import(baselineUrl);
 
-/** 49 组固定参数（0.90.3 撤生命数字后少一组）：覆盖八字/紫微/六爻/梅花/塔罗/黄历/择日/风水/起名/合盘/趋势等，全都不带 bagua 参数 */
+/** 49 组固定参数（0.90.2 撤生命数字后少一组）：覆盖八字/紫微/六爻/梅花/塔罗/黄历/择日/风水/起名/合盘/趋势等，全都不带 bagua 参数 */
 export const CASES = [
   { system: 'bazi', datetime: '1997-09-19T08:00', gender: 'male', address: '北京' },
   { system: 'bazi', datetime: '1990-05-12T14:30', gender: 'female', address: '石家庄' },

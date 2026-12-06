@@ -490,7 +490,7 @@ export function buildZiwei(input) {
     : (geo && typeof geo.lon === 'number' ? geo.lon : undefined);
   const civilJdRaw = partsToJd({ year: cy, month: cm, day: cd, hour: ch, minute: cmin });
   // 1986–1991 中国夏令时：先按钟面时间校正，再叠加真太阳时
-  // 0.90.3：与八字同口径，dst 认清真假字符串（false / "false" / 0 都算关）。
+  // 0.90.2：与八字同口径，dst 认清真假字符串（false / "false" / 0 都算关）。
   // 只认布尔值时，面板写 "false"、八字照关、紫微照开，同一份参数两套结果。
   const dst = bool(input.dst, true)
     ? applyDst({ year: cy, month: cm, day: cd, hour: ch, minute: cmin })

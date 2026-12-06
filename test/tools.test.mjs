@@ -126,7 +126,7 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
   const b = compute({ system: 'star', datetime: '2026-10-27' });
   ok('星座：同日同结果', a.daily.luckyNumber === b.daily.luckyNumber
     && a.daily.dims.map((d) => d.stars).join() === b.daily.dims.map((d) => d.stars).join());
-  // 0.90.3 按用户口径：卡上只留星级，五档「顺风缓行」话术一个都不许回流
+  // 0.90.2 按用户口径：卡上只留星级，五档「顺风缓行」话术一个都不许回流
   ok('星座：只给星级不给档位话术', !('tone' in a.daily) && a.daily.dims.every((d) => !('text' in d) && !('tip' in d)),
     JSON.stringify(a.daily));
   ok('星座：四项基调各 1–5 星', a.daily.dims.length === 4 && a.daily.dims.every((d) => d.stars >= 1 && d.stars <= 5));

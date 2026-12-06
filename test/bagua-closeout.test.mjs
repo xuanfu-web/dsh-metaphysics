@@ -167,7 +167,7 @@ for (const { name, args, natal } of charts) {
   eq('降级：时辰未知四柱只三柱', Object.keys(hu.bagua.pillars).join(','), 'year,month,day');
 }
 
-// ── B3-10 off 对拍：49 组固定参数与基线逐字段相等（基线 0.90.3 起以当前引擎为准，守 bagua 层不再改 off 输出）──
+// ── B3-10 off 对拍：49 组固定参数与基线逐字段相等（基线 0.90.2 起以当前引擎为准，守 bagua 层不再改 off 输出）──
 {
   const file = 'test/fixtures/bagua/off-baseline.json';
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -216,7 +216,7 @@ for (const { name, args, natal } of charts) {
     };
     roundJd(c);
     // 冻结基线是在三处文案重复还在时生成的：择日摘要把「推荐日」印两遍、上吉写「从宜不从忌，从宜不从忌」、
-    // 下等写「诸事皆忌，诸事皆忌」。0.90.3 都修掉了，所以比对前把每个字符串里相邻重复的片段折一次；
+    // 下等写「诸事皆忌，诸事皆忌」。0.90.2 都修掉了，所以比对前把每个字符串里相邻重复的片段折一次；
     // 折叠只吃掉「同一段话紧挨着说两遍」，字段结构与其余字句仍逐字比，别处一有真变化照样报。
     const collapseAll = (node) => {
       if (typeof node === 'string') return collapse(node);

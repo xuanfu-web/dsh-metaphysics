@@ -19,7 +19,7 @@ const reactStub = {
 
 const appSrc = read('src/app.js');
 const tabs = [...appSrc.matchAll(/\{ k: '([a-z]+)'/g)].map((m) => m[1]);
-ok('面板 tab 共 22 个（0.77.0 称骨撤独立入口并入八字；0.86 新增福签；0.87 新增灵签；0.90.3 撤掉生命数字）', tabs.length === 22, String(tabs.length));
+ok('面板 tab 共 22 个（0.77.0 称骨撤独立入口并入八字；0.86 新增福签；0.87 新增灵签；0.90.2 撤掉生命数字）', tabs.length === 22, String(tabs.length));
 ok('每个 tab 都映射到分块', tabs.every((t) => CHUNK_OF_TAB[t]), tabs.filter((t) => !CHUNK_OF_TAB[t]).join(','));
 ok('分块文件名都是 client.<name>.js', Object.values(CHUNK_OF_TAB).every((f) => /^client\.[a-z]+\.js$/.test(f)));
 
@@ -133,7 +133,7 @@ if (!entMatch) throw new Error('check-bundle.mjs 里找不到 ENTRY_GZIP_CAP');
 const ENTRY_GZIP_CAP = Function(`return (${entMatch[1]});`)();
 // 356KB：0.71 的「说人话」层给入口加了约 1.3KB（22 个体系共用一段读法，不是按体系复制）。
 // 2026-11-14：356 → 400KB（按字符数算，中文一字一 char）。与 gzip 门槛同一次放宽。
-// 0.90.3 第三层复查：盘面图多了六爻两列卦象、塔罗牌阵、体质结论行（约 1KB 字符），400 → 404KB。
+// 0.90.2 第三层复查：盘面图多了六爻两列卦象、塔罗牌阵、体质结论行（约 1KB 字符），400 → 404KB。
 const ENTRY_RAW_CAP = 404 * 1024;
 const entryGz = zlib.gzipSync(Buffer.from(entry, 'utf8')).length;
 ok(`client.js gzip < ${Math.round(ENTRY_GZIP_CAP / 1024)}KB（首屏不背引擎）`, entryGz < ENTRY_GZIP_CAP, `${Math.round(entryGz / 1024)}KB`);

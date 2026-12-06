@@ -242,7 +242,7 @@ ok('dst:"false" 不校正', dstChart('false').input.dst.applied === false);
 ok('dst:"true" 与 true 同句柄', dstChart('true').handle === dstChart(true).handle);
 ok('dst:"true" 触发校正', dstChart('true').input.dst.applied === true);
 ok('dst:0 等同 false', dstChart(0).handle === dstChart(false).handle);
-// 紫微同口径（0.90.3 修）：以前紫微读 `input.dst === false`，只认字面 false，
+// 紫微同口径（0.90.2 修）：以前紫微读 `input.dst === false`，只认字面 false，
 // "false" 被当成开——同一份参数，八字关、紫微开，两张盘各说各话。
 const ziweiDst = (v) => compute({ system: 'ziwei', datetime: '1988-06-01T10:00', gender: 'female', dst: v, withInterpret: false });
 ok('紫微 dst:"false" 不校正', ziweiDst('false').input.dst.applied === false);

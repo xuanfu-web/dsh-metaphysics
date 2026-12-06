@@ -545,7 +545,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
 <div class="wrap">
   <header>
     <div class="brand-row">
-      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.3</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
+      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.2</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
       <div class="view-switch">
         <span class="hint">熟练了可以换回平铺</span>
         <span class="seg" role="group" aria-label="首屏样式">
@@ -12129,7 +12129,7 @@ function buildZiwei(input) {
     : (geo && typeof geo.lon === 'number' ? geo.lon : undefined);
   const civilJdRaw = partsToJd({ year: cy, month: cm, day: cd, hour: ch, minute: cmin });
   // 1986–1991 中国夏令时：先按钟面时间校正，再叠加真太阳时
-  // 0.90.3：与八字同口径，dst 认清真假字符串（false / "false" / 0 都算关）。
+  // 0.90.2：与八字同口径，dst 认清真假字符串（false / "false" / 0 都算关）。
   // 只认布尔值时，面板写 "false"、八字照关、紫微照开，同一份参数两套结果。
   const dst = bool(input.dst, true)
     ? applyDst({ year: cy, month: cm, day: cd, hour: ch, minute: cmin })
@@ -20133,7 +20133,7 @@ return { GUANYIN_TOTAL, GUANYIN_RULES, GUANYIN_SCOPE, GUANYIN_SOURCES, GUANYIN_A
 __mods.star = (function () {
 // 星座档案 + 当日娱乐向星级：纯本地确定性（同一天同一星座结果永远一致）。
 // 星座按太阳过宫的通行日期区间（公历）；四维星级由日期哈希生成，不是随机数。
-// 0.90.3：按用户口径撤掉五档「顺风缓行」话术，卡面只出星级；内容留待下一版扩充。
+// 0.90.2：按用户口径撤掉五档「顺风缓行」话术，卡面只出星级；内容留待下一版扩充。
 const { MAX_YEAR, MIN_YEAR, daysInMonth } = (__mods.validate || {});
 const { fail } = (__mods.fail || {});
 
@@ -35745,7 +35745,7 @@ function starHead(r) {
     kicker: '本日一览',
     headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
     facts: facts([
-      // 0.90.3 起星座只出星级，五档话术留给下一版扩写
+      // 0.90.2 起星座只出星级，五档话术留给下一版扩写
       ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : ''],
       ['顺势', [daily.luckyColor && `幸运色${clean(daily.luckyColor)}`, daily.luckyNumber && `数字 ${clean(daily.luckyNumber)}`].filter(Boolean).join(' · ')],
       ['合得来', clean(sign.compatible)],
@@ -44318,7 +44318,7 @@ return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, D
 })();
 
 window.Engine = __mods.index;
-window.__MP_VER = "0.90.3";
+window.__MP_VER = "0.90.2";
 </script>
 <script>
 // 两个 UI 共用的表单规则：宿主面板（src/app.js）与独立页（src/web-ui.js）。
@@ -50005,7 +50005,7 @@ h3.mp-env-adv-h{display:block}
    *
    * 这张图是拿去发的，不是拿去读的：八字画四柱 + 五行占比 + 前八步大运，紫微画十二宫，
    * 其余体系退回「五条摘要 + 首张表」。解释一律不画——解释在 PDF 里，图上放不下，也不该放。
-   * 0.90.3 之前它只画「一页读懂 + 首张表」，900 宽、一千出头高，用户点「存长图」拿到的
+   * 0.90.2 之前它只画「一页读懂 + 首张表」，900 宽、一千出头高，用户点「存长图」拿到的
    * 是一张小卡；按钮已改名「存盘面图」，名字与内容对上。
    * 浏览器不支持 canvas 时返回空串，调用方据此提示改用 PDF。
    * @param {object} r compute 的结果
