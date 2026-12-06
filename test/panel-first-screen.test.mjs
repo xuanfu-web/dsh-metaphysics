@@ -28,11 +28,11 @@ ok('窄屏奇数项的「人生K」铺满整行', GROUPS[1].items.some((it) => i
 ok('主力体系排在各组最前（推荐序）', GROUPS[0].items[0].k === 'liuyao' && GROUPS[1].items[0].k === 'bazi' && GROUPS[1].items[1].k === 'ziwei');
 ok('考据向三式收进最后一组', GROUPS[3].items.map((i) => i.k).join(','), 'qimen,daliuren,taiyi');
 
-// ── ② 与平铺的 23 个 tab 一一对应（0.77.0 称骨撤独立入口；0.86 福签；0.87 灵签）──────
+// ── ② 与平铺的 22 个 tab 一一对应（0.77.0 称骨撤独立入口；0.86 福签；0.87 灵签）──────
 const tabKeys = [...app.matchAll(/\{ k: '([a-z]+)', label: '/g)].map((m) => m[1]);
-eq('面板平铺 tab 也是 23 个', tabKeys.length, 23);
+eq('面板平铺 tab 也是 22 个', tabKeys.length, 22);
 ok('分组入口是平铺的子集', keys.every((k) => tabKeys.includes(k)), keys.filter((k) => !tabKeys.includes(k)).join(','));
-eq('分组不收录称骨与星座数字（称骨并入八字卡）', tabKeys.filter((k) => !keys.includes(k)).sort().join(','), 'numerology,star');
+eq('分组不收录称骨（称骨并入八字卡）', tabKeys.filter((k) => !keys.includes(k)).sort().join(','), 'star');
 
 // ── ③ 唯一数据源：面板注入、页面生成，两边都不再手抄 ─────────────
 ok('面板从 window.__MPGroups 取分组', /const GROUPS = Array\.isArray\(window\.__MPGroups\) \? window\.__MPGroups : \[\]/.test(app));

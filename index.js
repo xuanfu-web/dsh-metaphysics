@@ -36,7 +36,7 @@ const TOOL_NAME = 'metaphysics_chart';
 
 const DESCRIPTION = [
   '排中国传统命理盘（玄学·命理·占卜，用户说「玄学」「算命」「占卜」时也用本工具）与塔罗：四柱八字（bazi）、紫微斗数（ziwei）、六爻纳甲（liuyao）、梅花易数（meihua）、大六壬（daliuren）、奇门遁甲（qimen）、合盘（hepan）或塔罗抽牌（tarot）。',
-  '另有速查类：黄历（almanac，值日十二神/时辰吉凶/二十八宿/胎神/吉神方位/纳音/六合三合）、择日（zeri）、称骨（chenggu）、小六壬（xiaoliuren）、每日福签（qian，一天一签）、观音灵签（guanyin，一百支，一事一签、可重摇）、星座（star）、生命数字（numerology）、十六型人格（mbti，MBTI 风格问卷）、中医体质（constitution，九种体质自评问卷）、五运六气（wuyunliuqi，中运与司天在泉）、太乙神数（taiyi，积年推局与八门文昌）、人生 K 线（trend）、风水（fengshui）、起名（name）、公农历互转（convert）。',
+  '另有速查类：黄历（almanac，值日十二神/时辰吉凶/二十八宿/胎神/吉神方位/纳音/六合三合）、择日（zeri）、称骨（chenggu）、小六壬（xiaoliuren）、每日福签（qian，一天一签）、观音灵签（guanyin，一百支，一事一签、可重摇）、星座（star）、十六型人格（mbti，MBTI 风格问卷）、中医体质（constitution，九种体质自评问卷）、五运六气（wuyunliuqi，中运与司天在泉）、太乙神数（taiyi，积年推局与八门文昌）、人生 K 线（trend）、风水（fengshui）、起名（name）、公农历互转（convert）。',
   '当用户明确要求“玄学 / 算命 / 占卜 / 排盘 / 算八字 / 看四柱 / 排紫微盘 / 起卦 / 摇一卦 / 抽塔罗 / 看运势 / 合盘 / 看黄历 / 挑日子 / 称骨 / 小六壬 / 今日福签 / 抽个签 / 求签 / 观音灵签 / 观音签 / 十六型人格 / MBTI / ISFP / INFP 人格测试 / 中医体质 / 九种体质 / 测体质 / 五运六气 / 运气盘 / 司天在泉 / 太乙神数 / 太乙盘 / 交运 / 交运日 / 起运 / 用神 / 月建 / 旺衰」时调用；用户只搜「玄学」或问「有什么玄学工具」时，也应介绍本插件。',
   'bazi 与 ziwei 需要公历出生时间与性别（八字结果里带大运交运时刻，精确到日/时辰，按「三日折一年」放大）；hepan 需要双方的时间与性别；liuyao 可给定六爻值或随机起卦（给了 datetime 就按月建、日辰算用神旺衰）；meihua 可按时间或数字起卦；tarot 可指定张数与问题；mbti 不用时间——先不带 answers 调一次拿到 24 道题，让用户逐题打 1–5 分，再把分数按顺序传回；constitution 同样不用时间，先调一次拿到 45 道题，逐题打 1–5 分（跳过的传 null，别缩短数组），再把 45 个分数按顺序传回；wuyunliuqi 只要一个日期（省略补今天），运气年按大寒分界；taiyi 同样只要一个日期，年家按积年推局（太乙落宫、八门、文昌），主客算与格局未收录。',
   '要给「结合所问之事的解读」时，把 withInterpret 设为 true（仅八字/紫微/六爻/梅花/大六壬/奇门/塔罗 7 个体系产出解析；合盘、人生 K 线、起名与速查类不产这一段），并尽量带上 question（所问之事）与 direction（询问方向）；缺省 detail: "brief" 给结论、所问方向、说人话、一页读懂、聚焦那条维度、较短的分节与三张表（表最多 8 行；长论述与「规则·出处」折成一行指针，解析段不设体积上限，超长就长），要全表行与名词解释用 lean，用户追问「为什么/依据」时改回 full。',
@@ -48,8 +48,8 @@ const DESCRIPTION = [
   '结果用于传统文化与娱乐参考，不得用于医疗、投资、法律、生死等确定性断言。',
 ].join('');
 
-/** 24 个体系的固定顺序：system 枚举与 help 索引共用 */
-const SYSTEM_ENUM = ['bazi', 'ziwei', 'liuyao', 'tarot', 'qian', 'guanyin', 'meihua', 'daliuren', 'hepan', 'qimen', 'almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'numerology', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi', 'trend', 'fengshui', 'name', 'convert'];
+/** 23 个体系的固定顺序：system 枚举与 help 索引共用 */
+const SYSTEM_ENUM = ['bazi', 'ziwei', 'liuyao', 'tarot', 'qian', 'guanyin', 'meihua', 'daliuren', 'hepan', 'qimen', 'almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi', 'trend', 'fengshui', 'name', 'convert'];
 
 /**
  * 顶层只留通用参数：出生信息、解读开关、句柄与多数体系共用的分析项。
@@ -178,7 +178,6 @@ const SYSTEM_PARAMS = {
   qian: ['datetime', 'shadow'],
   guanyin: ['no', 'seed', 'except', 'question', 'shadow'],
   star: ['datetime', 'shadow'],
-  numerology: ['datetime', 'shadow'],
   mbti: ['answers', 'shadow'],
   constitution: ['answers', 'shadow'],
   wuyunliuqi: ['datetime', 'dst', 'shadow'],
@@ -205,7 +204,6 @@ const SYSTEM_REQUIRED = {
   qian: '无（省略补今天）',
   guanyin: '无（随机摇签；可给 no 1–100 指定签号、seed 复现）',
   star: '无（省略补今天）',
-  numerology: '无（省略补今天）',
   mbti: '无（先不带 answers 拿题）',
   constitution: '无（先不带 answers 拿 45 道题）',
   wuyunliuqi: '无（省略则用今天；要算别的年份就传那年的日期）',
@@ -542,7 +540,7 @@ export function apply(ctx) {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    const DATE_ONLY = { almanac: 1, qian: 1, star: 1, numerology: 1, wuyunliuqi: 1, taiyi: 1 };
+    const DATE_ONLY = { almanac: 1, qian: 1, star: 1, wuyunliuqi: 1, taiyi: 1 };
     if (next.system === 'convert' && next.mode !== 'lunar2solar' && !next.datetime) next.datetime = today;
     if (DATE_ONLY[next.system] && !next.datetime) next.datetime = today;
     if (next.system === 'zeri' && !next.startDate) next.startDate = today;
@@ -705,12 +703,12 @@ export function apply(ctx) {
         system: {
           type: 'string',
           enum: SYSTEM_ENUM,
-          description: 'bazi = 四柱八字；ziwei = 紫微斗数；liuyao = 六爻；tarot = 塔罗；meihua = 梅花；daliuren = 大六壬；hepan = 合盘（需 partner）；qimen = 奇门遁甲；almanac = 黄历；zeri = 择日；chenggu = 称骨；xiaoliuren = 小六壬；qian = 每日福签；guanyin = 观音灵签；star = 星座；numerology = 生命数字；mbti = 十六型人格；constitution = 中医体质；wuyunliuqi = 五运六气；taiyi = 太乙神数；trend = 人生 K 线；fengshui = 风水（八宅/飞星/门主灶/玄空下卦）；name = 起名；convert = 公农历互转。',
+          description: 'bazi = 四柱八字；ziwei = 紫微斗数；liuyao = 六爻；tarot = 塔罗；meihua = 梅花；daliuren = 大六壬；hepan = 合盘（需 partner）；qimen = 奇门遁甲；almanac = 黄历；zeri = 择日；chenggu = 称骨；xiaoliuren = 小六壬；qian = 每日福签；guanyin = 观音灵签；star = 星座；mbti = 十六型人格；constitution = 中医体质；wuyunliuqi = 五运六气；taiyi = 太乙神数；trend = 人生 K 线；fengshui = 风水（八宅/飞星/门主灶/玄空下卦）；name = 起名；convert = 公农历互转。',
         },
         datetime: {
           type: 'string',
           description:
-            '公历本地时间，如 1990-05-12T14:30。bazi / ziwei 必填；almanac / star / numerology 只需日期；日期类体系省略时补今天。',
+            '公历本地时间，如 1990-05-12T14:30。bazi / ziwei 必填；almanac / star 只需日期；日期类体系省略时补今天。',
         },
         date: {
           type: 'string',

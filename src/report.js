@@ -492,7 +492,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
     bazi: '八字', ziwei: '紫微斗数', liuyao: '六爻', meihua: '梅花易数', daliuren: '大六壬',
     qimen: '奇门遁甲', hepan: '合盘', tarot: '塔罗', qian: '福签', guanyin: '观音灵签',
     almanac: '黄历', convert: '农历换算', zeri: '择日', xiaoliuren: '小六壬', star: '星座',
-    numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', mbti: '十六型人格',
+    trend: '人生K线', fengshui: '风水', name: '起名', mbti: '十六型人格',
     constitution: '中医体质', wuyunliuqi: '五运六气', taiyi: '太乙', chenggu: '称骨'
   };
 

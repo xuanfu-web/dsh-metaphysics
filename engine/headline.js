@@ -136,36 +136,18 @@ function starHead(r) {
   const sign = r.sign || {};
   const daily = r.daily || {};
   if (!clean(sign.name)) return null;
-  const dims = Array.isArray(daily.dims) ? daily.dims.filter((d) => d && clean(d.text)) : [];
+  const dims = Array.isArray(daily.dims) ? daily.dims.filter((d) => d && clean(d.name)) : [];
   const top = dims.slice().sort((a, b) => (Number(b.stars) || 0) - (Number(a.stars) || 0))[0];
-  // 最强项那条的说明常常和 tone 是同一句，重复摆一遍等于没加信息
-  const topText = top && clean(top.text) && clean(top.text) !== clean(daily.tone) ? ` ${clean(top.text)}` : '';
   return {
     kicker: '本日一览',
-    headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}${clean(daily.tone) ? `：${clean(daily.tone)}` : ''}`,
+    headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
     facts: facts([
-      ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}${topText}` : ''],
+      // 0.90.3 起星座只出星级，五档话术留给下一版扩写
+      ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : ''],
       ['顺势', [daily.luckyColor && `幸运色${clean(daily.luckyColor)}`, daily.luckyNumber && `数字 ${clean(daily.luckyNumber)}`].filter(Boolean).join(' · ')],
       ['合得来', clean(sign.compatible)],
     ]),
-    note: '当日基调同日同结果，不随人变；当个提醒看就好。',
-  };
-}
-
-function numerologyHead(r) {
-  const nums = r.numbers || {};
-  const primary = r.primary || {};
-  if (nums.lifePath === undefined || nums.lifePath === null) return null;
-  const meaning = primary.meaning || {};
-  return {
-    kicker: '数字一览',
-    headline: `生命路径数 ${clean(nums.lifePath)}${clean(meaning.title) ? ` · ${clean(meaning.title)}` : ''}`,
-    facts: facts([
-      ['生日数', `${clean(nums.birthday)}`],
-      ['态度数', `${clean(nums.attitude)}`],
-      ['倾向', clean(meaning.tendency)],
-    ]),
-    note: '西方数字学与八字、紫微不是一套口径，别拿两边互相印证。',
+    note: '星级同日同结果，不随人变；当个提醒看就好。',
   };
 }
 
@@ -251,7 +233,6 @@ const HEADS = {
   chenggu: chengguHead,
   xiaoliuren: xiaoliurenHead,
   star: starHead,
-  numerology: numerologyHead,
   mbti: mbtiHead,
   fengshui: fengshuiHead,
   name: nameHead,

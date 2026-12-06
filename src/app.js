@@ -663,8 +663,7 @@ const TABS = [
   { k: 'convert', label: '农历', timeLabel: '', hint: '公农历互转：公历生日可反查农历；只知道农历生日时，可转成公历再排盘。' },
   { k: 'zeri', label: '择日', timeLabel: '', hint: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。' },
   { k: 'xiaoliuren', label: '小六壬', timeLabel: '起课时刻', hint: '小六壬用农历月/日/时掐指，也可用三个随机数起课。' },
-  { k: 'star', label: '星座', timeLabel: '', hint: '星座按公历日期给出太阳星座与当日基调；同日同星座结果固定。' },
-  { k: 'numerology', label: '生命数字', timeLabel: '', hint: '生命数字按公历生日归约出生命路径数、生日数与态度数。' },
+  { k: 'star', label: '星座', timeLabel: '', hint: '星座按公历日期给出太阳星座与四维星级；同日同星座结果固定。' },
   { k: 'mbti', label: '人格', timeLabel: '', hint: '十六型人格是 24 道自我报告题的 MBTI 风格测算：4 题一页，按 1–5 打分，答满 12 题即可看结果；只作自我参照，不是官方量表。' },
   { k: 'constitution', label: '体质', timeLabel: '', hint: '中医体质是九种体质各 5 题的自评问卷（共 45 题，1 没有 / 5 总是），按转化分判主次体质并给调养方向；不是医学诊断。' },
     { k: 'wuyunliuqi', label: '运气', timeLabel: '', hint: '五运六气按大寒分年：中运、司天在泉、六步。' },
@@ -677,7 +676,7 @@ const TABS = [
 function pad(n) { return String(n).padStart(2, '0'); }
 
 // 速查类：不算完整命盘，主按钮统一叫「看结果」；与独立页（web-ui）保持同一套文案
-const QUICK_TABS = ['almanac', 'convert', 'zeri', 'xiaoliuren', 'qian', 'star', 'numerology', 'trend', 'fengshui', 'name', 'constitution', 'wuyunliuqi', 'taiyi'];
+const QUICK_TABS = ['almanac', 'convert', 'zeri', 'xiaoliuren', 'qian', 'star', 'trend', 'fengshui', 'name', 'constitution', 'wuyunliuqi', 'taiyi'];
 
 // ── 起卦快捷行（P3）────────────────────────────────────────────
 // 六个占卜体系一键起卦：点一下 = 切到该体系 + 用当前时刻起卦，走的是与主按钮
@@ -793,7 +792,7 @@ const TIME_KIND = {
   liuyao: 'cast', meihua: 'cast', daliuren: 'cast', qimen: 'cast',
   tarot: 'none',
   // 速查类：date=只用日期；birth=出生信息；cast=起课时刻
-  almanac: 'date', zeri: 'date', star: 'date', numerology: 'date', convert: 'date',
+  almanac: 'date', zeri: 'date', star: 'date', convert: 'date',
   trend: 'birth', fengshui: 'birth', name: 'birth',
   xiaoliuren: 'cast',
   qian: 'date',
@@ -919,7 +918,7 @@ function sendToComposer(text) {
  * （同 Engine.askPrompt + sendToComposer 通路），不另写一份 handoff。
  */
 /**
- * 盘面本体：结果区第一个块。24 个体系各有渲染器（称骨并入八字卡），这里只做分派；
+ * 盘面本体：结果区第一个块。23 个体系各有渲染器（称骨并入八字卡），这里只做分派；
  * 单独抽出来，是为了让「盘面在最前」在拼接处一眼可见，
  * 不用在几十个 + 号里找盘面到底排第几。
  */
@@ -1064,7 +1063,7 @@ function App() {
   const [fit, setFit] = useState(null);
   const [rectEvents, setRectEvents] = useState([{ year: '2019', kind: 'career' }, { year: '2022', kind: 'love' }]);
   const [rectRes, setRectRes] = useState(null);
-  // 速查类（黄历/择日/称骨/小六壬/星座/生命数字/人生K线/风水/起名）专用输入
+  // 速查类（黄历/择日/称骨/小六壬/星座/人生K线/风水/起名）专用输入
   const [task, setTask] = useState('开业');
   const [days, setDays] = useState('30');
   const [shengXiao, setShengXiao] = useState('');

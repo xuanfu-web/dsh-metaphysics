@@ -26,7 +26,6 @@ const CASES = [
   ['zeri', { system: 'zeri', startDate: '2026-11-15', task: '入宅' }],
   ['xiaoliuren', { system: 'xiaoliuren', datetime: '2026-11-15T10:00' }],
   ['star', { system: 'star', datetime: '2026-11-15' }],
-  ['numerology', { system: 'numerology', datetime: '1990-05-12' }],
   ['fengshui', { system: 'fengshui', datetime: '1990-05-12T14:30', gender: 'male' }],
   ['name', { system: 'name', datetime: '1990-05-12', surname: '李', givenName: '沐宸' }],
   ['convert', { system: 'convert', datetime: '1990-05-12' }],

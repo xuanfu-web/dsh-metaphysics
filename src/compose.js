@@ -24,7 +24,7 @@
   // （八字、紫微…）整份报告就一处落款也看不到，只有空解读的短体系才露出来。
   const USER_SEGS = ['head', 'body', 'chart', 'shortId', 'castAt', 'solar', 'interpret', 'followup', 'extra', 'sign'];
 
-  /* 24 个体系分五档。档位决定「结果页取哪些段」，不让每个体系各自判断。
+  /* 23 个体系分五档。档位决定「结果页取哪些段」，不让每个体系各自判断。
    *
    * 分档的唯一依据：这份结果能不能被追问。
    *   盘类 / 问事类 / 判定类——有流年、宫位、三传、局数可追，出追问条。
@@ -39,7 +39,7 @@
     ask: ['liuyao', 'meihua', 'daliuren', 'qimen', 'tarot', 'xiaoliuren'],
     judge: ['wuyunliuqi', 'taiyi', 'zeri'],
     quiz: ['mbti', 'constitution'],
-    lookup: ['almanac', 'chenggu', 'qian', 'guanyin', 'star', 'numerology', 'convert'],
+    lookup: ['almanac', 'chenggu', 'qian', 'guanyin', 'star', 'convert'],
   };
 
   /* 档位不出的段。目前只有「追问」这一条。

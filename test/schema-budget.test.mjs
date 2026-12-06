@@ -94,7 +94,7 @@ ok('每个体系都在 system 说明里', undocumented.length === 0, undocumente
 // help 必须真的覆盖到所有体系与所有参数，否则「搬进 help」等于删掉说明
 const helpIndex = await helpDef.execute({});
 const sysMissing = sysProp.enum.filter((s) => !helpIndex.text.includes(s));
-ok('help 索引列出全部 24 个体系', sysMissing.length === 0, sysMissing.join('/'));
+ok('help 索引列出全部 23 个体系', sysMissing.length === 0, sysMissing.join('/'));
 const keyMissing = [...allKeys].filter((k) => !helpIndex.text.includes(k));
 ok('help 索引覆盖全部参数键', keyMissing.length === 0, keyMissing.join(','));
 const sysDocs = await Promise.all(sysProp.enum.map((s) => helpDef.execute({ system: s })));

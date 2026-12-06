@@ -33,8 +33,7 @@ ok('改性别 baseId 变（八字真读性别：大运顺逆、十神取法都�
   const neutral = [
     ['chenggu', { datetime: '1990-05-12T14:30' }],
     ['star', { datetime: '1990-05-12T14:30' }],
-    ['numerology', { datetime: '1990-05-12' }],
-    ['daliuren', { datetime: '2026-11-15T10:00' }],
+      ['daliuren', { datetime: '2026-11-15T10:00' }],
     ['liuyao', { datetime: '2026-11-15T10:00', lines: [7, 8, 9, 7, 8, 9] }],
     ['almanac', { datetime: '2026-11-17' }],
   ];

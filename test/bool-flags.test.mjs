@@ -30,7 +30,6 @@ const BASE = {
   zeri: { system: 'zeri', datetime: '2026-03-01T10:00' },
   almanac: { system: 'almanac', datetime: '2026-03-01T10:00' },
   star: { system: 'star', datetime: '1990-05-12T14:30' },
-  numerology: { system: 'numerology', datetime: '1990-05-12T14:30' },
   tarot: { system: 'tarot', datetime: '2026-03-01T10:00', seed: 3 },
   name: { system: 'name', surname: '辛', givenName: '秋林', gender: 'male', datetime: '1996-01-05T08:30' },
   convert: { system: 'convert', datetime: '2026-03-01T10:00', mode: 'solar2lunar' },

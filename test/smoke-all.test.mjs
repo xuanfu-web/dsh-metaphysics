@@ -53,7 +53,6 @@ const CASES = [
   { name: '称骨（引擎级渲染，入口已并入八字卡）', system: 'chenggu', args: { datetime: '1996-01-19T07:31' }, render: 'chengguHTML' },
   { name: '农历互转', system: 'convert', args: { mode: 'solar2lunar', datetime: '1996-01-19T07:31' }, render: 'quickHTML' },
   { name: '星座', system: 'star', args: { datetime: '1996-01-19T07:31' }, render: 'quickHTML' },
-  { name: '生命数字', system: 'numerology', args: { datetime: '1996-01-19T07:31' }, render: 'quickHTML' },
   { name: '人格·问卷', system: 'mbti', args: {}, render: 'mbtiHTML' },
   { name: '人格·结果', system: 'mbti', args: { answers: Array.from({ length: 24 }, (_, i) => (i % 5) + 1) }, render: 'mbtiHTML' },
   { name: '风水·命卦', system: 'fengshui', args: { action: 'natal', datetime: '1996-01-19T07:31', gender: 'male' }, render: 'fengshuiHTML' },
@@ -170,7 +169,7 @@ for (const b of BAD) {
 {
   let seed = 20261102;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  const systems = ['bazi', 'ziwei', 'almanac', 'daliuren', 'qimen', 'trend', 'star', 'numerology'];
+  const systems = ['bazi', 'ziwei', 'almanac', 'daliuren', 'qimen', 'trend', 'star'];
   let bad = 0;
   let firstBad = '';
   for (let i = 0; i < 40; i++) {

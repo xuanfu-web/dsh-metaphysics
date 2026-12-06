@@ -1,5 +1,6 @@
-// 星座档案 + 当日娱乐向基调：纯本地确定性（同一天同一星座结果永远一致）。
-// 星座按太阳过宫的通行日期区间（公历）；当日基调由日期哈希生成，不是随机数。
+// 星座档案 + 当日娱乐向星级：纯本地确定性（同一天同一星座结果永远一致）。
+// 星座按太阳过宫的通行日期区间（公历）；四维星级由日期哈希生成，不是随机数。
+// 0.90.3：按用户口径撤掉五档「顺风缓行」话术，卡面只出星级；内容留待下一版扩充。
 import { MAX_YEAR, MIN_YEAR, daysInMonth } from './validate.js';
 import { fail } from './fail.js';
 
@@ -36,16 +37,8 @@ function daySeed(y, m, d, salt) {
 }
 
 const COLORS = ['晨雾白', '海盐蓝', '苔原绿', '落日橘', '琥珀黄', '黛蓝', '藕荷粉', '石墨灰', '橄榄绿', '雾紫'];
-const TONE_TEXT = {
-  5: '势头极好，主动出击。',
-  4: '顺风缓行，乘势而为。',
-  3: '平顺持中，稳字当头。',
-  2: '略有阻滞，慢即是快。',
-  1: '宜静宜守，养精蓄锐。',
-};
-
 /**
- * 星座 + 当日基调。
+ * 星座 + 四维星级。
  * @param {{year:number, month:number, day:number}} input 公历日期
  */
 export function buildStar(input) {
@@ -58,7 +51,7 @@ export function buildStar(input) {
   if (!sign) throw fail('E_INPUT', `无法识别星座：${year}-${month}-${day}`);
   const dims = ['事业', '感情', '财运', '健康'].map((k, i) => {
     const stars = (daySeed(year, month, day, i + 1) % 5) + 1;
-    return { name: k, stars, text: TONE_TEXT[stars] };
+    return { name: k, stars };
   });
   return {
     system: 'star',
@@ -72,12 +65,11 @@ export function buildStar(input) {
       range: `${sign.range[0]}月${sign.range[1]}日–${sign.range[2]}月${sign.range[3]}日`,
     },
     daily: {
-      tone: TONE_TEXT[(daySeed(year, month, day, 9) % 5) + 1],
       dims,
       luckyColor: COLORS[daySeed(year, month, day, 10) % COLORS.length],
       luckyNumber: (daySeed(year, month, day, 11) % 9) + 1,
     },
-    sources: ['星座区间：太阳过宫通行日期', '当日基调：日期哈希确定性生成（同日同结果）'],
-    disclaimer: '星座档案为通行天文口径；当日基调纯娱乐向，同日同结果，不构成任何现实预测。',
+    sources: ['星座区间：太阳过宫通行日期', '四维星级：日期哈希确定性生成（同日同结果）'],
+    disclaimer: '星座档案为通行天文口径；星级纯娱乐向，同日同结果，不构成任何现实预测。',
   };
 }

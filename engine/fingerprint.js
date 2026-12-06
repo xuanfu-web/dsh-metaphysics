@@ -19,7 +19,7 @@ const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32（去�
  */
 export const GENDER_NEUTRAL = new Set([
   'liuyao', 'meihua', 'daliuren', 'qimen', 'tarot', 'qian', 'guanyin', 'almanac', 'chenggu', 'xiaoliuren',
-  'star', 'numerology', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi', 'convert',
+  'star', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi', 'convert',
 ]);
 
 /** 稳定序列化：键排序、NFC、去 undefined、-0 → 0；不依赖 locale。 */

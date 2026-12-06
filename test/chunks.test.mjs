@@ -19,7 +19,7 @@ const reactStub = {
 
 const appSrc = read('src/app.js');
 const tabs = [...appSrc.matchAll(/\{ k: '([a-z]+)'/g)].map((m) => m[1]);
-ok('面板 tab 共 23 个（0.77.0 称骨撤独立入口并入八字；0.86 新增福签；0.87 新增灵签）', tabs.length === 23, String(tabs.length));
+ok('面板 tab 共 22 个（0.77.0 称骨撤独立入口并入八字；0.86 新增福签；0.87 新增灵签；0.90.3 撤掉生命数字）', tabs.length === 22, String(tabs.length));
 ok('每个 tab 都映射到分块', tabs.every((t) => CHUNK_OF_TAB[t]), tabs.filter((t) => !CHUNK_OF_TAB[t]).join(','));
 ok('分块文件名都是 client.<name>.js', Object.values(CHUNK_OF_TAB).every((f) => /^client\.[a-z]+\.js$/.test(f)));
 
@@ -182,7 +182,6 @@ const cases = {
   chenggu: { system: 'chenggu', datetime: '1990-05-12T14:30', gender: 'female' },
   xiaoliuren: { system: 'xiaoliuren', mode: 'time', datetime: '2026-10-31T12:00' },
   star: { system: 'star', datetime: '1990-05-12T00:00' },
-  numerology: { system: 'numerology', datetime: '1990-05-12T00:00' },
   mbti: { system: 'mbti', answers: [3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1] },
 };
 
@@ -199,7 +198,7 @@ for (const [tab, args] of Object.entries(cases)) {
     diffs.push(`${tab}:${e.message}`);
   }
 }
-ok('20 个体系的分块引擎与源码逐字节一致', same === 20, `一致 ${same}/20${diffs.length ? '，差异 ' + diffs.join('；') : ''}`);
+ok('19 个体系的分块引擎与源码逐字节一致', same === 19, `一致 ${same}/19${diffs.length ? '，差异 ' + diffs.join('；') : ''}`);
 // 合盘有八字/紫微两条路径，紫微合盘也要在 hepan 分块里复算一致
 await sandbox.window.__mpEnsureEngine('hepan');
 const hpZiwei = { system: 'hepan', chart: 'ziwei', datetime: '1990-05-12T14:30', gender: 'female', partner: { datetime: '1992-08-15T10:00', gender: 'female', trueSolar: true } };

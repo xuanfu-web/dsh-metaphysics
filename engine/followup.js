@@ -230,7 +230,6 @@ const SYSTEM_LABEL = {
   almanac: '黄历',
   zeri: '择日',
   star: '星座',
-  numerology: '生命数字',
   mbti: '十六型人格',
   trend: '人生 K 线',
   fengshui: '风水',

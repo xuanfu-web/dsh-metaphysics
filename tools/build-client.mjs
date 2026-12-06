@@ -14,7 +14,7 @@ const unreleasedLine = () =>
 
 const root = path.resolve(import.meta.dirname, '..');
 const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'tiaohou', 'qiongtong',
-  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'numerology', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'timing', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
+  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'timing', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
 
 export const MODULE_ORDER = ORDER;
 
@@ -113,14 +113,13 @@ export const CHUNKS = {
   qian: { tabs: ['qian'], modules: [...COMMON, 'classics', 'qian', ...BRIEF, ...ASK] },
   guanyin: { tabs: ['guanyin'], modules: [...COMMON, 'classics', 'guanyin-data', 'guanyin', ...BRIEF, ...ASK] },
   star: { tabs: ['star'], modules: [...COMMON, 'classics', 'star', ...BRIEF, ...ASK] },
-  numerology: { tabs: ['numerology'], modules: [...COMMON, 'classics', 'numerology', ...BRIEF, ...ASK] },
   mbti: { tabs: ['mbti'], modules: [...COMMON, 'classics', 'mbti', ...BRIEF, ...ASK] },
   constitution: { tabs: ['constitution'], modules: [...COMMON, 'classics', 'constitution', ...BRIEF, ...ASK] },
   wuyunliuqi: { tabs: ['wuyunliuqi'], modules: [...COMMON, 'classics', 'wuyunliuqi', ...BRIEF, ...ASK] },
   taiyi: { tabs: ['taiyi'], modules: [...COMMON, 'classics', 'taiyi', ...BRIEF, ...ASK] },
 };
 
-/** tab → 分块文件名；未列出的 tab 回落到 bazi（23 个 tab 全覆盖由测试兜底） */
+/** tab → 分块文件名；未列出的 tab 回落到 bazi（22 个 tab 全覆盖由测试兜底） */
 export const CHUNK_OF_TAB = Object.fromEntries(
   Object.entries(CHUNKS).flatMap(([name, def]) => def.tabs.map((tab) => [tab, `client.${name}.js`])),
 );

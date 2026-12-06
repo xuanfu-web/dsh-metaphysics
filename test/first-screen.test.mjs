@@ -1,6 +1,6 @@
 // 0.39.0：首屏按「想干什么」分组（问一件事 / 看一个人 / 查日子）+ 最近用过 + 分组↔平铺。
 //
-// 约束：分组卡片只是另一套入口——23 个 tab 原样保留（0.77.0 称骨撤独立入口），两套入口走同一条 setTab/activate 路径；
+// 约束：分组卡片只是另一套入口——22 个 tab 原样保留（0.77.0 称骨撤独立入口），两套入口走同一条 setTab/activate 路径；
 // 页面断网、localStorage 不可用时，分组与平铺都必须照常能用，只是不记「最近用过」。
 import fs from 'node:fs';
 import { page } from '../tools/build-html.mjs';
@@ -31,7 +31,7 @@ eq('四个分组', (html.match(/class="tgroup"/g) || []).length, 4);
 eq('分组里 21 个入口', toolList.length, 21);
 eq('入口不重复', new Set(toolList).size, 21);
 ok('分组是平铺的子集', toolList.every((k) => tabList.includes(k)), toolList.filter((k) => !tabList.includes(k)).join(','));
-eq('分组不收录称骨与星座数字（称骨并入八字卡）', tabList.filter((k) => !toolList.includes(k)).sort().join(','), 'numerology,star');
+eq('分组不收录称骨（称骨并入八字卡）', tabList.filter((k) => !toolList.includes(k)).sort().join(','), 'star');
 {
   const entries = [...html.matchAll(/<button type="button" class="tool(?: wide)?" data-tab="[a-z]+"(?: title="[^"]*")?><b>([^<]+)<\/b><span>([^<]+)<\/span><\/button>/g)];
   eq('21 项都带名称与白话说明', entries.length, 21);
@@ -39,8 +39,8 @@ eq('分组不收录称骨与星座数字（称骨并入八字卡）', tabList.fi
   ok('六爻的白话说明在页面上', html.includes('<b>六爻</b><span>问一件具体事，最接地气</span>'));
 }
 
-// ── ③ 平铺回退：23 个 tab 原样保留，可一键切回 ──────────────────
-eq('平铺的 23 个 tab 仍在', tabList.length, 23);
+// ── ③ 平铺回退：22 个 tab 原样保留，可一键切回 ──────────────────
+eq('平铺的 22 个 tab 仍在', tabList.length, 22);
 ok('视图开关默认选中分组', /<button type="button" data-view="group" class="on">分组<\/button>/.test(html));
 ok('可切回平铺', /<button type="button" data-view="flat">平铺<\/button>/.test(html));
 ok('分组视图收起平铺 tab 条', /body\.view-group \.tabs\{display:none\}/.test(html));

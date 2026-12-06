@@ -50,14 +50,14 @@ eq('没东西可出就是空串', C.composeResult({}, { mode: 'user' }), '');
 const TIERS = ['chart', 'ask', 'judge', 'quiz', 'lookup'];
 eq('五档齐全', Object.keys(C.TIER).join(','), TIERS.join(','));
 const all = TIERS.reduce((acc, k) => acc.concat(C.TIER[k]), []);
-eq('24 个体系一个不漏、一个不重', all.length, 24);
-eq('去重后还是 24', new Set(all).size, 24);
+eq('23 个体系一个不漏、一个不重', all.length, 23);
+eq('去重后还是 23', new Set(all).size, 23);
 
 for (const s of ['bazi', 'ziwei', 'hepan', 'trend', 'fengshui', 'name']) eq('盘类 ' + s, C.tierOf(s), 'chart');
 for (const s of ['liuyao', 'meihua', 'daliuren', 'qimen', 'tarot', 'xiaoliuren']) eq('问事类 ' + s, C.tierOf(s), 'ask');
 for (const s of ['wuyunliuqi', 'taiyi', 'zeri']) eq('判定类 ' + s, C.tierOf(s), 'judge');
 for (const s of ['mbti', 'constitution']) eq('问卷类 ' + s, C.tierOf(s), 'quiz');
-for (const s of ['almanac', 'chenggu', 'qian', 'guanyin', 'star', 'numerology', 'convert']) eq('速查类 ' + s, C.tierOf(s), 'lookup');
+for (const s of ['almanac', 'chenggu', 'qian', 'guanyin', 'star', 'convert']) eq('速查类 ' + s, C.tierOf(s), 'lookup');
 eq('没登记过的体系按盘类兜底（不静默丢段）', C.tierOf('something-new'), 'chart');
 eq('空 system 也兜底', C.tierOf(''), 'chart');
 
@@ -73,7 +73,7 @@ eq('判定类保留追问（可追到具体年）',
 eq('dev 视图下问卷也不补追问', C.composeResult({ ...parts, followup: '[F]' }, { mode: 'dev', system: 'constitution' }),
   '[H][B][C][S][T][I][E][G][P][R][D][W][Z][L][X]');
 // 落款与档位无关：问卷、速查也得有品牌，只靠追问条的档位差异不会把它带走
-for (const s of ['bazi', 'ziwei', 'liuyao', 'tarot', 'mbti', 'constitution', 'almanac', 'chenggu', 'qian', 'guanyin', 'star', 'numerology', 'convert']) {
+for (const s of ['bazi', 'ziwei', 'liuyao', 'tarot', 'mbti', 'constitution', 'almanac', 'chenggu', 'qian', 'guanyin', 'star', 'convert']) {
   ok(`落款不随档位消失：${s}`, C.composeResult(parts, { mode: 'user', system: s }).includes('[G]'));
 }
 

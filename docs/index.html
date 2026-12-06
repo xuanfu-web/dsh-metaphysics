@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#12110d" media="(prefers-color-scheme:dark)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="烛微命盘 · 二十四套体系，一个页面">
+<meta property="og:title" content="烛微命盘 · 二十三套体系，一个页面">
 <meta property="og:description" content="八字 / 紫微 / 六爻 / 梅花 / 六壬 / 奇门 / 合盘 / 塔罗。本地计算，不采集数据；口径怎么取、差异在哪里，都能逐字对照。">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -66,8 +66,8 @@ header{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-bo
   transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease}
 .tab:not(.on):hover{background:var(--panel);border-color:var(--line);color:var(--ink)}
 .tab.on{background:linear-gradient(145deg,var(--accent-bg),var(--accent-bg2));border-color:transparent;color:var(--on-accent);font-weight:600;box-shadow:0 8px 18px -12px var(--gold)}
-/* 首屏按「想干什么」分组：23 个 tab 平铺时，第一次来的人得先猜「梅花」「称骨」是什么。
-   卡片只是另一套入口，点击仍走同一个 setTab；熟练用户可一键回到平铺（23 个 tab 原样保留）。 */
+/* 首屏按「想干什么」分组：22 个 tab 平铺时，第一次来的人得先猜「梅花」「称骨」是什么。
+   卡片只是另一套入口，点击仍走同一个 setTab；熟练用户可一键回到平铺（22 个 tab 原样保留）。 */
 .view-switch{display:flex;align-items:center;gap:8px}
 .view-switch .hint{font-size:12px;color:var(--dim)}
 .view-switch .seg button{padding:5px 11px;font-size:12.5px}
@@ -337,7 +337,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
   .rc{min-height:36px}
   .rc-main{min-height:40px}
   .rc-del{width:34px}
-  /* 23 个 tab 铺网格要占掉大半个首屏，改成单行横滑：44px 触摸目标、滚动条藏起来、
+  /* 22 个 tab 铺网格要占掉大半个首屏，改成单行横滑：44px 触摸目标、滚动条藏起来、
      左右各留 12px 呼吸位（padding 与 .wrap 等宽，首尾 tab 不会被切口）*/
   .tabs{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;
     margin:0 -12px;padding:2px 12px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -570,8 +570,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
       <button class="tab" data-tab="zeri">择日</button>
       <button class="tab" data-tab="xiaoliuren">小六壬</button>
       <button class="tab" data-tab="star">星座</button>
-      <button class="tab" data-tab="numerology">数字</button>
-      <button class="tab" data-tab="trend">人生K</button>
+            <button class="tab" data-tab="trend">人生K</button>
       <button class="tab" data-tab="fengshui">风水</button>
       <button class="tab" data-tab="name">起名</button>
       <button class="tab" data-tab="mbti">人格</button>
@@ -753,7 +752,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
         </select>
       </label>
     </div>
-    <!-- 速查类：黄历/择日/称骨/小六壬/星座/生命数字/人生K线/风水/起名。
+    <!-- 速查类：黄历/择日/称骨/小六壬/星座/人生K线/风水/起名。
          每个体系自己的最小输入；日期/时刻仍用上面的两个框。 -->
     <div class="grp" id="for-quick" style="display:none">
       <div id="qk-zeri" style="display:none">
@@ -891,7 +890,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：253 个测试文件 / 22638 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：253 个测试文件 / 22614 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；八字交运日已能算到日/时，但未与第三方排盘案例批量对拍</li></ul>
@@ -1589,7 +1588,7 @@ const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32（去�
  */
 const GENDER_NEUTRAL = new Set([
   'liuyao', 'meihua', 'daliuren', 'qimen', 'tarot', 'qian', 'guanyin', 'almanac', 'chenggu', 'xiaoliuren',
-  'star', 'numerology', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi', 'convert',
+  'star', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi', 'convert',
 ]);
 
 /** 稳定序列化：键排序、NFC、去 undefined、-0 → 0；不依赖 locale。 */
@@ -12130,7 +12129,11 @@ function buildZiwei(input) {
     : (geo && typeof geo.lon === 'number' ? geo.lon : undefined);
   const civilJdRaw = partsToJd({ year: cy, month: cm, day: cd, hour: ch, minute: cmin });
   // 1986–1991 中国夏令时：先按钟面时间校正，再叠加真太阳时
-  const dst = input.dst === false ? { applied: false, note: null } : applyDst({ year: cy, month: cm, day: cd, hour: ch, minute: cmin });
+  // 0.90.3：与八字同口径，dst 认清真假字符串（false / "false" / 0 都算关）。
+  // 只认布尔值时，面板写 "false"、八字照关、紫微照开，同一份参数两套结果。
+  const dst = bool(input.dst, true)
+    ? applyDst({ year: cy, month: cm, day: cd, hour: ch, minute: cmin })
+    : { applied: false, note: null };
   const civilJd = dst.applied ? partsToJd({ year: dst.year, month: dst.month, day: dst.day, hour: dst.hour, minute: dst.minute }) : civilJdRaw;
   const solar = useTrueSolar
     ? applyTrueSolar(civilJd, longitude)
@@ -20128,8 +20131,9 @@ return { GUANYIN_TOTAL, GUANYIN_RULES, GUANYIN_SCOPE, GUANYIN_SOURCES, GUANYIN_A
 })();
 
 __mods.star = (function () {
-// 星座档案 + 当日娱乐向基调：纯本地确定性（同一天同一星座结果永远一致）。
-// 星座按太阳过宫的通行日期区间（公历）；当日基调由日期哈希生成，不是随机数。
+// 星座档案 + 当日娱乐向星级：纯本地确定性（同一天同一星座结果永远一致）。
+// 星座按太阳过宫的通行日期区间（公历）；四维星级由日期哈希生成，不是随机数。
+// 0.90.3：按用户口径撤掉五档「顺风缓行」话术，卡面只出星级；内容留待下一版扩充。
 const { MAX_YEAR, MIN_YEAR, daysInMonth } = (__mods.validate || {});
 const { fail } = (__mods.fail || {});
 
@@ -20166,16 +20170,8 @@ function daySeed(y, m, d, salt) {
 }
 
 const COLORS = ['晨雾白', '海盐蓝', '苔原绿', '落日橘', '琥珀黄', '黛蓝', '藕荷粉', '石墨灰', '橄榄绿', '雾紫'];
-const TONE_TEXT = {
-  5: '势头极好，主动出击。',
-  4: '顺风缓行，乘势而为。',
-  3: '平顺持中，稳字当头。',
-  2: '略有阻滞，慢即是快。',
-  1: '宜静宜守，养精蓄锐。',
-};
-
 /**
- * 星座 + 当日基调。
+ * 星座 + 四维星级。
  * @param {{year:number, month:number, day:number}} input 公历日期
  */
 function buildStar(input) {
@@ -20188,7 +20184,7 @@ function buildStar(input) {
   if (!sign) throw fail('E_INPUT', `无法识别星座：${year}-${month}-${day}`);
   const dims = ['事业', '感情', '财运', '健康'].map((k, i) => {
     const stars = (daySeed(year, month, day, i + 1) % 5) + 1;
-    return { name: k, stars, text: TONE_TEXT[stars] };
+    return { name: k, stars };
   });
   return {
     system: 'star',
@@ -20202,83 +20198,16 @@ function buildStar(input) {
       range: `${sign.range[0]}月${sign.range[1]}日–${sign.range[2]}月${sign.range[3]}日`,
     },
     daily: {
-      tone: TONE_TEXT[(daySeed(year, month, day, 9) % 5) + 1],
       dims,
       luckyColor: COLORS[daySeed(year, month, day, 10) % COLORS.length],
       luckyNumber: (daySeed(year, month, day, 11) % 9) + 1,
     },
-    sources: ['星座区间：太阳过宫通行日期', '当日基调：日期哈希确定性生成（同日同结果）'],
-    disclaimer: '星座档案为通行天文口径；当日基调纯娱乐向，同日同结果，不构成任何现实预测。',
+    sources: ['星座区间：太阳过宫通行日期', '四维星级：日期哈希确定性生成（同日同结果）'],
+    disclaimer: '星座档案为通行天文口径；星级纯娱乐向，同日同结果，不构成任何现实预测。',
   };
 }
 
 return { SIGNS, signOfDate, buildStar };
-})();
-
-__mods.numerology = (function () {
-// 生命数字（西方数字学）：生命路径数 / 生日数 / 态度数，11、22、33 主数保留。
-// 纯本地确定性；与八字/紫微是两套不可互证的体系，输出里明确提示。
-const { MAX_YEAR, MIN_YEAR, daysInMonth } = (__mods.validate || {});
-const { fail } = (__mods.fail || {});
-
-/** 1–9 与主数 11/22/33 的数义（白话提炼）。 */
-const NUMBER_MEANING = {
-  1: { title: '开创者', keywords: '独立、主见、起步快', tendency: '习惯自己拍板，适合从零开始的事。', lesson: '课题是学会合作与示弱，别把「我能行」当唯一答案。' },
-  2: { title: '协调者', keywords: '细腻、共情、善配合', tendency: '擅长读空气、做黏合剂，团队里离不开的角色。', lesson: '课题是别过度讨好、别把委屈攒成怨气。' },
-  3: { title: '表达者', keywords: '活跃、创意、感染力', tendency: '靠表达与点子吃饭，越有舞台越发光。', lesson: '课题是持续力与收尾，别让兴趣过载成半成品。' },
-  4: { title: '建构者', keywords: '务实、秩序、靠得住', tendency: '擅长把混乱理成流程，慢工出细活。', lesson: '课题是别过度求稳、别用规则捆住自己和别人。' },
-  5: { title: '探索者', keywords: '自由、变化、新鲜感', tendency: '适应力强，喜欢移动与尝鲜，厌烦一成不变。', lesson: '课题是承诺与专注，别把「换一个」当解药。' },
-  6: { title: '照顾者', keywords: '责任、顾家、审美', tendency: '天然把身边人放进自己的责任清单。', lesson: '课题是别替别人扛过头，爱不等于包办。' },
-  7: { title: '探究者', keywords: '内省、钻研、独处', tendency: '需要个人空间，喜欢把问题想透再动。', lesson: '课题是信任与敞开，别用距离保护自己。' },
-  8: { title: '经营者', keywords: '资源、格局、执行力', tendency: '对钱与权有直觉，擅长把资源盘活。', lesson: '课题是平衡控制欲，别用成果定义自我价值。' },
-  9: { title: '理想者', keywords: '情怀、包容、完成感', tendency: '看得远，愿意为更大的意义投入。', lesson: '课题是落地与界限，别在付出里丢了自己。' },
-  11: { title: '直觉者（主数）', keywords: '敏感、灵感、感召力', tendency: '直觉极准，容易成为别人的灯，但情绪消耗也大。', lesson: '课题是把天赋落地成具体作品，而不是只停在感受。' },
-  22: { title: '实践家（主数）', keywords: '愿景、系统、扛大梁', tendency: '能把大想法拆成可行工程，压力与能力同步放大。', lesson: '课题是别被宏大目标压住，先完成小闭环。' },
-  33: { title: '疗愈者（主数）', keywords: '大爱、教导、承担', tendency: '为他人承担是本能，适合教导与疗愈型角色。', lesson: '课题是先照顾好自己，别把牺牲当价值。' },
-};
-
-/** 逐位求和；11/22/33 保留为主数（不再归约）。 */
-function reduceNumber(n, keepMasters = true) {
-  let v = Math.abs(Math.trunc(n));
-  while (v > 9) {
-    if (keepMasters && (v === 11 || v === 22 || v === 33)) return v;
-    v = String(v).split('').reduce((s, c) => s + Number(c), 0);
-  }
-  return v;
-}
-
-const digitSum = (n) => String(Math.abs(Math.trunc(n))).split('').reduce((s, c) => s + Number(c), 0);
-
-/**
- * 生命数字主函数（公历出生日期）。
- * @param {{year:number, month:number, day:number}} input
- */
-function buildNumerology(input) {
-  const { year, month, day } = input || {};
-  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)
-    || year < MIN_YEAR || year > MAX_YEAR || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
-    throw fail('E_INPUT', `生命数字需要真实存在的公历出生日期（year ${MIN_YEAR}–${MAX_YEAR}、month、day）——请向用户询问，勿猜`);
-  }
-  const lifePath = reduceNumber(digitSum(year) + digitSum(month) + digitSum(day));
-  const birthday = reduceNumber(day);
-  const attitude = reduceNumber(month + day);
-  const parts = [
-    { key: 'lifePath', name: '生命路径数', number: lifePath, meaning: NUMBER_MEANING[lifePath] },
-    { key: 'birthday', name: '生日数', number: birthday, meaning: NUMBER_MEANING[birthday] },
-    { key: 'attitude', name: '态度数', number: attitude, meaning: NUMBER_MEANING[attitude] },
-  ];
-  return {
-    system: 'numerology',
-    meta: { date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, system: '西方数字学' },
-    numbers: { lifePath, birthday, attitude },
-    parts,
-    primary: parts[0],
-    sources: ['生命路径=出生年月日逐位求和归约；生日数=日归约；态度数=月+日归约（11/22/33 保留）'],
-    disclaimer: '生命数字属西方数字学体系，与八字/紫微等东方术数口径不同、不可互相印证；仅供自我认识参考。',
-  };
-}
-
-return { NUMBER_MEANING, reduceNumber, buildNumerology };
 })();
 
 __mods.mbti = (function () {
@@ -32436,7 +32365,6 @@ const SYSTEM_LABEL = {
   almanac: '黄历',
   zeri: '择日',
   star: '星座',
-  numerology: '生命数字',
   mbti: '十六型人格',
   trend: '人生 K 线',
   fengshui: '风水',
@@ -33505,7 +33433,6 @@ const SYSTEMS = [
   { key: 'chenggu', label: '称骨', re: /称骨/ },
   { key: 'xiaoliuren', label: '小六壬', re: /小六壬/ },
   { key: 'star', label: '星座', re: /星座/ },
-  { key: 'numerology', label: '生命数字', re: /生命数字|生命灵数/ },
   { key: 'mbti', label: 'MBTI', re: /mbti|人格测试|十六型/i },
   { key: 'trend', label: '人生 K 线', re: /k\s*线|人生曲线/i },
   { key: 'convert', label: '公农历互转', re: /农历转公历|公历转农历|公农历/ },
@@ -33934,7 +33861,7 @@ const BRIEF_MAX_QUESTION = 60;
 const SYSTEM_LABEL = {
   bazi: '八字', ziwei: '紫微', liuyao: '六爻', meihua: '梅花', daliuren: '大六壬',
   qimen: '奇门', hepan: '合盘', tarot: '塔罗', almanac: '黄历', zeri: '择日',
-  chenggu: '称骨', xiaoliuren: '小六壬', qian: '福签', guanyin: '灵签', star: '星座', numerology: '生命数字',
+  chenggu: '称骨', xiaoliuren: '小六壬', qian: '福签', guanyin: '灵签', star: '星座',
   mbti: '人格', trend: '人生K线', fengshui: '风水', name: '起名', convert: '农历',
   constitution: '体质',
   wuyunliuqi: '运气',
@@ -35812,36 +35739,18 @@ function starHead(r) {
   const sign = r.sign || {};
   const daily = r.daily || {};
   if (!clean(sign.name)) return null;
-  const dims = Array.isArray(daily.dims) ? daily.dims.filter((d) => d && clean(d.text)) : [];
+  const dims = Array.isArray(daily.dims) ? daily.dims.filter((d) => d && clean(d.name)) : [];
   const top = dims.slice().sort((a, b) => (Number(b.stars) || 0) - (Number(a.stars) || 0))[0];
-  // 最强项那条的说明常常和 tone 是同一句，重复摆一遍等于没加信息
-  const topText = top && clean(top.text) && clean(top.text) !== clean(daily.tone) ? ` ${clean(top.text)}` : '';
   return {
     kicker: '本日一览',
-    headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}${clean(daily.tone) ? `：${clean(daily.tone)}` : ''}`,
+    headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
     facts: facts([
-      ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}${topText}` : ''],
+      // 0.90.3 起星座只出星级，五档话术留给下一版扩写
+      ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : ''],
       ['顺势', [daily.luckyColor && `幸运色${clean(daily.luckyColor)}`, daily.luckyNumber && `数字 ${clean(daily.luckyNumber)}`].filter(Boolean).join(' · ')],
       ['合得来', clean(sign.compatible)],
     ]),
-    note: '当日基调同日同结果，不随人变；当个提醒看就好。',
-  };
-}
-
-function numerologyHead(r) {
-  const nums = r.numbers || {};
-  const primary = r.primary || {};
-  if (nums.lifePath === undefined || nums.lifePath === null) return null;
-  const meaning = primary.meaning || {};
-  return {
-    kicker: '数字一览',
-    headline: `生命路径数 ${clean(nums.lifePath)}${clean(meaning.title) ? ` · ${clean(meaning.title)}` : ''}`,
-    facts: facts([
-      ['生日数', `${clean(nums.birthday)}`],
-      ['态度数', `${clean(nums.attitude)}`],
-      ['倾向', clean(meaning.tendency)],
-    ]),
-    note: '西方数字学与八字、紫微不是一套口径，别拿两边互相印证。',
+    note: '星级同日同结果，不随人变；当个提醒看就好。',
   };
 }
 
@@ -35927,7 +35836,6 @@ const HEADS = {
   chenggu: chengguHead,
   xiaoliuren: xiaoliurenHead,
   star: starHead,
-  numerology: numerologyHead,
   mbti: mbtiHead,
   fengshui: fengshuiHead,
   name: nameHead,
@@ -42002,7 +41910,6 @@ const { buildXiaoliuren } = (__mods.xiaoliuren || {});
 const { buildQian } = (__mods.qian || {});
 const { buildGuanyin } = (__mods.guanyin || {});
 const { buildStar } = (__mods.star || {});
-const { buildNumerology } = (__mods.numerology || {});
 const { buildMbti, mbtiPaper } = (__mods.mbti || {});
 const { buildConstitution, constitutionPaper } = (__mods.constitution || {});
 const { buildWuyunliuqi } = (__mods.wuyunliuqi || {});
@@ -43717,11 +43624,6 @@ function computeRaw(args = {}) {
     const result = buildStar({ year: dt.year, month: dt.month, day: dt.day });
     return { ...result, summary: starText(result) };
   }
-  if (system === 'numerology') {
-    const dt = parseDateTime(args.datetime);
-    const result = buildNumerology({ year: dt.year, month: dt.month, day: dt.day });
-    return { ...result, summary: numerologyText(result) };
-  }
   if (system === 'wuyunliuqi') {
     const dt = parseDateTime(args.datetime);
     const result = buildWuyunliuqi({
@@ -43861,9 +43763,9 @@ function computeRaw(args = {}) {
     return { ...result, summary: nameText(result) };
   }
   if (!system) {
-    throw fail('E_INPUT', '缺少 system，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、numerology（生命数字）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。');
+    throw fail('E_INPUT', '缺少 system，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。');
   }
-  throw fail('E_SYSTEM', `未知体系「${system}」，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、numerology（生命数字）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。`);
+  throw fail('E_SYSTEM', `未知体系「${system}」，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。`);
 }
 
 /** 黄历文本 */
@@ -43993,10 +43895,9 @@ function starText(r) {
   return [
     `【星座】${r.meta.date}　${r.sign.name}（${r.sign.element}·守护星${r.sign.planet}）`,
     `区间：${r.sign.range}　关键词：${r.sign.keywords}　契合：${r.sign.compatible}`,
-    `当日基调：${r.daily.tone}`,
-    r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}　${d.text}`).join('\n'),
+    r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}`).join('\n'),
     `幸运色：${r.daily.luckyColor}　幸运数字：${r.daily.luckyNumber}`,
-    '口径：当日基调由日期哈希确定性生成（同日同结果），纯娱乐向。',
+    '口径：星级由日期哈希确定性生成（同日同结果），纯娱乐向。',
   ].join('\n');
 }
 
@@ -44009,15 +43910,6 @@ function convertText(r) {
     `干支：${g.year}年　${g.month}月　${g.day}日　属${g.shengXiao}${g.springYear && g.springYear !== g.year ? `（春节界为${g.springYear}年）` : ''}`,
     ...(r.meta.note ? [`注：${r.meta.note}`] : []),
     `口径：${r.meta.scope}`,
-  ].join('\n');
-}
-
-/** 生命数字文本 */
-function numerologyText(r) {
-  return [
-    `【生命数字】${r.meta.date}（西方数字学，与八字/紫微不可互证）`,
-    // lesson 原文以「课题是」起头，前面已经标了「课题：」，不剥掉就是「课题：课题是落地与界限…」
-    ...r.parts.map((p) => `${p.name}：${p.number}（${p.meaning.title}）　${p.meaning.keywords}\n　倾向：${p.meaning.tendency}\n　课题：${String(p.meaning.lesson).replace(/^课题是/, '')}`),
   ].join('\n');
 }
 
@@ -44422,7 +44314,7 @@ const { factHeadline } = (__mods.headline || {});
 
 
 
-return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildNumerology, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
+return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
 })();
 
 window.Engine = __mods.index;
@@ -49125,7 +49017,7 @@ h3.mp-env-adv-h{display:block}
   const PROF_ADDR_MAX = 40;
   const PROF_NOTE_MAX = 60;
   const PROF_KINDS = ['bazi', 'ziwei', 'liuyao', 'tarot', 'meihua', 'daliuren', 'hepan', 'qimen',
-    'almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'numerology', 'mbti', 'trend', 'fengshui', 'name', 'convert'];
+    'almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'mbti', 'trend', 'fengshui', 'name', 'convert'];
   pp.PROF_KEY = PROF_KEY;
   pp.PROF_MAX = PROF_MAX;
   pp.PROF_KINDS = PROF_KINDS;
@@ -49134,7 +49026,7 @@ h3.mp-env-adv-h{display:block}
   const PROF_KIND_LABEL = {
     bazi: '八字', ziwei: '紫微', liuyao: '六爻', tarot: '塔罗', meihua: '梅花', daliuren: '六壬',
     hepan: '合盘', qimen: '奇门', almanac: '黄历', zeri: '择日', chenggu: '称骨', xiaoliuren: '小六壬',
-    star: '星座', numerology: '生命数字', mbti: '人格', trend: '人生K线', fengshui: '风水', name: '起名', convert: '农历',
+    star: '星座', mbti: '人格', trend: '人生K线', fengshui: '风水', name: '起名', convert: '农历',
   };
   pp.profKindLabel = (k) => PROF_KIND_LABEL[k] || String(k || '');
 
@@ -49664,7 +49556,7 @@ h3.mp-env-adv-h{display:block}
   };
 
   /**
-   * 速查类（择日/称骨/小六壬/星座/生命数字/人生K线/风水/起名/公农历）的通用渲染：
+   * 速查类（择日/称骨/小六壬/星座/人生K线/风水/起名/公农历）的通用渲染：
    * 这些体系给的是确定性结果，不做命盘式解读，直接把引擎摘要按等宽文本呈现。
    */
   /**
@@ -49679,7 +49571,7 @@ h3.mp-env-adv-h{display:block}
 
   // 盘面下一句人话 + 怎么读；太乙自带白话层，返回空避重复。
   const PC = ' liuyao tarot meihua daliuren qimen xiaoliuren ';
-  const PD = ' almanac zeri convert star numerology wuyunliuqi ';
+  const PD = ' almanac zeri convert star wuyunliuqi ';
   const SAY = {
     cast: '先看卦名或牌名——事情此刻的样子；再看动爻、正逆位，变化在那里。',
     person: '先找「你」那一格（日主、命宫或主质）；再看被强调的字或星。',
@@ -50095,7 +49987,7 @@ h3.mp-env-adv-h{display:block}
     if (!r) return '';
     const LABEL = {
       almanac: '黄历', zeri: '择日', chenggu: '称骨', xiaoliuren: '小六壬',
-      star: '星座', numerology: '生命数字', trend: '人生 K 线', fengshui: '风水', name: '起名', convert: '公农历转换',
+      star: '星座', trend: '人生 K 线', fengshui: '风水', name: '起名', convert: '公农历转换',
       mbti: '十六型人格',
     };
     const title = LABEL[r.system] || '速查';
@@ -50135,7 +50027,7 @@ h3.mp-env-adv-h{display:block}
         bazi: '八字', ziwei: '紫微斗数', liuyao: '六爻', meihua: '梅花易数', qimen: '奇门遁甲',
         daliuren: '大六壬', hepan: '合盘', tarot: '塔罗', almanac: '黄历', zeri: '择日',
         chenggu: '称骨', xiaoliuren: '小六壬', qian: '福签', guanyin: '观音灵签', star: '星座',
-        numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
+        trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
         wuyunliuqi: '五运六气', convert: '公农历换算', mbti: '十六型人格', constitution: '中医体质',
       };
       // 信封里的 systemLabel 只是 SYSTEM_LABEL 查不到时回落的 r.system（奇门、合盘就没有中文名），
@@ -50903,7 +50795,7 @@ h3.mp-env-adv-h{display:block}
   // （八字、紫微…）整份报告就一处落款也看不到，只有空解读的短体系才露出来。
   const USER_SEGS = ['head', 'body', 'chart', 'shortId', 'castAt', 'solar', 'interpret', 'followup', 'extra', 'sign'];
 
-  /* 24 个体系分五档。档位决定「结果页取哪些段」，不让每个体系各自判断。
+  /* 23 个体系分五档。档位决定「结果页取哪些段」，不让每个体系各自判断。
    *
    * 分档的唯一依据：这份结果能不能被追问。
    *   盘类 / 问事类 / 判定类——有流年、宫位、三传、局数可追，出追问条。
@@ -50918,7 +50810,7 @@ h3.mp-env-adv-h{display:block}
     ask: ['liuyao', 'meihua', 'daliuren', 'qimen', 'tarot', 'xiaoliuren'],
     judge: ['wuyunliuqi', 'taiyi', 'zeri'],
     quiz: ['mbti', 'constitution'],
-    lookup: ['almanac', 'chenggu', 'qian', 'guanyin', 'star', 'numerology', 'convert'],
+    lookup: ['almanac', 'chenggu', 'qian', 'guanyin', 'star', 'convert'],
   };
 
   /* 档位不出的段。目前只有「追问」这一条。
@@ -53105,7 +52997,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
     bazi: '八字', ziwei: '紫微斗数', liuyao: '六爻', meihua: '梅花易数', daliuren: '大六壬',
     qimen: '奇门遁甲', hepan: '合盘', tarot: '塔罗', qian: '福签', guanyin: '观音灵签',
     almanac: '黄历', convert: '农历换算', zeri: '择日', xiaoliuren: '小六壬', star: '星座',
-    numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', mbti: '十六型人格',
+    trend: '人生K线', fengshui: '风水', name: '起名', mbti: '十六型人格',
     constitution: '中医体质', wuyunliuqi: '五运六气', taiyi: '太乙', chenggu: '称骨'
   };
 
@@ -55036,7 +54928,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     ziwei: 'birth', bazi: 'birth', hepan: 'birth',
     liuyao: 'cast', meihua: 'cast', daliuren: 'cast', qimen: 'cast',
     tarot: 'none',
-    almanac: 'date', zeri: 'date', star: 'date', numerology: 'date', convert: 'date',
+    almanac: 'date', zeri: 'date', star: 'date', convert: 'date',
     trend: 'birth', fengshui: 'birth', name: 'birth',
     xiaoliuren: 'cast',
     qian: 'date',
@@ -55098,9 +54990,8 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     guanyin: '观音灵签一百支，一事一签、可重摇；签诗按民间通行本录入，白话签意与建议为插件自撰。',
     almanac: '黄历按公历日期查农历、干支、建除、宜忌与冲煞；只做本地计算。',
     zeri: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。',
-    xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',    star: '星座按公历日期给出太阳星座与当日基调；同日同星座结果固定。',
-    numerology: '生命数字按公历生日归约出生命路径数、生日数与态度数。',
-    trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
+    xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',    star: '星座按公历日期给出太阳星座与四维星级；同日同星座结果固定。',
+        trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
     fengshui: '风水看八宅命卦、大游年四吉四凶与流年九宫飞星；也可按坐向看门主灶倾向，或按运与坐向排玄空下卦盘。',
     name: '起名按八字喜用匹配字库五行，可评估现有名字或生成候选名。',
     mbti: '十六型人格是一份 MBTI 风格问卷：24 题分 6 页，每题按 1（完全不像）到 5（很像我）打分；答满 12 题就能出结果。',
@@ -56346,7 +56237,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     }
   }
 
-  const QUICK = ['almanac', 'convert', 'zeri', 'xiaoliuren', 'qian', 'star', 'numerology', 'trend', 'fengshui', 'name', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi'];
+  const QUICK = ['almanac', 'convert', 'zeri', 'xiaoliuren', 'qian', 'star', 'trend', 'fengshui', 'name', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi'];
 
   // 窄屏下 tab 栏是单行横滑：切到靠后的 tab 时把它滚到可视区中间，
   // 否则点了「人格」页面变了、高亮却停在屏幕外，看着像没响应

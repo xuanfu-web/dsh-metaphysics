@@ -4691,7 +4691,7 @@ h3.mp-env-adv-h{display:block}
   const PROF_ADDR_MAX = 40;
   const PROF_NOTE_MAX = 60;
   const PROF_KINDS = ['bazi', 'ziwei', 'liuyao', 'tarot', 'meihua', 'daliuren', 'hepan', 'qimen',
-    'almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'numerology', 'mbti', 'trend', 'fengshui', 'name', 'convert'];
+    'almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'mbti', 'trend', 'fengshui', 'name', 'convert'];
   pp.PROF_KEY = PROF_KEY;
   pp.PROF_MAX = PROF_MAX;
   pp.PROF_KINDS = PROF_KINDS;
@@ -4700,7 +4700,7 @@ h3.mp-env-adv-h{display:block}
   const PROF_KIND_LABEL = {
     bazi: '八字', ziwei: '紫微', liuyao: '六爻', tarot: '塔罗', meihua: '梅花', daliuren: '六壬',
     hepan: '合盘', qimen: '奇门', almanac: '黄历', zeri: '择日', chenggu: '称骨', xiaoliuren: '小六壬',
-    star: '星座', numerology: '生命数字', mbti: '人格', trend: '人生K线', fengshui: '风水', name: '起名', convert: '农历',
+    star: '星座', mbti: '人格', trend: '人生K线', fengshui: '风水', name: '起名', convert: '农历',
   };
   pp.profKindLabel = (k) => PROF_KIND_LABEL[k] || String(k || '');
 
@@ -5230,7 +5230,7 @@ h3.mp-env-adv-h{display:block}
   };
 
   /**
-   * 速查类（择日/称骨/小六壬/星座/生命数字/人生K线/风水/起名/公农历）的通用渲染：
+   * 速查类（择日/称骨/小六壬/星座/人生K线/风水/起名/公农历）的通用渲染：
    * 这些体系给的是确定性结果，不做命盘式解读，直接把引擎摘要按等宽文本呈现。
    */
   /**
@@ -5245,7 +5245,7 @@ h3.mp-env-adv-h{display:block}
 
   // 盘面下一句人话 + 怎么读；太乙自带白话层，返回空避重复。
   const PC = ' liuyao tarot meihua daliuren qimen xiaoliuren ';
-  const PD = ' almanac zeri convert star numerology wuyunliuqi ';
+  const PD = ' almanac zeri convert star wuyunliuqi ';
   const SAY = {
     cast: '先看卦名或牌名——事情此刻的样子；再看动爻、正逆位，变化在那里。',
     person: '先找「你」那一格（日主、命宫或主质）；再看被强调的字或星。',
@@ -5661,7 +5661,7 @@ h3.mp-env-adv-h{display:block}
     if (!r) return '';
     const LABEL = {
       almanac: '黄历', zeri: '择日', chenggu: '称骨', xiaoliuren: '小六壬',
-      star: '星座', numerology: '生命数字', trend: '人生 K 线', fengshui: '风水', name: '起名', convert: '公农历转换',
+      star: '星座', trend: '人生 K 线', fengshui: '风水', name: '起名', convert: '公农历转换',
       mbti: '十六型人格',
     };
     const title = LABEL[r.system] || '速查';
@@ -5701,7 +5701,7 @@ h3.mp-env-adv-h{display:block}
         bazi: '八字', ziwei: '紫微斗数', liuyao: '六爻', meihua: '梅花易数', qimen: '奇门遁甲',
         daliuren: '大六壬', hepan: '合盘', tarot: '塔罗', almanac: '黄历', zeri: '择日',
         chenggu: '称骨', xiaoliuren: '小六壬', qian: '福签', guanyin: '观音灵签', star: '星座',
-        numerology: '生命数字', trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
+        trend: '人生K线', fengshui: '风水', name: '起名', taiyi: '太乙',
         wuyunliuqi: '五运六气', convert: '公农历换算', mbti: '十六型人格', constitution: '中医体质',
       };
       // 信封里的 systemLabel 只是 SYSTEM_LABEL 查不到时回落的 r.system（奇门、合盘就没有中文名），

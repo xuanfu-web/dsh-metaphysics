@@ -550,7 +550,7 @@
     ziwei: 'birth', bazi: 'birth', hepan: 'birth',
     liuyao: 'cast', meihua: 'cast', daliuren: 'cast', qimen: 'cast',
     tarot: 'none',
-    almanac: 'date', zeri: 'date', star: 'date', numerology: 'date', convert: 'date',
+    almanac: 'date', zeri: 'date', star: 'date', convert: 'date',
     trend: 'birth', fengshui: 'birth', name: 'birth',
     xiaoliuren: 'cast',
     qian: 'date',
@@ -612,9 +612,8 @@
     guanyin: '观音灵签一百支，一事一签、可重摇；签诗按民间通行本录入，白话签意与建议为插件自撰。',
     almanac: '黄历按公历日期查农历、干支、建除、宜忌与冲煞；只做本地计算。',
     zeri: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。',
-    xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',    star: '星座按公历日期给出太阳星座与当日基调；同日同星座结果固定。',
-    numerology: '生命数字按公历生日归约出生命路径数、生日数与态度数。',
-    trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
+    xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',    star: '星座按公历日期给出太阳星座与四维星级；同日同星座结果固定。',
+        trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
     fengshui: '风水看八宅命卦、大游年四吉四凶与流年九宫飞星；也可按坐向看门主灶倾向，或按运与坐向排玄空下卦盘。',
     name: '起名按八字喜用匹配字库五行，可评估现有名字或生成候选名。',
     mbti: '十六型人格是一份 MBTI 风格问卷：24 题分 6 页，每题按 1（完全不像）到 5（很像我）打分；答满 12 题就能出结果。',
@@ -1860,7 +1859,7 @@
     }
   }
 
-  const QUICK = ['almanac', 'convert', 'zeri', 'xiaoliuren', 'qian', 'star', 'numerology', 'trend', 'fengshui', 'name', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi'];
+  const QUICK = ['almanac', 'convert', 'zeri', 'xiaoliuren', 'qian', 'star', 'trend', 'fengshui', 'name', 'mbti', 'constitution', 'wuyunliuqi', 'taiyi'];
 
   // 窄屏下 tab 栏是单行横滑：切到靠后的 tab 时把它滚到可视区中间，
   // 否则点了「人格」页面变了、高亮却停在屏幕外，看着像没响应

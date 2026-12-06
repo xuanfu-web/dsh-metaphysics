@@ -27,7 +27,6 @@ import { buildXiaoliuren } from './xiaoliuren.js';
 import { buildQian } from './qian.js';
 import { buildGuanyin } from './guanyin.js';
 import { buildStar } from './star.js';
-import { buildNumerology } from './numerology.js';
 import { buildMbti, mbtiPaper } from './mbti.js';
 import { buildConstitution, constitutionPaper } from './constitution.js';
 import { buildWuyunliuqi } from './wuyunliuqi.js';
@@ -1742,11 +1741,6 @@ function computeRaw(args = {}) {
     const result = buildStar({ year: dt.year, month: dt.month, day: dt.day });
     return { ...result, summary: starText(result) };
   }
-  if (system === 'numerology') {
-    const dt = parseDateTime(args.datetime);
-    const result = buildNumerology({ year: dt.year, month: dt.month, day: dt.day });
-    return { ...result, summary: numerologyText(result) };
-  }
   if (system === 'wuyunliuqi') {
     const dt = parseDateTime(args.datetime);
     const result = buildWuyunliuqi({
@@ -1886,9 +1880,9 @@ function computeRaw(args = {}) {
     return { ...result, summary: nameText(result) };
   }
   if (!system) {
-    throw fail('E_INPUT', '缺少 system，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、numerology（生命数字）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。');
+    throw fail('E_INPUT', '缺少 system，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。');
   }
-  throw fail('E_SYSTEM', `未知体系「${system}」，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、numerology（生命数字）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。`);
+  throw fail('E_SYSTEM', `未知体系「${system}」，可选：bazi（四柱八字）、ziwei（紫微斗数）、liuyao（六爻）、meihua（梅花易数）、daliuren（大六壬）、qimen（奇门遁甲）、hepan（合盘）、tarot（塔罗）、almanac（黄历）、zeri（择日）、chenggu（称骨）、xiaoliuren（小六壬）、qian（每日福签）、guanyin（观音灵签）、star（星座）、mbti（十六型人格问卷）、trend（人生 K 线）、fengshui（风水）、name（起名）、constitution（中医体质）、wuyunliuqi（五运六气）、taiyi（太乙神数）、convert（公农历互转）。`);
 }
 
 /** 黄历文本 */
@@ -2018,10 +2012,9 @@ function starText(r) {
   return [
     `【星座】${r.meta.date}　${r.sign.name}（${r.sign.element}·守护星${r.sign.planet}）`,
     `区间：${r.sign.range}　关键词：${r.sign.keywords}　契合：${r.sign.compatible}`,
-    `当日基调：${r.daily.tone}`,
-    r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}　${d.text}`).join('\n'),
+    r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}`).join('\n'),
     `幸运色：${r.daily.luckyColor}　幸运数字：${r.daily.luckyNumber}`,
-    '口径：当日基调由日期哈希确定性生成（同日同结果），纯娱乐向。',
+    '口径：星级由日期哈希确定性生成（同日同结果），纯娱乐向。',
   ].join('\n');
 }
 
@@ -2034,15 +2027,6 @@ function convertText(r) {
     `干支：${g.year}年　${g.month}月　${g.day}日　属${g.shengXiao}${g.springYear && g.springYear !== g.year ? `（春节界为${g.springYear}年）` : ''}`,
     ...(r.meta.note ? [`注：${r.meta.note}`] : []),
     `口径：${r.meta.scope}`,
-  ].join('\n');
-}
-
-/** 生命数字文本 */
-function numerologyText(r) {
-  return [
-    `【生命数字】${r.meta.date}（西方数字学，与八字/紫微不可互证）`,
-    // lesson 原文以「课题是」起头，前面已经标了「课题：」，不剥掉就是「课题：课题是落地与界限…」
-    ...r.parts.map((p) => `${p.name}：${p.number}（${p.meaning.title}）　${p.meaning.keywords}\n　倾向：${p.meaning.tendency}\n　课题：${String(p.meaning.lesson).replace(/^课题是/, '')}`),
   ].join('\n');
 }
 
@@ -2422,7 +2406,7 @@ export { buildBazi, buildLiuyao, tossLines };
 export { followup, askPrompt };
 export { pastSignals, verifyFit, rectifyBirth };
 export { crossCheck, crossText, crossSection };
-export { buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildNumerology, buildConvert };
+export { buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert };
 export { buildTrend, buildFengshui, buildName, buildMarriage, buildFacets };
 export { buildConstitution };
 export { buildWuyunliuqi };

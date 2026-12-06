@@ -167,11 +167,11 @@ for (const { name, args, natal } of charts) {
   eq('降级：时辰未知四柱只三柱', Object.keys(hu.bagua.pillars).join(','), 'year,month,day');
 }
 
-// ── B3-10 off 对拍：50 组固定参数与 B0-1 基线逐字段相等 ───────────────
+// ── B3-10 off 对拍：49 组固定参数与 B0-1 基线逐字段相等（0.90.3 撤生命数字后少一组）──
 {
   const file = 'test/fixtures/bagua/off-baseline.json';
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  eq('基线 50 组', data.cases.length, 50);
+  eq('基线 49 组', data.cases.length, 49);
   // 把「同一片段紧挨着印两遍」折叠掉（行级与句内都算），用来抹平已修文案 bug 留下的差异
   const SEP = /[，、；：]/;
   const collapse = (s) => String(s).split('\n').map((line) => {
@@ -236,7 +236,7 @@ for (const { name, args, natal } of charts) {
       if (diffs.length < 3) diffs.push(`${c.i}:${c.args.system}`);
     }
   }
-  eq('off 与基线逐字段相同（50 组）', diff, 0, diffs.join(', '));
+  eq('off 与基线逐字段相同（49 组）', diff, 0, diffs.join(', '));
   ok('off 结果不含 bagua', data.cases.every((c) => !c.result || !('bagua' in c.result)));
 }
 

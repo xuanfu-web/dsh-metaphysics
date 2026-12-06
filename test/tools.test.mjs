@@ -1,4 +1,4 @@
-// 速查类六体系（黄历 / 择日 / 称骨 / 小六壬 / 星座 / 生命数字）+ 夏令时校正的契约断言。
+// 速查类五体系（黄历 / 择日 / 称骨 / 小六壬 / 星座）+ 夏令时校正的契约断言。
 // 这些体系都是纯本地确定性计算：同一输入必须同结果，且口径要写在输出里。
 import fs from 'node:fs';
 import { compute } from '../engine/index.js';
@@ -124,24 +124,13 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
   }
   const a = compute({ system: 'star', datetime: '2026-10-27' });
   const b = compute({ system: 'star', datetime: '2026-10-27' });
-  ok('星座：同日同结果', a.daily.luckyNumber === b.daily.luckyNumber && a.daily.tone === b.daily.tone);
+  ok('星座：同日同结果', a.daily.luckyNumber === b.daily.luckyNumber
+    && a.daily.dims.map((d) => d.stars).join() === b.daily.dims.map((d) => d.stars).join());
+  // 0.90.3 按用户口径：卡上只留星级，五档「顺风缓行」话术一个都不许回流
+  ok('星座：只给星级不给档位话术', !('tone' in a.daily) && a.daily.dims.every((d) => !('text' in d) && !('tip' in d)),
+    JSON.stringify(a.daily));
   ok('星座：四项基调各 1–5 星', a.daily.dims.length === 4 && a.daily.dims.every((d) => d.stars >= 1 && d.stars <= 5));
   ok('星座：写明娱乐向', /娱乐/.test(a.disclaimer), a.disclaimer);
-}
-
-// ── ⑥ 生命数字：归约与主数保留 ───────────────────────────────
-{
-  const r = compute({ system: 'numerology', datetime: '1990-08-15' });
-  ok('生命数字：1990-08-15 = 33/6/5', r.numbers.lifePath === 33 && r.numbers.birthday === 6 && r.numbers.attitude === 5,
-    `${r.numbers.lifePath}/${r.numbers.birthday}/${r.numbers.attitude}`);
-  ok('生命数字：三项都有释义', r.parts.length === 3 && r.parts.every((p) => p.meaning && p.meaning.title));
-  const s = compute({ system: 'numerology', datetime: '2000-01-01' });
-  ok('生命数字：2000-01-01 生命路径 4', s.numbers.lifePath === 4, String(s.numbers.lifePath));
-  // 主数 11/22/33 只在这些日子出现：找 11-29 这类
-  const master = compute({ system: 'numerology', datetime: '1981-08-15' });
-  ok('生命数字：11/22/33 按主数保留（不继续归约到 2/4/6）', [11, 22, 33].includes(master.numbers.lifePath),
-    String(master.numbers.lifePath));
-  ok('生命数字：写明与东方术数不可互证', /不可互相印证/.test(r.disclaimer), r.disclaimer);
 }
 
 // ── ⑦ 夏令时：1986–1991 自动校正 ─────────────────────────────
@@ -159,7 +148,7 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
 // ── ⑧ 工具 schema 暴露新体系 ─────────────────────────────────
 {
   const host = read('index.js');
-  for (const s of ['almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star', 'numerology']) {
+  for (const s of ['almanac', 'zeri', 'chenggu', 'xiaoliuren', 'star']) {
     ok(`宿主 schema 暴露 ${s}`, new RegExp(`'${s}'`).test(host));
   }
   ok('宿主 schema 暴露 dst 开关', /dst: \{/.test(host) || /name: 'dst'/.test(host) || /dst: \{/.test(read('index.js')));

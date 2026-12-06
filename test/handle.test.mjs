@@ -203,8 +203,7 @@ ok('resolveHandle 剔掉句柄带来的 hour', unowned.hour === undefined, JSON.
   const neutral = [
     ['chenggu', { datetime: '1990-05-12T14:30' }],
     ['star', { datetime: '1990-05-12T14:30' }],
-    ['numerology', { datetime: '1990-05-12' }],
-    ['daliuren', { datetime: '2026-11-15T10:00' }],
+      ['daliuren', { datetime: '2026-11-15T10:00' }],
   ];
   const diff = [];
   for (const [system, base] of neutral) {

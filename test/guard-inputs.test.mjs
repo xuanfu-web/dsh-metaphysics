@@ -25,7 +25,6 @@ const { buildName } = await import('../engine/name.js');
 const { buildZeri } = await import('../engine/zeri.js');
 const { buildXiaoliuren } = await import('../engine/xiaoliuren.js');
 const { buildStar } = await import('../engine/star.js');
-const { buildNumerology } = await import('../engine/numerology.js');
 
 let def = null;
 apply({ tools: { register: (d) => { def = d; return () => {}; } }, effect: (fn) => fn() });
@@ -216,7 +215,6 @@ eq('起名空参数报 E_INPUT', codeOf(() => buildName(null)), 'E_INPUT');
 eq('择日空参数报 E_INPUT', codeOf(() => buildZeri(null)), 'E_INPUT');
 eq('小六壬空参数报 E_INPUT', codeOf(() => buildXiaoliuren(null)), 'E_INPUT');
 eq('星座缺生日报 E_INPUT', codeOf(() => buildStar(null)), 'E_INPUT');
-eq('生命数字缺生日报 E_INPUT', codeOf(() => buildNumerology(null)), 'E_INPUT');
 
 // ── ⑫ 日期一律过共享日历：不存在、越界都 E_INPUT，不静默滚到另一天 ──
 eq('择日 startDate 2 月 30 日报 E_INPUT', codeOf(() => E.compute({ system: 'zeri', task: '嫁娶', startDate: '2026-02-30' })), 'E_INPUT');
@@ -371,8 +369,8 @@ ok('convert 越界文案点名公历与范围、不提黄历',
   /公历日期/.test(convMsg) && /1600–2400/.test(convMsg) && !/黄历/.test(convMsg), convMsg);
 ok('农历 2400-11-01 仍可换算（边界内）', codeOf(() => E.compute({ system: 'convert', mode: 'lunar2solar', lunarYear: 2400, lunarMonth: 11, lunarDay: 1 })) === 'ACCEPTED');
 
-// ⑲ 星座 / 生命数字与其余体系同用 1600–2400 的日期尺（以前各自卡 1900–2100）
-for (const sys of ['star', 'numerology']) {
+// ⑲ 星座与其余体系同用 1600–2400 的日期尺（以前各自卡 1900–2100）
+for (const sys of ['star']) {
   ok(`${sys} 1600-01-01 可排`, codeOf(() => E.compute({ system: sys, datetime: '1600-01-01T12:00' })) === 'ACCEPTED');
   ok(`${sys} 2400-12-31 可排`, codeOf(() => E.compute({ system: sys, datetime: '2400-12-31T12:00' })) === 'ACCEPTED');
   eq(`${sys} 1599 年报 E_RANGE`, codeOf(() => E.compute({ system: sys, datetime: '1599-12-31T12:00' })), 'E_RANGE');
@@ -400,12 +398,12 @@ const todayStr = (() => {
   const p = (x) => String(x).padStart(2, '0');
   return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`;
 })();
-for (const sys of ['almanac', 'star', 'numerology', 'wuyunliuqi', 'taiyi']) {
+for (const sys of ['almanac', 'star', 'wuyunliuqi', 'taiyi']) {
   let r = null;
   let msg = '';
   try { r = await def.execute({ system: sys }); } catch (e) { msg = `[${e.code}] ${e.message}`; }
   ok(`${sys} 省略日期照常出盘`, !!r && !msg, msg.slice(0, 90) || 'ok');
-  // 各体系报日期的字段名不同（almanac/star/numerology 用 meta.date，五运六气/太乙用 meta.datetime）
+  // 各体系报日期的字段名不同（almanac/star 用 meta.date，五运六气/太乙用 meta.datetime）
   const shownDate = r ? String((r.meta && (r.meta.datetime || r.meta.date)) || '') : '';
   ok(`${sys} 补的是今天（${todayStr}）`, shownDate.startsWith(todayStr), shownDate);
 }

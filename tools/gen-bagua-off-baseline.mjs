@@ -1,4 +1,4 @@
-// 生成 B3-10 的 off 对拍基线：用 B0-1 冻结树（D:\玄学\base-frozen）算 50 组固定参数，
+// 生成 B3-10 的 off 对拍基线：用 B0-1 冻结树（D:\玄学\base-frozen）算 49 组固定参数，
 // 结果存成 fixture；此后测试只与这份 fixture 比，不再依赖外部目录（换机器同样可跑）。
 //
 // 用法：node tools/gen-bagua-off-baseline.mjs [基线树目录]
@@ -11,7 +11,7 @@ const baseDir = process.argv[2] || path.resolve(root, '..', 'base-frozen');
 const baselineUrl = pathToFileURL(path.join(baseDir, 'engine', 'index.js')).href;
 const { compute } = await import(baselineUrl);
 
-/** 50 组固定参数：覆盖八字/紫微/六爻/梅花/塔罗/黄历/择日/风水/起名/合盘/趋势等，全都不带 bagua 参数 */
+/** 49 组固定参数（0.90.3 撤生命数字后少一组）：覆盖八字/紫微/六爻/梅花/塔罗/黄历/择日/风水/起名/合盘/趋势等，全都不带 bagua 参数 */
 export const CASES = [
   { system: 'bazi', datetime: '1997-09-19T08:00', gender: 'male', address: '北京' },
   { system: 'bazi', datetime: '1990-05-12T14:30', gender: 'female', address: '石家庄' },
@@ -43,7 +43,6 @@ export const CASES = [
   { system: 'xiaoliuren', mode: 'time', datetime: '2026-05-05T05:05' },
   { system: 'xiaoliuren', mode: 'number', num1: 3, num2: 8, num3: 17 },
   { system: 'star', datetime: '2026-11-24' },
-  { system: 'numerology', datetime: '1997-09-19' },
   { system: 'mbti', answers: [3, 4, 2, 5, 1, 3, 4, 2, 5, 4, 3, 2, 1, 5, 4, 3, 2, 4, 5, 1, 3, 2, 4, 5] },
   { system: 'constitution', answers: Array.from({ length: 45 }, (_, i) => (i % 5) + 1) },
   { system: 'wuyunliuqi', datetime: '2026-03-03' },
@@ -99,7 +98,7 @@ const out = CASES.map((args, i) => {
 });
 
 const file = path.join(root, 'test', 'fixtures', 'bagua', 'off-baseline.json');
-fs.writeFileSync(file, `${JSON.stringify({ source: 'base-frozen', count: out.length, cases: out }, null, 1)}\n`, 'utf8');
+fs.writeFileSync(file, `${JSON.stringify({ source: 'base-frozen', count: out.length, cases: out }, null, 2)}\n`, 'utf8');
 const failed = out.filter((x) => x.error).length;
 console.log(`written: ${file}（${out.length} 组，基线里报错 ${failed} 组）`);
 if (failed) console.log(out.filter((x) => x.error).map((x) => `  #${x.i} ${x.args.system}: ${x.error}`).join('\n'));

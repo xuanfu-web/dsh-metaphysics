@@ -15,7 +15,6 @@ const CASES = [
   ['chenggu', { system: 'chenggu', datetime: '1990-05-12T14:30' }],
   ['xiaoliuren', { system: 'xiaoliuren', datetime: '2026-11-15T14:30' }],
   ['star', { system: 'star', datetime: '2026-11-15T14:30' }],
-  ['numerology', { system: 'numerology', datetime: '1990-05-12T14:30' }],
   ['mbti', { system: 'mbti', answers: [3, 4, 2, 5, 3, 4, 1, 3, 5, 2, 3, 4, 3, 2, 5, 4, 3, 3, 4, 2, 3, 5, 3, 4] }],
   ['fengshui', { system: 'fengshui', datetime: '1990-05-12T14:30', gender: 'male', sitting: '子', facing: '午' }],
   ['name', { system: 'name', datetime: '2024-05-12T14:30', givenName: '沐宸', surname: '王' }],
@@ -52,9 +51,6 @@ for (const b of built) {
 const a1 = compute({ system: 'almanac', datetime: '2026-11-15T14:30' }).factHead;
 const a2 = compute({ system: 'almanac', datetime: '2026-12-25T08:00' }).factHead;
 ok('两天黄历头条不同', a1 && a2 && a1.headline !== a2.headline, a1 && a2 ? `${a1.headline} / ${a2.headline}` : '缺卡');
-const n1 = compute({ system: 'numerology', datetime: '1990-05-12T14:30' }).factHead;
-const n2 = compute({ system: 'numerology', datetime: '1996-02-29T09:00' }).factHead;
-ok('两个生日生命路径数不同或头条不同', n1 && n2 && n1.headline !== n2.headline, n1 && n2 ? `${n1.headline} / ${n2.headline}` : '缺卡');
 
 // ── ④ 有 brief 的体系不再叠一张事实卡 ───────────────────────────────
 const bazi = compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male' });
@@ -78,8 +74,8 @@ const junk = factHeadline({ system: 'almanac', lunar: 5, ganzhi: 'x', yi: 3, pos
 ok('字段类型乱给不抛', junk === null || typeof junk.headline === 'string', JSON.stringify(junk));
 
 // ── ⑥ 登记表与实际实现对齐 ──────────────────────────────────────────
-eq('登记 10 个体系', HEADLINE_SYSTEMS.length, 10);
-eq('登记表不重复', new Set(HEADLINE_SYSTEMS).size, 10);
+eq('登记 9 个体系', HEADLINE_SYSTEMS.length, 9);
+eq('登记表不重复', new Set(HEADLINE_SYSTEMS).size, 9);
 for (const sys of HEADLINE_SYSTEMS) {
   ok(`${sys} 在 HEADLINE_SYSTEMS 里也有盘可算`, CASES.some(([t]) => t === sys), sys);
 }

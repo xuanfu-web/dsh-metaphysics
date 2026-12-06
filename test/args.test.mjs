@@ -188,7 +188,7 @@ ok('分开字段与 datetime 两种写法同结果', JSON.stringify(nameViaDateT
 }
 const guardText = await def.execute({ system: 'tarot', datetime: '1990-05-12T14:30', hour: 3 }).then(() => '', (e) => String(e.message));
 ok('hour 守卫文案列全三个体系', /chenggu \/ xiaoliuren \/ name/.test(guardText), guardText);
-const otherHour = await def.execute({ system: 'numerology', datetime: '1990-05-12', hour: 3 }).then(() => '', (e) => String(e.message));
+const otherHour = await def.execute({ system: 'star', datetime: '1990-05-12', hour: 3 }).then(() => '', (e) => String(e.message));
 ok('其它体系显式传 hour 仍报错', /hour 仅用于/.test(otherHour), otherHour);
 const otherMinute = await def.execute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', minute: 30 }).then(() => '', (e) => String(e.message));
 ok('其它体系显式传 minute 报错', /minute 仅用于 name/.test(otherMinute), otherMinute);
@@ -242,6 +242,13 @@ ok('dst:"false" 不校正', dstChart('false').input.dst.applied === false);
 ok('dst:"true" 与 true 同句柄', dstChart('true').handle === dstChart(true).handle);
 ok('dst:"true" 触发校正', dstChart('true').input.dst.applied === true);
 ok('dst:0 等同 false', dstChart(0).handle === dstChart(false).handle);
+// 紫微同口径（0.90.3 修）：以前紫微读 `input.dst === false`，只认字面 false，
+// "false" 被当成开——同一份参数，八字关、紫微开，两张盘各说各话。
+const ziweiDst = (v) => compute({ system: 'ziwei', datetime: '1988-06-01T10:00', gender: 'female', dst: v, withInterpret: false });
+ok('紫微 dst:"false" 不校正', ziweiDst('false').input.dst.applied === false);
+ok('紫微 dst:"false" 与 false 同盘', ziweiDst('false').handle === ziweiDst(false).handle);
+ok('紫微 dst:0 等同 false', ziweiDst(0).handle === ziweiDst(false).handle);
+ok('紫微 dst:"true" 触发校正', ziweiDst('true').input.dst.applied === true);
 ok('引擎直调 withInterpret:"false" 不开解析', chartOf({ withInterpret: 'false' }).interpret === undefined);
 ok('引擎直调 withInterpret:"true" 开解析', compute({ ...E, withInterpret: 'true' }).interpret !== undefined);
 ok('引擎直调 shadow:"true" 出影子盘', typeof chartOf({ shadow: 'true' }).shadow === 'object');

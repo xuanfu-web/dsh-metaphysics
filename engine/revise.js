@@ -22,7 +22,6 @@ const SYSTEMS = [
   { key: 'chenggu', label: '称骨', re: /称骨/ },
   { key: 'xiaoliuren', label: '小六壬', re: /小六壬/ },
   { key: 'star', label: '星座', re: /星座/ },
-  { key: 'numerology', label: '生命数字', re: /生命数字|生命灵数/ },
   { key: 'mbti', label: 'MBTI', re: /mbti|人格测试|十六型/i },
   { key: 'trend', label: '人生 K 线', re: /k\s*线|人生曲线/i },
   { key: 'convert', label: '公农历互转', re: /农历转公历|公历转农历|公农历/ },
