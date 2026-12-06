@@ -3107,7 +3107,9 @@ STATS.cacheHits++;
       // 桥接自检只给一句人话：真的点不出去时也有退路（复制提问）。诊断数字只在 dev 视图露。
       (COMPOSER.ref ? null : h('div', { key: 'bridgediag', className: 'mp-note', style: { marginTop: 6, fontSize: 11, flexBasis: '100%' } },
         (COMPOSER.conversationSeats === false
-          ? '对话入口关着：下面这些按钮只会把提问放进剪贴板。想直接发进对话窗，把表单顶部「对话入口：关」改成开，重启面板后生效。'
+          ? (COMPOSER.seatLocked
+            ? '对话入口被 profile 关掉了（metaphysics 段里 conversationSeats: false）：下面这些按钮只会把提问放进剪贴板。要开就改 profile，重启 dsh。'
+            : '对话入口关着：下面这些按钮只会把提问放进剪贴板。把表单顶部「对话入口：关」改成开，重启面板后生效。')
           : '对话窗没接上：下面这些按钮会把提问放进剪贴板，选一条粘进对话窗就行。')
         + (devView() ? '（' + bridgeDiagText() + '）' : ''))),
       chatNote ? h('div', { key: 'chatnote', className: 'mp-note', style: { marginTop: 6, fontSize: 12, flexBasis: '100%' } }, chatNote) : null) : null,

@@ -163,6 +163,7 @@ ok('面板有四个复制芯片', /data-bridge-copy/.test(app) && /BRIDGE_KINDS\
 ok('面板芯片四档齐全', ['full', 'brief', 'structured', 'link'].every((k) => new RegExp(`\\['${k}',`).test(app)));
 ok('面板写清芯片行会复制到剪贴板', /这些会复制到剪贴板：/.test(app));
 ok('面板分开「座位被关」与「座位没挂上」两种原因', /COMPOSER\.conversationSeats === false/.test(app) && /对话入口关着/.test(app));
+ok('座位被 profile 锁死时指向 profile 而不是那个禁用开关', /COMPOSER\.seatLocked/.test(app) && /conversationSeats: false/.test(app));
 ok('面板对「问进对话」按桥状态给实话', /对话窗没接上：点它会把提问放进剪贴板/.test(app));
 ok('面板不再两头重复同一句话', !/本机对话窗没接上：下面「问进对话」和「复制提问」/.test(app));
 ok('面板有对应样式', /\.mp-bridge\{/.test(app));
