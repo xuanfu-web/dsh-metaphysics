@@ -147,7 +147,7 @@
       "fail": 0
     },
     "bazi-jiaoyun.test.mjs": {
-      "pass": 77,
+      "pass": 78,
       "fail": 0
     },
     "bazi-palaces.test.mjs": {
@@ -219,7 +219,7 @@
       "fail": 0
     },
     "caliber-diff.test.mjs": {
-      "pass": 280,
+      "pass": 279,
       "fail": 0
     },
     "caliber.test.mjs": {

@@ -1535,20 +1535,20 @@
   .pp-modes label{padding:6px 16px}
   .pp-soon{margin-left:0;padding:6px 10px;width:100%;border-top:1px solid var(--line)}
   /* 紫微：竖屏保持 4×4 宫盘（宫位相对位置是三合/对宫的核心，不可丢），宫内改竖向紧凑排版 */
-  .pp-grid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,auto));gap:0;padding:0;--zw-l1:11px;--zw-l2:9.5px;--zw-l3:8.5px;--zw-l4:8.5px}
+  .pp-grid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,auto));gap:0;padding:0;--zw-l1:12px;--zw-l2:10.5px;--zw-l3:10px;--zw-l4:10px}
   .pp-cell{min-height:0;padding:3px 2px 4px;border-radius:0}
   .pp-center{grid-column:2/4;grid-row:2/4;order:0;border-radius:0;padding:5px 3px;gap:2px}
   .pp-center .ct-t1{font-size:12px;margin-bottom:2px;letter-spacing:.02em}
   .pp-center .ct-t2{font-size:9px;line-height:1.4}
   .pp-center .ct-t3{font-size:10.5px;letter-spacing:.16em;margin:2px 0}
   .pp-center .ct-t4{font-size:9px;line-height:1.45}
-  .pp-center .pp-legend{font-size:8.5px;gap:4px;margin-top:3px;flex-wrap:wrap;line-height:1.4}
+  .pp-center .pp-legend{font-size:10px;gap:4px;margin-top:3px;flex-wrap:wrap;line-height:1.4}
   /* 星曜竖排堆叠：字号走四级变量，竖屏压小一档 */
   .pp-stars{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:1px;line-height:1.4;min-height:0}
   .pp-st.main{font-size:var(--zw-l1)}
   .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:var(--zw-l2)}
   .pp-st.minor{font-size:var(--zw-l3)}
-  .pp-m{font-size:8.5px;padding:0 1px;vertical-align:0}
+  .pp-m{font-size:10px;padding:0 1px;vertical-align:0}
   .pp-b{font-size:10px;margin-left:3px;opacity:.9}
   .pp-ages{font-size:var(--zw-l4);line-height:1.45;margin-top:2px;word-break:break-all}
   .pp-foot{font-size:var(--zw-l4);line-height:1.4;gap:2px}
@@ -1623,14 +1623,14 @@
   .pp-center .ct-t2{font-size:9px;line-height:1.4}
   .pp-center .ct-t3{font-size:10.5px;letter-spacing:.16em;margin:2px 0}
   .pp-center .ct-t4{font-size:9px;line-height:1.45}
-  .pp-center .pp-legend{font-size:8.5px;gap:4px;margin-top:3px;flex-wrap:wrap;line-height:1.4}
+  .pp-center .pp-legend{font-size:10px;gap:4px;margin-top:3px;flex-wrap:wrap;line-height:1.4}
   .pp-stars{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:1px;font-size:11px;line-height:1.4;min-height:0}
   .pp-st.main{font-size:11px}
-  .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:9.5px}
-  .pp-m{font-size:8.5px;padding:0 1px;vertical-align:0}
+  .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:10.5px}
+  .pp-m{font-size:10px;padding:0 1px;vertical-align:0}
   .pp-b{font-size:10px;margin-left:3px;opacity:.9}
-  .pp-ages{font-size:8.5px;line-height:1.45;margin-top:2px;word-break:break-all}
-  .pp-foot{font-size:8.5px;line-height:1.4;gap:2px}
+  .pp-ages{font-size:10px;line-height:1.45;margin-top:2px;word-break:break-all}
+  .pp-foot{font-size:10px;line-height:1.4;gap:2px}
   .pp-foot .ft-pn{font-size:11px}
   .pp-detail{padding:9px 10px 11px}
   .pp-detail .dt-dh b{font-size:14.5px}
@@ -1681,11 +1681,11 @@
 @media (max-width:430px){
   /* 窄屏手机：紫微仍保持 4×4 宫盘（相对位置不可丢），进一步收紧宫内字号与间距 */
   .pp-cell{padding:2px 1px 3px}
-  .pp-st.main{font-size:10px}
-  .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:9px}
+  .pp-st.main{font-size:11px}
+  .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:10px}
   .pp-foot .ft-pn{font-size:10px}
   .pp-center .ct-t1{font-size:11px}
-  .pp-center .ct-t2,.pp-center .ct-t4{font-size:8.5px}
+  .pp-center .ct-t2,.pp-center .ct-t4{font-size:10px}
   .mp-dl-sc-c{min-width:80px}
   /* 六爻盘：六列固定宽 + 间隙最窄也要 260px，而 320px 屏下 .mp-hy 内容区只有 232px，
      会溢出 28px。这里把六列压到 206px、间隙让到 4px（合计 226px），
@@ -1697,11 +1697,11 @@
 /* 容器查询版：极窄侧栏 / 小屏手机（与上方 @media 同规则） */
 @container (max-width:430px){
   .pp-cell{padding:2px 1px 3px}
-  .pp-st.main{font-size:10px}
-  .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:9px}
+  .pp-st.main{font-size:11px}
+  .pp-st.good,.pp-st.bad,.pp-st.aux{font-size:10px}
   .pp-foot .ft-pn{font-size:10px}
   .pp-center .ct-t1{font-size:11px}
-  .pp-center .ct-t2,.pp-center .ct-t4{font-size:8.5px}
+  .pp-center .ct-t2,.pp-center .ct-t4{font-size:10px}
   .mp-dl-sc-c{min-width:80px}
   /* 六爻盘：六列固定宽 + 间隙最窄也要 260px，而 320px 屏下 .mp-hy 内容区只有 232px，
      会溢出 28px。这里把六列压到 206px、间隙让到 4px（合计 226px），
@@ -4133,6 +4133,7 @@ h3.mp-env-adv-h{display:block}
     })() : '';
     return pp.briefHTML(r) + pp.oneLineHTML(r, opt) + `<div class="pp" style="padding:12px">
       <table class="pp-bz">${head}<tbody>${rows}</tbody></table>
+      <div class="mp-bzcg-note">行名（十神 / 藏干 / 纳音 / 空亡 / 地势 / 自坐 / 神煞）是命理术语，白话对照见解读区「名词解释」。</div>
       ${r.hourUnknown ? `<div class="pp-warn" role="note">时柱暂缺：只排年/月/日三柱，起运与交运按日估算。时柱按正午暂算，涉及时柱的结论仅供参考。</div>` : ''}
       <div class="pp-rel"><div><b>天干</b>${(r.relations && r.relations.stems.length) ? r.relations.stems.join(' · ') : '—'}</div>
       <div><b>地支</b>${(r.relations && r.relations.branches.length) ? r.relations.branches.join(' · ') : '—'}</div></div>

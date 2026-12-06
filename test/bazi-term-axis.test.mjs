@@ -44,6 +44,6 @@ const LICHUN_2024 = '2024-02-04 16:27';
   eq('起运方向不受影响', on.dayun.direction, off.dayun.direction);
   ok('起运间隔亦不随经度修正漂移', Math.abs(on.dayun.toNextJieDays - off.dayun.toNextJieDays) < 1e-9,
     `${on.dayun.toNextJieDays} vs ${off.dayun.toNextJieDays}`);
-  ok('交运时刻仍标真太阳时', on.dayun.jiao.frame === '真太阳时' && off.dayun.jiao.frame === '平太阳时',
+  ok('交运恒标平太阳时（不随经度平移）', on.dayun.jiao.frame === '平太阳时' && off.dayun.jiao.frame === '平太阳时',
     `${on.dayun.jiao.frame} / ${off.dayun.jiao.frame}`);
 }

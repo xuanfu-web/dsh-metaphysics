@@ -119,13 +119,14 @@ const parseDate = (s) => {
 // ── 八、真太阳时：交运时刻与四柱同口径，且标注 frame ───────────────────
 {
   const ts = buildBazi({ ...SAMPLE, gender: 'male', longitude: 87.6, dst: false, nowYear: 2026 });
-  ok('带经度时 frame 标真太阳时', ts.dayun.jiao.frame === '真太阳时', ts.dayun.jiao.frame);
-  ok('带经度时 offsetMinutes 非零', Math.abs(ts.dayun.jiao.offsetMinutes) > 0, String(ts.dayun.jiao.offsetMinutes));
+  ok('交运恒标平太阳时（标准时轴，不随经度平移）', ts.dayun.jiao.frame === '平太阳时', ts.dayun.jiao.frame);
+  ok('交运 offsetMinutes 为 0', ts.dayun.jiao.offsetMinutes === 0, String(ts.dayun.jiao.offsetMinutes));
+  eq('交运时刻不随经度平移', ts.dayun.jiao.at, J.at);
   ok('真太阳时盘的交运时刻仍与 jd 同源', ts.dayun.jiao.at === formatJd(ts.dayun.jiao.jd), ts.dayun.jiao.at);
   const civilOffset = ts.dayun.jiao.jd - partsToJd(SAMPLE);
-  const expectOffset = ts.dayun.jiao.offsetMinutes / 1440 + ts.dayun.jiao.spanDays * ts.dayun.jiao.scaleDaysPerDay;
+  const expectOffset = ts.dayun.jiao.spanDays * ts.dayun.jiao.scaleDaysPerDay;
   // jiao.spanDays 在结果里按 4 位小数存档，乘上 121.7 后本身就有约 1 分钟量级的舍入，容差取 0.02 日（≈29 分）
-  ok('交运偏移 = 真太阳时修正 + 比例放大', Math.abs(civilOffset - expectOffset) < 0.02, `${civilOffset.toFixed(6)} vs ${expectOffset.toFixed(6)}`);
+  ok('交运偏移 = 间隔 × 比例放大（不含经度修正）', Math.abs(civilOffset - expectOffset) < 0.02, `${civilOffset.toFixed(6)} vs ${expectOffset.toFixed(6)}`);
   eq('不传经度时标平太阳时', J.frame, '平太阳时');
 }
 

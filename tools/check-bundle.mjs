@@ -279,10 +279,10 @@ try {
 // 放宽的是界面预算不是架构：入口仍只装界面，引擎全部走分块，这条由 client-bundle.test.mjs 守着。
 // 2026-11-20：128 → 132KB。福签是第 23 个体系，独占卡片样式与签筒 SVG，入口涨约 2.4KB gzip，
 // 128KB 下只剩 8.9KB 余量（css-strip 要求 ≥10KB）。这次只补界面预算，引擎仍全在分块。
-// 2026-12-03：132 → 180KB。M2 双版本要在入口挂 edition 状态，先给空间；
-// 但入口一次性松档后任何模块都能悄悄进来，软线定在 150KB，超线必须在 CHANGELOG 解释。
-const ENTRY_SOFT_LINE = 150 * 1024;
-const ENTRY_GZIP_CAP = 180 * 1024;
+// 2026-12-06：外层松档 180KB 收回，与 test/css-strip.test.mjs 实际执行的 139KB 统一为单一口径；
+// 软线 = cap-10KB，与 css-strip「余量 ≥10KB」硬线同源。抬旋钮仍须在该测试注释写明缘由。
+const ENTRY_SOFT_LINE = 129 * 1024;
+const ENTRY_GZIP_CAP = 139 * 1024;
 const entryGzip = zlib.gzipSync(Buffer.from(raw, 'utf8')).length;
 if (entryGzip >= ENTRY_GZIP_CAP) problems.push(`client.js gzip ${Math.round(entryGzip / 1024)}KB 超出 ${Math.round(ENTRY_GZIP_CAP / 1024)}KB 预算`);
 if (entryGzip < ENTRY_GZIP_CAP) {

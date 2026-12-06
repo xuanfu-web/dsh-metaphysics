@@ -552,7 +552,7 @@ export function buildBazi(input) {
   const JIAO_YEAR_DAYS = 365.2422;
   const JIAO_SCALE = JIAO_YEAR_DAYS / 3;
   const jiaoFromTerm = forward ? nextJieTerm : prevJieTerm;
-  const jiaoJd = jd + spanDays * JIAO_SCALE;
+  const jiaoJd = civilJd + spanDays * JIAO_SCALE;
   const jiaoParts = jdToParts(jiaoJd);
   // 每步大运在「同月同日同时刻」换；公历闰日（2 月 29 日生）退到 2 月 28 日
   const addYearsClamped = (p, n) => {
@@ -941,9 +941,9 @@ export function buildBazi(input) {
         yearDays: JIAO_YEAR_DAYS,
         spanDays: Math.round(spanDays * 1e4) / 1e4,
         from: { name: jiaoFromTerm.name, time: formatJd(jiaoFromTerm.jd) },
-        frame: solar.offsetMinutes ? '真太阳时' : '平太阳时',
-        offsetMinutes: solar.offsetMinutes,
-        note: '三日折一年：出生到节令的真实间隔按 365.2422/3 放大后加到出生时刻；同一比例即「一日折四月、一时辰折十日」，每步大运在同月同日同时刻换',
+        frame: '平太阳时',
+        offsetMinutes: 0,
+        note: '三日折一年：出生到节令的真实间隔按 365.2422/3 放大后加到出生时刻（标准时，不随经度平移）；同一比例即「一日折四月、一时辰折十日」，每步大运在同月同日同时刻换',
       },
       list: dayun,
     },

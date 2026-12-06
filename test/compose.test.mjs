@@ -19,7 +19,7 @@ const C = load();
 
 // ── ① 段序 ────────────────────────────────────────────────────
 eq('用户段序：结论→盘面→盘号→时刻→真太阳时→解读→追问→附加→落款',
-  C.USER_SEGS.join(','), 'head,body,chart,shortId,castAt,solar,interpret,followup,extra,sign');
+  C.USER_SEGS.join(','), 'head,chart,shortId,castAt,solar,body,interpret,followup,extra,sign');
 // 落款必须在导出条之前、且是最后一个正文段：它曾经藏在「解析与详解」折叠里，
 // 一折叠整份报告就没有品牌
 eq('落款是用户视图最后一个正文段', C.USER_SEGS[C.USER_SEGS.length - 1], 'sign');
@@ -35,12 +35,12 @@ const parts = {
 };
 
 eq('用户视图只出用户段', C.composeResult(parts, { mode: 'user', system: 'ziwei' }),
-  '[H][B][C][S][T][I][F][E][G][X]');
+  '[H][C][S][T][B][I][F][E][G][X]');
 ok('用户视图里一个技术段都没有',
   !/[PRDWLZ]/.test(C.composeResult(parts, { mode: 'user', system: 'ziwei' }).replace(/\[[HBCSTIFEGX]\]/g, '')));
 eq('dev 视图在附加之后补技术段，落款与导出条仍在最末',
   C.composeResult(parts, { mode: 'dev', system: 'ziwei' }),
-  '[H][B][C][S][T][I][F][E][G][P][R][D][W][Z][L][X]');
+  '[H][C][S][T][B][I][F][E][G][P][R][D][W][Z][L][X]');
 eq('落款段缺失时不补假落款（由两个 UI 显式传）',
   C.composeResult({ head: '[H]' }, { mode: 'user' }), '[H]');
 eq('空段不占位', C.composeResult({ head: '[H]', followup: '', chart: null }, { mode: 'user' }), '[H]');
@@ -63,15 +63,15 @@ eq('空 system 也兜底', C.tierOf(''), 'chart');
 
 // ── ③ 档位差异：问卷与速查不出追问条 ──────────────────────────
 eq('问卷类不出追问（没有哪一年可问）',
-  C.composeResult(parts, { mode: 'user', system: 'mbti' }), '[H][B][C][S][T][I][E][G][X]');
+  C.composeResult(parts, { mode: 'user', system: 'mbti' }), '[H][C][S][T][B][I][E][G][X]');
 eq('速查类不出追问（追问只能回找不到）',
-  C.composeResult(parts, { mode: 'user', system: 'almanac' }), '[H][B][C][S][T][I][E][G][X]');
-eq('盘类保留追问', C.composeResult(parts, { mode: 'user', system: 'bazi' }), '[H][B][C][S][T][I][F][E][G][X]');
-eq('问事类保留追问', C.composeResult(parts, { mode: 'user', system: 'liuyao' }), '[H][B][C][S][T][I][F][E][G][X]');
+  C.composeResult(parts, { mode: 'user', system: 'almanac' }), '[H][C][S][T][B][I][E][G][X]');
+eq('盘类保留追问', C.composeResult(parts, { mode: 'user', system: 'bazi' }), '[H][C][S][T][B][I][F][E][G][X]');
+eq('问事类保留追问', C.composeResult(parts, { mode: 'user', system: 'liuyao' }), '[H][C][S][T][B][I][F][E][G][X]');
 eq('判定类保留追问（可追到具体年）',
-  C.composeResult(parts, { mode: 'user', system: 'wuyunliuqi' }), '[H][B][C][S][T][I][F][E][G][X]');
+  C.composeResult(parts, { mode: 'user', system: 'wuyunliuqi' }), '[H][C][S][T][B][I][F][E][G][X]');
 eq('dev 视图下问卷也不补追问', C.composeResult({ ...parts, followup: '[F]' }, { mode: 'dev', system: 'constitution' }),
-  '[H][B][C][S][T][I][E][G][P][R][D][W][Z][L][X]');
+  '[H][C][S][T][B][I][E][G][P][R][D][W][Z][L][X]');
 // 落款与档位无关：问卷、速查也得有品牌，只靠追问条的档位差异不会把它带走
 for (const s of ['bazi', 'ziwei', 'liuyao', 'tarot', 'mbti', 'constitution', 'almanac', 'chenggu', 'qian', 'guanyin', 'star', 'convert']) {
   ok(`落款不随档位消失：${s}`, C.composeResult(parts, { mode: 'user', system: s }).includes('[G]'));

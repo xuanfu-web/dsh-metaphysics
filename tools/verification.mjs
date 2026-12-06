@@ -320,8 +320,8 @@ function buildJiaoyunRows() {
       if (Math.abs(offset - wantOffset) > 0.02) fail('交运偏移', wantOffset.toFixed(6), offset.toFixed(6));
       const age = r.dayun.startAge.years + r.dayun.startAge.months / 12;
       if (Math.abs(age - j.spanDays / 3) > 1 / 12 + 1e-9) fail('与 startAge 同源', (j.spanDays / 3).toFixed(4), age.toFixed(4));
-      if (c.trueSolar === true && j.frame !== '真太阳时') fail('时刻口径', '真太阳时', j.frame);
-      if (c.trueSolar !== true && j.frame !== '平太阳时') fail('时刻口径', '平太阳时', j.frame);
+      // 交运走标准时轴、不随经度平移：无论是否开真太阳时，时刻口径都是平太阳时
+      if (j.frame !== '平太阳时') fail('时刻口径', '平太阳时', j.frame);
       if (c.note.includes('闰日')) {
         if (j.at.slice(5, 10) !== '02-29') fail('闰日交运', '02-29', j.at.slice(5, 10));
         const nextTen = `${Number(j.at.slice(0, 4)) + 10}-02-28 ${j.at.slice(11)}`;

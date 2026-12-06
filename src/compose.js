@@ -22,7 +22,7 @@
   // 落款（品牌 / 频道码 / 微信群码）必须是独立一段：以前它由 interpretHTML 塞在
   // 「解析与详解」的 .mp-it-wrap 里，而那个容器默认 folded 收起——有解读的体系
   // （八字、紫微…）整份报告就一处落款也看不到，只有空解读的短体系才露出来。
-  const USER_SEGS = ['head', 'body', 'chart', 'shortId', 'castAt', 'solar', 'interpret', 'followup', 'extra', 'sign'];
+  const USER_SEGS = ['head', 'chart', 'shortId', 'castAt', 'solar', 'body', 'interpret', 'followup', 'extra', 'sign'];
 
   /* 23 个体系分五档。档位决定「结果页取哪些段」，不让每个体系各自判断。
    *

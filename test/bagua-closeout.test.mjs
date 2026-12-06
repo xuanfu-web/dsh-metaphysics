@@ -167,7 +167,7 @@ for (const { name, args, natal } of charts) {
   eq('降级：时辰未知四柱只三柱', Object.keys(hu.bagua.pillars).join(','), 'year,month,day');
 }
 
-// ── B3-10 off 对拍：49 组固定参数与 B0-1 基线逐字段相等（0.90.3 撤生命数字后少一组）──
+// ── B3-10 off 对拍：49 组固定参数与基线逐字段相等（基线 0.90.3 起以当前引擎为准，守 bagua 层不再改 off 输出）──
 {
   const file = 'test/fixtures/bagua/off-baseline.json';
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));

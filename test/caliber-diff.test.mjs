@@ -127,10 +127,9 @@ ok('无变化文案', noonLate.summary.includes('不受此口径影响'), noonLa
 const ts = caliberCompare({ system: 'bazi', datetime: '1996-01-19T06:05', gender: 'male', address: '新疆喀什', trueSolar: true })
   .switches.find((x) => x.key === 'trueSolar');
 ok('真太阳时根因含时柱', ts.total > 0 && ts.roots.some((r) => r.path === 'pillars.hour.ganzhi'), JSON.stringify(ts.roots));
-// 23:40 池州则只改起运时刻，不改柱：根因要落到「起运」，不能落成「大运评分」
+// 23:40 池州：经度修正后仍落在子时、不改柱；交运改标准时轴后也不随经度动 → 该开关无变化
 const ts2 = caliberCompare(BZ_ARGS).switches.find((x) => x.key === 'trueSolar');
-ok('真太阳时可只改起运', ts2.total > 0 && ts2.roots.some((r) => r.path === 'dayun.jiao.at'), ts2.summary);
-eq('起运根因标签', ts2.roots.find((r) => r.path === 'dayun.jiao.at').label, '起运');
+ok('23:40 池州真太阳时不改柱也不改交运', ts2.total === 0 && ts2.summary.includes('不受此口径影响'), ts2.summary);
 
 // 紫微：闰月口径改命宫与身宫，根因只列一次命宫
 const ZW_ARGS = { system: 'ziwei', datetime: '2020-05-25T10:00', gender: 'male' };
@@ -235,7 +234,7 @@ eq('日柱并排新值来自另一档盘', viewOf(bzViews, 'pillars.day.ganzhi')
 eq('日柱标记为变化', viewOf(bzViews, 'pillars.day.ganzhi').changed, true);
 eq('格局取主格局名', viewOf(bzViews, 'frame.primaryName').current, A.frame.primaryName);
 eq('起运未变不标变化', viewOf(bzViews, 'dayun.jiao.at').changed, false);
-eq('真太阳时并排落在起运', viewOf(ts2.views, 'dayun.jiao.at').changed, true);
+eq('真太阳时并排交运不变', viewOf(ts2.views, 'dayun.jiao.at').changed, false);
 ok('并排值没有空路径', bzViews.every((v) => v.current !== '—' && v.alt !== '—'), JSON.stringify(bzViews));
 eq('午年身主并排无变化项', zwBaseRow('shenzhuSchool').views.filter((v) => v.changed).length, 0);
 const zwShenView = viewOf(zwShenZi.views, 'bodyMaster');
