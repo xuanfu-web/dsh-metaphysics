@@ -3102,17 +3102,19 @@ STATS.cacheHits++;
       h('button', { className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px' }, onClick: doAsk }, '追问'),
       h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
-        onClick: askInChat, title: '把这张盘的摘要和你的问题一起发进 DSH 对话窗，由对话里的模型接着答',
+        onClick: askInChat, title: COMPOSER.ref ? '把这张盘的摘要和你的问题一起发进 DSH 对话窗，由对话里的模型接着答' : '对话窗没接上：点它会把提问放进剪贴板，粘进对话窗就行',
       }, '问进对话'),
       // 桥接自检只给一句人话：真的点不出去时也有退路（复制提问）。诊断数字只在 dev 视图露。
       (COMPOSER.ref ? null : h('div', { key: 'bridgediag', className: 'mp-note', style: { marginTop: 6, fontSize: 11, flexBasis: '100%' } },
-        '本机对话窗没接上：下面「问进对话」和「复制提问」都会把提问放进剪贴板，选一条粘进对话窗就行。'
+        (COMPOSER.conversationSeats === false
+          ? '对话入口关着：下面这些按钮只会把提问放进剪贴板。想直接发进对话窗，把表单顶部「对话入口：关」改成开，重启面板后生效。'
+          : '对话窗没接上：下面这些按钮会把提问放进剪贴板，选一条粘进对话窗就行。')
         + (devView() ? '（' + bridgeDiagText() + '）' : ''))),
       chatNote ? h('div', { key: 'chatnote', className: 'mp-note', style: { marginTop: 6, fontSize: 12, flexBasis: '100%' } }, chatNote) : null) : null,
 
     // C3 桥替代：桥能用也留着——复制参数、发深链本身就是正经用法，不是只有桥坏掉才想起来
     result ? h('div', { key: 'bridge', className: 'mp-bridge' },
-      h('span', { className: 'mp-bridge-lbl' }, COMPOSER.ref ? '桥可用；也可以：' : '桥未就绪，改走这几档：'),
+      h('span', { className: 'mp-bridge-lbl' }, COMPOSER.ref ? '桥可用；也可以：' : '这些会复制到剪贴板：'),
       BRIDGE_KINDS.map(([k, label, tip]) => h('button', {
         key: k, type: 'button', className: 'mp-chip', 'data-bridge-copy': k, title: tip,
         onClick: (e) => copyBridge(k, e.currentTarget),
