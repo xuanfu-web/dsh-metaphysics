@@ -52,7 +52,7 @@ ok('当前体系的 chip 高亮', /props\.tab === x\.sys \? ' on' : ''/.test(app
 ok('chip 是 button 且 type=button', /type: 'button',\s*className: 'mp-castchip'/.test(app));
 
 // ── ⑤ 结果问进对话：复用既有 handoff，不另写一份 ────────────────
-ok('「把这张盘问进对话」直接接 askInChat', /onAsk: askInChat/.test(app));
+ok('「把这张盘问进对话」直接接 askInChat（外面只多一层就地反馈）', /onAsk: \(\) => setAskFlash\(askInChat\(\)\)/.test(app));
 ok('castRow 里不出现 sendToComposer / Engine', castBody.length > 500 && !/sendToComposer|Engine\./.test(castBody),
   String(castBody.length));
 ok('只在有结果时给问进对话按钮', /props\.hasResult \? h\('div'/.test(app));

@@ -77,7 +77,8 @@ ok('开关在 composer.dock 座位注册之前', guardAt < dockAt, `${guardAt} <
 ok('开关在补注册轮询之前（关掉不会被补回来）', guardAt < retryAt, `${guardAt} < ${retryAt}`);
 ok('seatConfigOf 读 localStorage 兜底（配置收不到时也能关）',
   appSrc.includes('if (raw) return { conversationSeats: raw }'));
-ok('面板开关写同一个键', appSrc.includes("'metaphysics.conversationSeats', on ? 'off' : 'on'"));
+ok('面板开关写同一个键（三档都写回这一个键）',
+  /setItem\('metaphysics\.conversationSeats', next\)/.test(appSrc));
 
 // apply 必须把 profile 里的 config 透下去，否则开关收不到
 ok('apply 接收并透传 config',
@@ -113,7 +114,7 @@ ok('ctx 上挂着会抛错的取值器也不影响启动',
 ok('profile 显式指定时记下 seatLocked', appSrc.includes('COMPOSER.seatLocked = true;'));
 ok('SeatSwitch 在 profile 指定时禁用并按生效值显示',
   /const locked = !!COMPOSER\.seatLocked;/.test(appSrc)
-  && /locked\s*\?\s*COMPOSER\.conversationSeats !== false/.test(appSrc)
+  && /if \(locked\) \{[\s\S]{0,120}COMPOSER\.conversationSeats === false/.test(appSrc)
   && /checked: on, disabled: locked, onChange: toggle/.test(appSrc));
 ok('注释里不再提不存在的 setConversationSeats', !appSrc.includes('setConversationSeats'));
 
@@ -126,5 +127,19 @@ ok('只读态下勾选框有禁用外观（不能只有 disabled）',
   /\.mp-panel\.mp-locked \.mp-chk\{[^}]*opacity/.test(appSrc));
 // 开关的文案要带状态。原来开着写「入口开关」（像个栏目名）、关掉只写「关」，
 // 用户找不到也没法确认自己点的是哪一个——实测有人问「我怎么就没看到」。
-ok('开关文案带当前状态', appSrc.includes("on ? ' 对话入口：开' : ' 对话入口：关'"));
+ok('开关文案带当前状态', appSrc.includes("on ? (quiet ? ' 对话入口：开（不画按钮）' : ' 对话入口：开') : ' 对话入口：关'"));
 ok('不再出现无状态的裸「关」标签', !/on \? ' 入口开关' : ' 关'/.test(appSrc));
+
+// ── 安静模式：座位照装，输入条上不画按钮 ─────────────────────────
+// 诉求来自「怎么可以问进对话，而不必放按键」。槽位只是给地方，chip 是插件自己画的，
+// 不画就没有——但 setDraft/submit 这条路一点不少。
+ok('认 quiet 为「开」的座位（不是关）', runWith({ conversationSeats: 'quiet' }).length === 4);
+ok('认 silent / nobutton 同样是座位开', runWith({ conversationSeats: 'silent' }).length === 4
+  && runWith({ conversationSeats: 'nobutton' }).length === 4);
+ok('写 on 仍然只是开', runWith({ conversationSeats: 'on' }).length === 4);
+ok('安静座位只拿 actions、不渲染', /function ComposerQuiet\(props\) \{[\s\S]{0,200}useBridge\(props, 'input\.right'\);[\s\S]{0,40}return null;/.test(appSrc));
+ok('注册时按 chipOn 选组件', /const askSeat = \(\) => \(COMPOSER\.chipOn === false \? ComposerQuiet : ComposerBridge\);/.test(appSrc)
+  && /id: 'metaphysics-ask', order: 40 \},\s*askSeat\(\),/.test(appSrc));
+ok('补注册也走同一个选择（否则安静模式重启后会长出按钮）', /id: 'metaphysics-ask', order: 40 \}, askSeat\(\)\);/.test(appSrc));
+ok('开关是三档循环', /const next = mode === 'on' \? 'quiet' : mode === 'quiet' \? 'off' : 'on';/.test(appSrc));
+ok('quiet 会写回 localStorage', /setItem\('metaphysics\.conversationSeats', next\)/.test(appSrc));

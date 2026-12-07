@@ -376,7 +376,7 @@ const CSS = `
 .mp-bridge-lbl{font-size:11.5px;color:var(--dsw-alias-label-secondary)}
 .mp-bridge .mp-chip{font-size:11.5px;padding:3px 9px}
 .mp-fx{margin-top:10px}
-/* 验前事 / 生时校正 */
+
 .mp-verify,.mp-rect{margin-top:12px;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
 .mp-verify-h{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-label-secondary);margin-bottom:8px}
 .mp-verify-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
@@ -814,7 +814,7 @@ const needAsk = Core.needAsk || ((t) => false);
 // conversation.input.right 是会话作用域槽位，props 带 inputActions：
 // setDraft 写草稿、submit 走输入框正常的回车路径（有回合在跑时排队，不打断）。
 // 面板与桥在同一个客户端模块里，用一个模块级引用互相找到；桥没挂上时退回复制。
-const COMPOSER = { ref: null, seats: [], seatOk: {}, seatDisposers: [], contribution: '', keys: '', injectType: '', spec: '', errs: [], regs: 0, mounted: 0 };
+const COMPOSER = { ref: null, seats: [], seatOk: {}, chipOn: true, seatDisposers: [], contribution: '', keys: '', injectType: '', spec: '', errs: [], regs: 0, mounted: 0 };
 const LAST = { r: null, q: '', it: null, entry: null };
 // 档案称呼框在 dangerouslySetInnerHTML 里，重绘会整块换掉；存在模块级，
 // 改日期等任意 state 变化重绘时才能把它带回输入框（不 setState，避免每键重绘丢光标）
@@ -899,6 +899,15 @@ function ComposerProbe(props) {
   return null;
 }
 
+// 安静座位：占住槽位、拿 actions，但不画任何东西。
+// 有些人不想输入条上多一个 chip（挤，或者嫌它抢注意力），但仍要「问进对话」这条路。
+// 座位本身不是按钮——按钮是画出来的，不画就没有，功能一点不少。
+function ComposerQuiet(props) {
+  COMPOSER.mounted += 1;
+  useBridge(props, 'input.right');
+  return null;
+}
+
 function sendToComposer(text) {
   let ia = COMPOSER.ref;
   if (!ia) { try { ia = window.__MPComposer || null; } catch (e) { ia = null; } }
@@ -980,9 +989,18 @@ function castRow(props) {
       }, x.label))),
     props.hasResult ? h('div', { key: 'ask', className: 'mp-castask' },
       h('button', {
-        type: 'button', className: 'mp-castgo', onClick: props.onAsk,
-        title: '把这张盘和所问之事发进 DSH 对话窗（与下面的「问进对话」同一个通路）',
-      }, '把这张盘问进对话')) : null);
+        type: 'button',
+        className: 'mp-castgo',
+        onClick: props.onAsk,
+        title: props.flash === 'sent' ? '已送进对话窗，回复在对话里'
+          : props.flash === 'copied' ? '对话入口没开，提问已复制到剪贴板：粘进对话窗回车即可'
+            : props.flash === 'manual' ? '对话入口没开，也拿不到剪贴板：改用下面「复制文字结果」'
+              : '把这张盘和所问之事发进 DSH 对话窗（与下面的「问进对话」同一个通路）',
+      }, props.flash === 'sent' ? '已送进对话'
+        : props.flash === 'copied' ? '已复制，去粘一下'
+          : props.flash === 'manual' ? '请点下面的「复制文字结果」'
+            : props.flash === 'failed' ? '发送失败，看底部提示'
+              : '把这张盘问进对话')) : null);
 }
 
 // 对话输入区入口开关（issue #3）。点一下只把选择记进 localStorage，重启后生效——
@@ -991,16 +1009,33 @@ function castRow(props) {
 // 以前那种「面板显示开着、座位其实没装、怎么点都打不开」的状态不再出现。
 function SeatSwitch() {
   const locked = !!COMPOSER.seatLocked;
-  const [on, setOn] = useState(() => (locked
-    ? COMPOSER.conversationSeats !== false
-    : conversationSeatsEnabled(seatConfigOf())));
+  // 三档：on（座位 + 输入条上的按钮）/ quiet（座位在、不画按钮）/ off（什么都不装）
+  const [mode, setMode] = useState(() => {
+    if (locked) {
+      if (COMPOSER.conversationSeats === false) return 'off';
+      return COMPOSER.chipOn === false ? 'quiet' : 'on';
+    }
+    const cfg = seatConfigOf();
+    if (!conversationSeatsEnabled(cfg)) return 'off';
+    return conversationChipOn(cfg) ? 'on' : 'quiet';
+  });
+  const on = mode !== 'off';
+  const quiet = mode === 'quiet';
+  // 点一下依次走：开 → 安静 → 关 → 开。三态而不是勾选框，是因为「要不要那个按钮」
+  // 和「要不要这条路」是两件事，一个勾做不了；写成两行又太占地方。
   const toggle = () => {
-    setOn(!on);
-    try { window.localStorage.setItem('metaphysics.conversationSeats', on ? 'off' : 'on'); } catch (e) { /* 存储被禁用 */ }
+    const next = mode === 'on' ? 'quiet' : mode === 'quiet' ? 'off' : 'on';
+    setMode(next);
+    try { window.localStorage.setItem('metaphysics.conversationSeats', next); } catch (e) { /* 存储被禁用 */ }
   };
-  return h('label', { className: 'mp-chk mp-seat', title: locked ? '由宿主 profile 配置指定，要改请改 profile' : '关「命理·问」，重启生效' },
+  const hint = locked
+    ? '由宿主 profile 配置指定，要改请改 profile'
+    : quiet ? '点一下关掉；现在是安静模式：座位在、输入条上不画按钮，重启生效'
+      : on ? '点一下改成安静模式（不画按钮），再点一下关掉；重启生效'
+        : '点一下打开：输入条旁多一个「命理·问」；重启生效';
+  return h('label', { className: 'mp-chk mp-seat', title: hint },
     h('input', { type: 'checkbox', checked: on, disabled: locked, onChange: toggle }),
-    on ? ' 对话入口：开' : ' 对话入口：关');
+    on ? (quiet ? ' 对话入口：开（不画按钮）' : ' 对话入口：开') : ' 对话入口：关');
 }
 
 function App() {
@@ -1041,6 +1076,13 @@ function App() {
   const [crossOn, setCrossOn] = useState(false);
   const [askText, setAskText] = useState('');
   const [chatNote, setChatNote] = useState('');
+  // 起卦行那个「问进对话」按下之后就地换字用的：底部提示行离得远，看不见（用户报过「没反应」）
+  const [askFlash, setAskFlash] = useState('');
+  useEffect(() => {
+    if (!askFlash) return;
+    const t = setTimeout(() => setAskFlash(''), 2600);
+    return () => clearTimeout(t);
+  }, [askFlash]);
   const [fx, setFx] = useState(null);
   // 开发者视图的第三个入口：Ctrl+Shift+D。面板里没有页头印章可以连点，也不值得为用户视图
   // 多放一枚按钮；组合键谁都不会误触，但要给别人排障时不用先教他「在地址栏加个参数」。
@@ -1973,18 +2015,21 @@ STATS.cacheHits++;
 
   /** 问进对话：把当前盘与问题整理成一段提问，写进 DSH 输入框并提交 */
   const askInChat = () => {
-    if (!result || !result.r) return;
+    if (!result || !result.r) return 'none';
     try {
       const p = Engine.askPrompt ? Engine.askPrompt(result.r, { question: packedQuestion(), interpret: result.it }) : null;
       const text = p && p.text ? p.text : String(result.r.summary || '');
-      if (sendToComposer(text)) { setChatNote('已发到对话窗，往下看回复。'); return; }
+      if (sendToComposer(text)) { setChatNote('已发到对话窗，往下看回复。'); return 'sent'; }
       const diag = '（' + bridgeDiagText() + '）';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
           () => setChatNote('对话输入框还没就绪' + diag + '，已复制提问；粘进对话窗回车即可。'),
           () => setChatNote('对话输入框还没就绪' + diag + '，复制也没成功；先点「复制文字结果」再贴。'));
-      } else { setChatNote('对话输入框还没就绪' + diag + '；先点「复制文字结果」再贴进对话窗。'); }
-    } catch (e) { setChatNote('发到对话窗失败：' + (e && e.message ? e.message : e)); }
+        return 'copied';
+      }
+      setChatNote('对话输入框还没就绪' + diag + '；先点「复制文字结果」再贴进对话窗。');
+      return 'manual';
+    } catch (e) { setChatNote('发到对话窗失败：' + (e && e.message ? e.message : e)); return 'failed'; }
   };
 
   /**
@@ -2681,7 +2726,7 @@ STATS.cacheHits++;
       // 起卦快捷行排在所有输入之前：占卜是「当下就问」，先选体系比先填时刻顺手
       castRow({
         tab, open: chipOpen, onToggle: toggleChips, onCast: castChip,
-        onAsk: askInChat, hasResult: !!result,
+        onAsk: () => setAskFlash(askInChat()), hasResult: !!result, flash: askFlash,
       }),
       h(SeatSwitch),
       h('div', { className: 'mp-row' },
@@ -3367,6 +3412,10 @@ function watchOnBrand() {
  * 等于开关失效。
  *
  * 认得的「关」：false / 0 / 'false' / 'off' / 'no' / 'none' / 'hidden'。
+ *
+ * 另有「安静模式」：conversationSeats: quiet（也认 silent / nobutton）。座位照装，
+ * 只是输入框旁边不画「命理·问」那个 chip，面板里的「问进对话」照旧把提问送进对话。
+ * 面板顶部那个开关是这三档循环的，不用改 profile 也能切。
  * 没写这个键、或写了 null，都按「开」处理，与旧版本行为一致。
  */
 /**
@@ -3404,6 +3453,22 @@ function conversationSeatsEnabled(config) {
   if (raw === false || raw === 0) return false;
   const s = String(raw).trim().toLowerCase();
   return !(s === 'false' || s === '0' || s === 'off' || s === 'no' || s === 'none' || s === 'hidden');
+}
+
+/**
+ * 「安静模式」：座位照装，输入框旁边不画那个 chip。
+ *
+ * 输入条上那个「命理·问」是插件自己画的按钮，不是槽位的必需品——槽位只是给一块地方，
+ * 我们画不画由自己决定。不画的时候体验是这样：输入框附近什么都不多，面板里的
+ * 「问进对话」照样把提问送进对话（走 setDraft + submit，正常回车路径）。
+ *
+ * 值写 quiet / silent / nobutton 都算；没写或写了别的（含 'on'）按「画按钮」处理。
+ */
+function conversationChipOn(config) {
+  const raw = config && typeof config === 'object' ? config.conversationSeats : undefined;
+  if (raw === undefined || raw === null) return true;
+  const s = String(raw).trim().toLowerCase();
+  return !(s === 'quiet' || s === 'silent' || s === 'nobutton' || s === 'no-button' || s === 'buttonless');
 }
 
 // 客户端插件绝不能因为自身异常拖垮应用启动：注册失败只记日志。
@@ -3545,14 +3610,18 @@ function safeApply(ctx, config) {  try {
   //   ① apply(ctx, config) 第二参 / ctx.config / ctx.options.config（宿主版本不同，见 seatConfigOf）
   //   ② localStorage['metaphysics.conversationSeats']（面板开关写这里，升级不丢）
   //   ③ 面板里点一下只写 localStorage（同 ②），重启后生效；profile 显式指定时开关禁用
-  const conversationSeatsOn = conversationSeatsEnabled(seatConfigOf(ctx, config));
+  const seatCfg = seatConfigOf(ctx, config);
+  const conversationSeatsOn = conversationSeatsEnabled(seatCfg);
   COMPOSER.conversationSeats = conversationSeatsOn;
+  COMPOSER.chipOn = conversationChipOn(seatCfg);
+  // 座位组件：默认画 chip，安静模式下换成不画东西的那一个（拿 actions 的方式完全一样）
+  const askSeat = () => (COMPOSER.chipOn === false ? ComposerQuiet : ComposerBridge);
 
   if (!conversationSeatsOn) return;
 
   sessionSeat('conversation.input.right', () => tryReg(
     { name: 'conversation.input.right', id: 'metaphysics-ask', order: 40 },
-    ComposerBridge,
+    askSeat(),
   ));
 
   sessionSeat('conversation.composer.dock', () => tryReg(
@@ -3577,7 +3646,7 @@ function safeApply(ctx, config) {  try {
     if (COMPOSER.ref || seatRetryDone) return;
     seatRetryDone = true;
     if (!COMPOSER.seatOk['conversation.input.right']) {
-      tryReg({ name: 'conversation.input.right', id: 'metaphysics-ask', order: 40 }, ComposerBridge);
+      tryReg({ name: 'conversation.input.right', id: 'metaphysics-ask', order: 40 }, askSeat());
     }
     if (!COMPOSER.seatOk['conversation.composer.dock']) {
       tryReg({ name: 'conversation.composer.dock', id: 'metaphysics-dock', order: 60 }, ComposerProbe);

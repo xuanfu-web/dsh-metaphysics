@@ -229,3 +229,16 @@ ok('面板也有应验提示', /className: 'mp-nudge'/.test(appSrc) && /不上�
 ok('面板「不再提示」用同一个键', /localStorage\.setItem\('dsh-metaphysics\/nudge-off', '1'\)/.test(appSrc));
 ok('面板提示也留了关掉的口子', /setNudgeOff\(true\)/.test(appSrc) && /nudgeOff/.test(appSrc));
 ok('两处提示文案同源（都说愿意记就记）', /愿意记就记/.test(appSrc));
+// 起卦行那个「问进对话」按下去必须当场有反馈。
+// 原来结果只写进底部提示行（chatNote），侧栏一滚就看不见——用户实测报「没有反应」，
+// 实际是复制成功了但他不知道。所以这里钉住：askInChat 返回结果码，按钮就地换字。
+ok('askInChat 返回结果码（sent / copied / manual / failed / none）',
+  /return 'sent';/.test(appSrc) && /return 'copied';/.test(appSrc)
+  && /return 'manual';/.test(appSrc) && /return 'failed';/.test(appSrc)
+  && /if \(!result \|\| !result\.r\) return 'none';/.test(appSrc));
+ok('按钮就地换字，不只靠底部提示',
+  /props\.flash === 'sent' \? '已送进对话'/.test(appSrc)
+  && /props\.flash === 'copied' \? '已复制，去粘一下'/.test(appSrc)
+  && /props\.flash === 'manual' \? '请点下面的「复制文字结果」'/.test(appSrc));
+ok('换字用的状态 2.6 秒后自己复原', /setTimeout\(\(\) => setAskFlash\(''\), 2600\);/.test(appSrc));
+ok('不新增 CSS（余量只剩 10KB 上下，反馈靠文字不靠新样式）', !/\.mp-castgo\.ok\{/.test(appSrc));
