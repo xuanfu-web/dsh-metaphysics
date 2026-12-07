@@ -8,6 +8,7 @@
 //   4. 紫微与八字是两套语言：这里不套八字十神，也不把紫微星曜硬译成五行旺衰。
 
 import { applyEdition } from './claims-plain.js';
+import { withPlateCites } from './citations.js';
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -870,7 +871,9 @@ export function buildZiweiFullRead(r, opts = {}) {
     ['actions', actions(seven)],
     ['appendix', appendix(r)],
   ];
-  const plates = named.filter(([, x]) => x).map(([id, x]) => Object.assign({}, x, { id }));
+  const plates0 = named.filter(([, x]) => x).map(([id, x]) => Object.assign({}, x, { id }));
+  // 版尾出处行，与八字共用同一张表（engine/claim-cites.js）
+  const plates = withPlateCites(plates0, 'ziwei');
   // 断语版是投影，不是另算一遍：宫位、星曜、四化、排序一格不动，只换表达。
   // 只有面板明确要 both 才生成，否则面板第二次切版会拿到 undefined。
   const platesPlain = (opts.editions === 'both' || opts.editions === 'plain')

@@ -12,6 +12,7 @@ import { buildOverview, zwPalaceStrength } from './overview.js';
 // 所以这一条 import 必须和 tools/build-client.mjs 的 CHART_STACK 保持一致。
 import { claimsFromSeven, GOD_PLAIN, levelPlain, patternPlain } from './claims.js';
 import { applyEdition } from './claims-plain.js';
+import { withPlateCites } from './citations.js';
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -656,8 +657,8 @@ function plateCross(c) {
       ]),
       {
         t: 'note',
-        text: '两套体系不共享量纲：八字数的是十神权重与旺衰，紫微看的是宫位与星曜组合。所以这里只做对照，不做合并、不取平均、不把两边分数相加。真要下判断时，以同向的那几项为准，有张力的留作观察位，过一段现实再回头看它对上了没有。',
-        plain: '两套说法各算各的：一套数的是力气怎么分，一套看的是事情落在哪一头。所以这里只对照，不合并、不取平均、两边分数不相加。真要下判断时，以对得上的那几项为准；对不上的留着观察，过一段日子回头看它对上了没有。',
+        text: '两套体系不共享量纲：八字数十神权重与旺衰，紫微看宫位与星曜组合。所以只对照，不合并、不取平均、不相加。下判断时以同向那几项为准，有张力的留作观察位，过一段现实再回看。',
+        plain: '两套说法各算各的：一套数力气怎么分，一套看事情落在哪头。所以只对照，不合并、不取平均、不相加。下判断时以对得上的那几项为准；对不上的留着观察，过一段回看。',
         plainH: '两套说法怎么用',
       },
     ],
@@ -1224,8 +1225,8 @@ function plateReview(c) {
     // 右标写到 2026 就成了「1900 到 2026」却一条 1988 年之后的节点都没有。
     right: c.birthY > c.nowY ? `${c.birthY}（尚未开始）` : `${c.birthY} — ${scanEnd}`,
     plainRight: c.birthY > c.nowY ? `${c.birthY} 起` : `${c.birthY} 到 ${scanEnd}`,
-    lead: '下面是大运与流年推出来的节点，标了置信度。这一节请你用它来校准我：对得上的，后面几年的判断可以信；对不上的，直接告诉我，我会改口径。命理最该有的用法是校准，不是结论。',
-    plainLead: '下面这些年份是按运程推出来的。这一节请你拿来跟我对：对得上的，后面几年的判断可以信；对不上的，直接告诉我，我改口径。哪一年跟别的年份不一样，我会单独标出来。这东西最该有的用法是对账，不是结论。',
+    lead: '下面是大运与流年推出来的节点，标了置信度。拿它来校准我：对得上的，后面几年可以信；对不上的直接说，我改口径。用法是校准，不是结论。',
+    plainLead: '这些年份是按运程推出来的。请拿来跟我对：对得上的，后面几年可以信；对不上的直接说，我改口径。跟别处不一样的年份我会标出来。它的用法是对账，不是结论。',
     blocks: [
       { t: 'timeline', items: picked },
       { t: 'cols', h: `${NUM_CN[phases.length] || phases.length}段人生`, items: phases.map((p) => ({ k: p.range, v: p.title, text: p.text, plainText: p.plainText })), kind: 'phase' },
@@ -1992,7 +1993,7 @@ function plateTiming(c) {
         `有关系年：${strong.join('、') || '—'}`,
         `口径：交运日与起运虚岁最多差 1 年（本盘 ${c.dayun.length} 段逐段核过）`,
       ]),
-      { t: 'note', text: `表里跳过 ${gaps.join('、')}：本表最多 8 行，保未来、砍过去，不是那几年没触发——流年表里各自有动静，只是没挤进来。应期只到年。`, plain: '表里跳过的年份只是没挤进 8 行，不等于那几年没事。这张表只到年。' },
+      { t: 'note', text: `跳过 ${gaps.join('、')}：本表最多 8 行，往后排；那几年不是没事，流年表里有动静。应期只到年。`, plain: '跳过的年份只是没排进 8 行，不等于那几年没事。' },
     ],
   };
 }
@@ -2158,7 +2159,7 @@ export function buildFullRead(r, opts = {}) {
   // 版号用中文数字：纸面上写「第几版」，跟翻页的数法一致。罗马数字要停下来数。
   const PLATE_CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七'];
   const CLAIM_PLATES = ['seven', 'career', 'marriage'];
-  const plates = platesBase.map((p, i) => ({
+  const plates0 = platesBase.map((p, i) => ({
     ...p,
     // 版号按位置重排，不信任各条 plate 上硬编码的 no。
     // plateCross 在没有紫微盘时返回 null 被 filter 掉，硬编码就会留下「II → IV」的空号，
@@ -2166,6 +2167,9 @@ export function buildFullRead(r, opts = {}) {
     no: PLATE_CN[i] || String(i + 1),
     claims: CLAIM_PLATES.includes(p.id) ? claimsFromSeven(p) : [],
   }));
+  // 每版末尾补一行「出处：……」（engine/claim-cites.js 那张表）。
+  // 只加一行文字，blocks 里既有内容一格不动，版式受的影响就是多一行。
+  const plates = withPlateCites(plates0, 'bazi');
   // 长文层的输入摘要：只带盘面数字与短标签，约 2KB。
   // prose 本身不进 chart 块（12000 字会把 chart 撑爆），由 report 在导出时按需生成。
   const ctxBrief = {

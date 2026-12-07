@@ -545,7 +545,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
 <div class="wrap">
   <header>
     <div class="brand-row">
-      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.2</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
+      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.3</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
       <div class="view-switch">
         <span class="hint">熟练了可以换回平铺</span>
         <span class="seg" role="group" aria-label="首屏样式">
@@ -890,7 +890,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：254 个测试文件 / 22698 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：255 个测试文件 / 22721 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -3902,9 +3902,9 @@ function arbitrate(climate, favors = [], avoids = [], qt = null) {
   // 读者翻到穷通那一段看到「首取甲木」，就成了两句互相打脸的话。
   const qtEl = qt && qt.primary ? (STEM_ELEMENT[qt.primary] || null) : null;
   const qtSide = qtEl && qtEl !== needEl
-    ? ` 穷通宝鉴这一格（${qt.month}${qt.stem}日）首取${qt.primary}${qtEl}，那是月令常法，排在调候之后，等寒暖不再偏才轮得上。`
+    ? ` 穷通这一格（${qt.month}${qt.stem}日）首取${qt.primary}${qtEl}，属月令常法，排在调候之后。`
     : '';
-  if (same) return { clash: false, text: `调候要${climate.need.stem}${needEl}，扶抑也以${needEl}为喜——前两层同向，不必取舍。${qtSide}` };
+  if (same) return { clash: false, text: `调候要${climate.need.stem}${needEl}，扶抑也以${needEl}为喜——前两层同向。${qtSide}` };
   // 裁决措辞必须由 priority 派生。气候幅度未到失衡时（priority='扶抑为主'），
   // geju 的 method 写「扶抑为主 + 调候校验」，若这里仍断言「本盘按调候优先取X」，
   // 同一份输出就出现两套相反的裁决——已被真实用户问过「到底该补哪个」。
@@ -27059,7 +27059,65 @@ function patternCitations() {
     .map(([name, rule]) => ({ name, citationIds: rule.citationIds, citations: rule.citationIds.map(citationOf).filter(Boolean) }));
 }
 
-return { CITATION_BOOKS, CITATIONS, citationOf, CARD_CITATIONS, allCitations, citationSourceOf, patternCitations };
+// 每一版长文背后对应的古法条文（版尾印一行「出处：…」）。
+// 一版一条：两条并列时读者会问「凭什么是这两条」，一条就是这条最要紧的来路。
+// CROSS-CHECK（八字紫微对照）没有古法依据，紫微 UNION 讲的是八字夫妻宫，都留空。
+const PLATE_CITES = {
+  bazi: 'THE STRUCTURE:zp-yongshen|PRIORITY INDEX:dt-tiyong|RETROSPECT:smt-suiyun|ORIGIN:dt-shuaiwang'
+    + '|CALLING:zp-zhenguan|UNION:dt-liuqin-fuqi|THE BODY:dt-zhonghe|THE WINDOWS:yh-dayun'
+    + '|TIMING:smt-suiyun|COUNTERMEASURES:dt-tongguan|APPARATUS:qlmg-pingduan',
+  ziwei: 'THE STRUCTURE:zw-gusu-mingshen|PRIORITY INDEX:zw-gusu-duigong|RETROSPECT:zw-gusu-fanwei'
+    + '|ORIGIN:zw-miaowang|CALLING:zw-jiyue|UNION:|THE BODY:zw-kuiyue|THE WINDOWS:zw-daxian'
+    + '|COUNTERMEASURES:zw-fawei-ruxian|APPARATUS:zw-gaolv-shenming',
+};
+
+// 紫微有些卷章长到一句话（「卷三·论诸星同垣各司所宜分别富贵贫贱夭寿」），整条印在
+// 版尾要吃掉两三行正文；超过 14 字只留卷次。
+// 同一章里挂着好几条时，光印卷章会让不同版看着像同一个出处（骨髓赋里有立命、对宫、
+// 运限三句，论诸星同垣里有庙旺、机月、魁钺三句）。这几条给人工短标签，印出来要能分开。
+const CITE_LABEL = {
+  'zw-gusu-mingshen': '骨髓赋·立命',
+  'zw-gusu-duigong': '骨髓赋·对宫',
+  'zw-gusu-fanwei': '骨髓赋·运限',
+  'zw-miaowang': '诸星同垣·庙旺',
+  'zw-jiyue': '诸星同垣·机月同梁',
+  'zw-kuiyue': '诸星同垣·魁钺',
+};
+
+function citesForPlate(system, kicker) {
+  const row = String(PLATE_CITES[system] || '').split('|').find((r) => r.startsWith(kicker + ':'));
+  if (!row) return [];
+  return row.slice(kicker.length + 1).split(' ')
+    .map((id) => (id ? { id, x: citationOf(id) } : null))
+    .filter((r) => r && r.x)
+    .map(({ id, x }) => {
+      const label = CITE_LABEL[id];
+      const ch = String(x.chapter || '');
+      const tail = label || (ch.length > 14 ? ch.split('·')[0] : ch);
+      return tail ? `《${x.bookName}》${tail}` : `《${x.bookName}》`;
+    });
+}
+
+// 给每版加出处行。依据版挂在该版 evidence 块末尾；断语版用一行 note ——
+// claims-plain 会把 evidence 整块滤掉（那是「证据链」），出处不是证据链，是这一版话的来路。
+function withPlateCites(plates, system, asNote) {
+  return (plates || []).map((p) => {
+    const lines = citesForPlate(system, p && p.kicker);
+    if (!lines.length) return p;
+    const note = '出处：' + lines.join('；');
+    const blocks = Array.isArray(p.blocks) ? p.blocks.slice() : [];
+    if (asNote) {
+      blocks.push({ t: 'note', text: note, plain: note });
+    } else {
+      const at = blocks.findIndex((b) => b && b.t === 'evidence');
+      if (at >= 0) blocks[at] = { ...blocks[at], items: (blocks[at].items || []).concat(note) };
+      else blocks.push({ t: 'evidence', items: [note] });
+    }
+    return { ...p, blocks };
+  });
+}
+
+return { CITATION_BOOKS, CITATIONS, citationOf, CARD_CITATIONS, allCitations, citationSourceOf, patternCitations, citesForPlate, withPlateCites };
 })();
 
 __mods['bazi-words'] = (function () {
@@ -37545,12 +37603,12 @@ function pSkeleton(b) {
     (outTop === '食伤'
       ? (outTopW >= 2
         ? `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），表达欲和交付欲都强，憋着比累着难受。`
-        : `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），但分量不重：想表达、想交付的心是有的，还没长成稳定的出口。`)
+        : `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），但分量不重：心思有，还没长成稳定的出口。`)
       : outTop === '财'
         ? (outTopW >= 2
-          ? `出口这一侧最厚的是财（${pct(outTopW * 10)}），对资源、价格、得失敏感，做事先看回报。`
+          ? `出口这一侧最厚的是财（${pct(outTopW * 10)}），对资源、价格敏感，做事先看回报。`
           : `出口这一侧最厚的是财（${pct(outTopW * 10)}），分量不重：对回报有意识，不至于只认钱。`)
-        : `出口这一侧最厚的是官杀（${pct(outTopW * 10)}），力气主要花在应对外部要求上。`) +
+        : `出口这一侧最厚的是官杀（${pct(outTopW * 10)}），多数力气花在应对外部要求上。`) +
     (Number(g.官杀 || 0) < 1
       ? `官杀只有 ${pct(Number(g.官杀 || 0) * 10)}，外面很少有人能真正压住你。这不是好事也不是坏事：没人管，意味着自律得自己长出来；没人压，也意味着没有人替你划边界。`
       : outTop === '官杀'
@@ -38875,6 +38933,7 @@ const { buildOverview, zwPalaceStrength } = (__mods.overview || {});
 // 所以这一条 import 必须和 tools/build-client.mjs 的 CHART_STACK 保持一致。
 const { claimsFromSeven, GOD_PLAIN, levelPlain, patternPlain } = (__mods.claims || {});
 const { applyEdition } = (__mods['claims-plain'] || {});
+const { withPlateCites } = (__mods.citations || {});
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -39519,8 +39578,8 @@ function plateCross(c) {
       ]),
       {
         t: 'note',
-        text: '两套体系不共享量纲：八字数的是十神权重与旺衰，紫微看的是宫位与星曜组合。所以这里只做对照，不做合并、不取平均、不把两边分数相加。真要下判断时，以同向的那几项为准，有张力的留作观察位，过一段现实再回头看它对上了没有。',
-        plain: '两套说法各算各的：一套数的是力气怎么分，一套看的是事情落在哪一头。所以这里只对照，不合并、不取平均、两边分数不相加。真要下判断时，以对得上的那几项为准；对不上的留着观察，过一段日子回头看它对上了没有。',
+        text: '两套体系不共享量纲：八字数十神权重与旺衰，紫微看宫位与星曜组合。所以只对照，不合并、不取平均、不相加。下判断时以同向那几项为准，有张力的留作观察位，过一段现实再回看。',
+        plain: '两套说法各算各的：一套数力气怎么分，一套看事情落在哪头。所以只对照，不合并、不取平均、不相加。下判断时以对得上的那几项为准；对不上的留着观察，过一段回看。',
         plainH: '两套说法怎么用',
       },
     ],
@@ -40087,8 +40146,8 @@ function plateReview(c) {
     // 右标写到 2026 就成了「1900 到 2026」却一条 1988 年之后的节点都没有。
     right: c.birthY > c.nowY ? `${c.birthY}（尚未开始）` : `${c.birthY} — ${scanEnd}`,
     plainRight: c.birthY > c.nowY ? `${c.birthY} 起` : `${c.birthY} 到 ${scanEnd}`,
-    lead: '下面是大运与流年推出来的节点，标了置信度。这一节请你用它来校准我：对得上的，后面几年的判断可以信；对不上的，直接告诉我，我会改口径。命理最该有的用法是校准，不是结论。',
-    plainLead: '下面这些年份是按运程推出来的。这一节请你拿来跟我对：对得上的，后面几年的判断可以信；对不上的，直接告诉我，我改口径。哪一年跟别的年份不一样，我会单独标出来。这东西最该有的用法是对账，不是结论。',
+    lead: '下面是大运与流年推出来的节点，标了置信度。拿它来校准我：对得上的，后面几年可以信；对不上的直接说，我改口径。用法是校准，不是结论。',
+    plainLead: '这些年份是按运程推出来的。请拿来跟我对：对得上的，后面几年可以信；对不上的直接说，我改口径。跟别处不一样的年份我会标出来。它的用法是对账，不是结论。',
     blocks: [
       { t: 'timeline', items: picked },
       { t: 'cols', h: `${NUM_CN[phases.length] || phases.length}段人生`, items: phases.map((p) => ({ k: p.range, v: p.title, text: p.text, plainText: p.plainText })), kind: 'phase' },
@@ -40855,7 +40914,7 @@ function plateTiming(c) {
         `有关系年：${strong.join('、') || '—'}`,
         `口径：交运日与起运虚岁最多差 1 年（本盘 ${c.dayun.length} 段逐段核过）`,
       ]),
-      { t: 'note', text: `表里跳过 ${gaps.join('、')}：本表最多 8 行，保未来、砍过去，不是那几年没触发——流年表里各自有动静，只是没挤进来。应期只到年。`, plain: '表里跳过的年份只是没挤进 8 行，不等于那几年没事。这张表只到年。' },
+      { t: 'note', text: `跳过 ${gaps.join('、')}：本表最多 8 行，往后排；那几年不是没事，流年表里有动静。应期只到年。`, plain: '跳过的年份只是没排进 8 行，不等于那几年没事。' },
     ],
   };
 }
@@ -41021,7 +41080,7 @@ function buildFullRead(r, opts = {}) {
   // 版号用中文数字：纸面上写「第几版」，跟翻页的数法一致。罗马数字要停下来数。
   const PLATE_CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七'];
   const CLAIM_PLATES = ['seven', 'career', 'marriage'];
-  const plates = platesBase.map((p, i) => ({
+  const plates0 = platesBase.map((p, i) => ({
     ...p,
     // 版号按位置重排，不信任各条 plate 上硬编码的 no。
     // plateCross 在没有紫微盘时返回 null 被 filter 掉，硬编码就会留下「II → IV」的空号，
@@ -41029,6 +41088,9 @@ function buildFullRead(r, opts = {}) {
     no: PLATE_CN[i] || String(i + 1),
     claims: CLAIM_PLATES.includes(p.id) ? claimsFromSeven(p) : [],
   }));
+  // 每版末尾补一行「出处：……」（engine/claim-cites.js 那张表）。
+  // 只加一行文字，blocks 里既有内容一格不动，版式受的影响就是多一行。
+  const plates = withPlateCites(plates0, 'bazi');
   // 长文层的输入摘要：只带盘面数字与短标签，约 2KB。
   // prose 本身不进 chart 块（12000 字会把 chart 撑爆），由 report 在导出时按需生成。
   const ctxBrief = {
@@ -41111,6 +41173,7 @@ __mods['full-read-ziwei'] = (function () {
 //   4. 紫微与八字是两套语言：这里不套八字十神，也不把紫微星曜硬译成五行旺衰。
 
 const { applyEdition } = (__mods['claims-plain'] || {});
+const { withPlateCites } = (__mods.citations || {});
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -41973,7 +42036,9 @@ function buildZiweiFullRead(r, opts = {}) {
     ['actions', actions(seven)],
     ['appendix', appendix(r)],
   ];
-  const plates = named.filter(([, x]) => x).map(([id, x]) => Object.assign({}, x, { id }));
+  const plates0 = named.filter(([, x]) => x).map(([id, x]) => Object.assign({}, x, { id }));
+  // 版尾出处行，与八字共用同一张表（engine/claim-cites.js）
+  const plates = withPlateCites(plates0, 'ziwei');
   // 断语版是投影，不是另算一遍：宫位、星曜、四化、排序一格不动，只换表达。
   // 只有面板明确要 both 才生成，否则面板第二次切版会拿到 undefined。
   const platesPlain = (opts.editions === 'both' || opts.editions === 'plain')
@@ -44446,7 +44511,7 @@ return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, D
 })();
 
 window.Engine = __mods.index;
-window.__MP_VER = "0.90.2";
+window.__MP_VER = "0.90.3";
 </script>
 <script>
 // 两个 UI 共用的表单规则：宿主面板（src/app.js）与独立页（src/web-ui.js）。
@@ -51971,12 +52036,12 @@ function pSkeleton(b) {
     (outTop === '食伤'
       ? (outTopW >= 2
         ? `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），表达欲和交付欲都强，憋着比累着难受。`
-        : `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），但分量不重：想表达、想交付的心是有的，还没长成稳定的出口。`)
+        : `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），但分量不重：心思有，还没长成稳定的出口。`)
       : outTop === '财'
         ? (outTopW >= 2
-          ? `出口这一侧最厚的是财（${pct(outTopW * 10)}），对资源、价格、得失敏感，做事先看回报。`
+          ? `出口这一侧最厚的是财（${pct(outTopW * 10)}），对资源、价格敏感，做事先看回报。`
           : `出口这一侧最厚的是财（${pct(outTopW * 10)}），分量不重：对回报有意识，不至于只认钱。`)
-        : `出口这一侧最厚的是官杀（${pct(outTopW * 10)}），力气主要花在应对外部要求上。`) +
+        : `出口这一侧最厚的是官杀（${pct(outTopW * 10)}），多数力气花在应对外部要求上。`) +
     (Number(g.官杀 || 0) < 1
       ? `官杀只有 ${pct(Number(g.官杀 || 0) * 10)}，外面很少有人能真正压住你。这不是好事也不是坏事：没人管，意味着自律得自己长出来；没人压，也意味着没有人替你划边界。`
       : outTop === '官杀'

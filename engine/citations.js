@@ -1635,3 +1635,61 @@ export function patternCitations() {
     .filter(([, rule]) => Array.isArray(rule.citationIds) && rule.citationIds.length)
     .map(([name, rule]) => ({ name, citationIds: rule.citationIds, citations: rule.citationIds.map(citationOf).filter(Boolean) }));
 }
+
+// 每一版长文背后对应的古法条文（版尾印一行「出处：…」）。
+// 一版一条：两条并列时读者会问「凭什么是这两条」，一条就是这条最要紧的来路。
+// CROSS-CHECK（八字紫微对照）没有古法依据，紫微 UNION 讲的是八字夫妻宫，都留空。
+const PLATE_CITES = {
+  bazi: 'THE STRUCTURE:zp-yongshen|PRIORITY INDEX:dt-tiyong|RETROSPECT:smt-suiyun|ORIGIN:dt-shuaiwang'
+    + '|CALLING:zp-zhenguan|UNION:dt-liuqin-fuqi|THE BODY:dt-zhonghe|THE WINDOWS:yh-dayun'
+    + '|TIMING:smt-suiyun|COUNTERMEASURES:dt-tongguan|APPARATUS:qlmg-pingduan',
+  ziwei: 'THE STRUCTURE:zw-gusu-mingshen|PRIORITY INDEX:zw-gusu-duigong|RETROSPECT:zw-gusu-fanwei'
+    + '|ORIGIN:zw-miaowang|CALLING:zw-jiyue|UNION:|THE BODY:zw-kuiyue|THE WINDOWS:zw-daxian'
+    + '|COUNTERMEASURES:zw-fawei-ruxian|APPARATUS:zw-gaolv-shenming',
+};
+
+// 紫微有些卷章长到一句话（「卷三·论诸星同垣各司所宜分别富贵贫贱夭寿」），整条印在
+// 版尾要吃掉两三行正文；超过 14 字只留卷次。
+// 同一章里挂着好几条时，光印卷章会让不同版看着像同一个出处（骨髓赋里有立命、对宫、
+// 运限三句，论诸星同垣里有庙旺、机月、魁钺三句）。这几条给人工短标签，印出来要能分开。
+const CITE_LABEL = {
+  'zw-gusu-mingshen': '骨髓赋·立命',
+  'zw-gusu-duigong': '骨髓赋·对宫',
+  'zw-gusu-fanwei': '骨髓赋·运限',
+  'zw-miaowang': '诸星同垣·庙旺',
+  'zw-jiyue': '诸星同垣·机月同梁',
+  'zw-kuiyue': '诸星同垣·魁钺',
+};
+
+export function citesForPlate(system, kicker) {
+  const row = String(PLATE_CITES[system] || '').split('|').find((r) => r.startsWith(kicker + ':'));
+  if (!row) return [];
+  return row.slice(kicker.length + 1).split(' ')
+    .map((id) => (id ? { id, x: citationOf(id) } : null))
+    .filter((r) => r && r.x)
+    .map(({ id, x }) => {
+      const label = CITE_LABEL[id];
+      const ch = String(x.chapter || '');
+      const tail = label || (ch.length > 14 ? ch.split('·')[0] : ch);
+      return tail ? `《${x.bookName}》${tail}` : `《${x.bookName}》`;
+    });
+}
+
+// 给每版加出处行。依据版挂在该版 evidence 块末尾；断语版用一行 note ——
+// claims-plain 会把 evidence 整块滤掉（那是「证据链」），出处不是证据链，是这一版话的来路。
+export function withPlateCites(plates, system, asNote) {
+  return (plates || []).map((p) => {
+    const lines = citesForPlate(system, p && p.kicker);
+    if (!lines.length) return p;
+    const note = '出处：' + lines.join('；');
+    const blocks = Array.isArray(p.blocks) ? p.blocks.slice() : [];
+    if (asNote) {
+      blocks.push({ t: 'note', text: note, plain: note });
+    } else {
+      const at = blocks.findIndex((b) => b && b.t === 'evidence');
+      if (at >= 0) blocks[at] = { ...blocks[at], items: (blocks[at].items || []).concat(note) };
+      else blocks.push({ t: 'evidence', items: [note] });
+    }
+    return { ...p, blocks };
+  });
+}

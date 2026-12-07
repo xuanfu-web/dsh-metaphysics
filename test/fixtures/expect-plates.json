@@ -15,8 +15,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1389,
-  "charsPlain": 1726
+  "charsEv": 1348,
+  "charsPlain": 1694
  },
  "C02": {
   "plates": 12,
@@ -34,8 +34,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1365,
-  "charsPlain": 1646
+  "charsEv": 1324,
+  "charsPlain": 1614
  },
  "C03": {
   "plates": 12,
@@ -53,8 +53,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1396,
-  "charsPlain": 1666
+  "charsEv": 1355,
+  "charsPlain": 1634
  },
  "C04": {
   "plates": 12,
@@ -72,8 +72,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1364,
-  "charsPlain": 1670
+  "charsEv": 1323,
+  "charsPlain": 1638
  },
  "C05": {
   "plates": 12,
@@ -91,8 +91,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1382,
-  "charsPlain": 1664
+  "charsEv": 1341,
+  "charsPlain": 1632
  },
  "C06": {
   "plates": 12,
@@ -110,8 +110,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1406,
-  "charsPlain": 1719
+  "charsEv": 1365,
+  "charsPlain": 1687
  },
  "C07": {
   "plates": 12,
@@ -129,8 +129,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1401,
-  "charsPlain": 1707
+  "charsEv": 1360,
+  "charsPlain": 1675
  },
  "C08": {
   "plates": 12,
@@ -148,8 +148,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1362,
-  "charsPlain": 1716
+  "charsEv": 1321,
+  "charsPlain": 1684
  },
  "C09": {
   "plates": 12,
@@ -167,8 +167,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1408,
-  "charsPlain": 1737
+  "charsEv": 1367,
+  "charsPlain": 1705
  },
  "C10": {
   "plates": 12,
@@ -186,8 +186,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1396,
-  "charsPlain": 1692
+  "charsEv": 1355,
+  "charsPlain": 1660
  },
  "C11": {
   "plates": 12,
@@ -205,8 +205,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1374,
-  "charsPlain": 1678
+  "charsEv": 1333,
+  "charsPlain": 1646
  },
  "C12": {
   "plates": 12,
@@ -224,8 +224,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1374,
-  "charsPlain": 1639
+  "charsEv": 1333,
+  "charsPlain": 1607
  },
  "X01": {
   "plates": 12,
@@ -243,8 +243,8 @@
   "liunianN": 10,
   "tablesEv": 9,
   "tablesPlain": 3,
-  "charsEv": 1198,
-  "charsPlain": 1524
+  "charsEv": 1174,
+  "charsPlain": 1501
  },
  "X02": {
   "plates": 12,
@@ -262,8 +262,8 @@
   "liunianN": 10,
   "tablesEv": 10,
   "tablesPlain": 4,
-  "charsEv": 1261,
-  "charsPlain": 1607
+  "charsEv": 1237,
+  "charsPlain": 1584
  },
  "X03": {
   "plates": 12,
@@ -281,8 +281,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1386,
-  "charsPlain": 1676
+  "charsEv": 1345,
+  "charsPlain": 1644
  },
  "X04": {
   "plates": 12,
@@ -300,8 +300,8 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1386,
-  "charsPlain": 1680
+  "charsEv": 1345,
+  "charsPlain": 1648
  },
  "X05": {
   "plates": 12,
@@ -319,7 +319,7 @@
   "liunianN": 10,
   "tablesEv": 11,
   "tablesPlain": 5,
-  "charsEv": 1379,
-  "charsPlain": 1703
+  "charsEv": 1338,
+  "charsPlain": 1671
  }
 }
