@@ -45,7 +45,22 @@ const windows = (x) => {
 };
 ok('婚姻时间窗随盘变化', new Set(all.map(windows)).size >= 3, all.map(windows).join(' | '));
 const careerTop = (x) => x.fr.plates[5].blocks.find((b) => b.t === 'table').rows[0][1];
-ok('职业结构首位随盘变化', new Set(all.map(careerTop)).size >= 2, all.map(careerTop).join(' / '));
+// 四张盘刚好都落在「技术／专业岗」，所以改成扫盘看分布：守的是「不是所有盘都挤一档」，
+// 而不是要求这四张必须各不相同——四条样本撞在一起就误报，是测试写窄了，不是引擎退化了。
+const careerTops = [];
+for (let i = 0; i < 40; i++) {
+  const y = 1952 + (i * 7) % 60;
+  const m = 1 + (i * 5) % 12;
+  const dd = 1 + (i * 3) % 27;
+  const hh = (i * 9) % 24;
+  const dt = `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}T${String(hh).padStart(2, '0')}:00`;
+  const x = build(dt, i % 2 ? 'female' : 'male', false);
+  const call = x.fr.plates.find((p) => p.kicker === 'CALLING') || x.fr.plates[4];
+  const tb = call && call.blocks.find((b) => b.t === 'table');
+  if (tb && tb.rows[0]) careerTops.push(tb.rows[0][1]);
+}
+ok('职业结构首位不是一个模子（40 盘里至少三种）', new Set(careerTops).size >= 3,
+  `${careerTops.length} 盘：${[...new Set(careerTops)].join(' / ')}`);
 
 // ── ③ 紫微可选：有就出双系统核对，没有就少一块，不许报错 ──────
 ok('有紫微时出「双系统核对」', JSON.stringify(A.fr).includes('双系统核对'));

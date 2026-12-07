@@ -6027,21 +6027,60 @@ const godGroups = {
   印: ['正印', '偏印'],
 };
 
-/** 全局十神权重：四柱天干 1.0，地支藏干按本气 1 / 中气 0.5 / 余气 0.3 */
-function godStats(pillars, dayStem) {
-  const total = { 比劫: 0, 食伤: 0, 财: 0, 官杀: 0, 印: 0 };
+/**
+ * 十神权重：全仓唯一口径（P1-4）。
+ *
+ * 表（改这里就是改口径，三处出口一起动）：
+ *   天干 年/月/时 ……… 1.0
+ *   日干 ………………… 0（日主是参照点，本身不算哪个十神）
+ *   藏干 本气/中气/余气 … 1 / 0.5 / 0.3
+ *   月支当令 …………… 该支三个藏干再 ×1.6（得令之气最厚）
+ *   透干 ………………… 藏干五行与透出的天干同 → ×1.2（气已显，不再是暗藏）
+ *
+ * 原先有两套：印在纸上的百分比用「天干 1、日干 0.6、藏干 1/0.5/0.3」，
+ * 六维评分用「天干 1（日干也算 1）、只数藏干本气 0.6」——后者把中气余气全丢了，
+ * 官杀/财/印 系统性偏低；两套都没有月令，而文案一直写着「按月令综合算」。
+ */
+const TEN_GOD_WEIGHT = {
+  stem: 1,
+  hidden: { 本气: 1, 中气: 0.5, 余气: 0.3 },
+  month: 1.6,
+  revealed: 1.2,
+};
+
+/** 未归一的十神原始权重（groups 五类 + byGod 十神），下游各自归一 */
+function tenGodWeights(pillars = {}, dayStem) {
+  const groups = { 比劫: 0, 食伤: 0, 财: 0, 官杀: 0, 印: 0 };
   const byGod = { 比肩: 0, 劫财: 0, 食神: 0, 伤官: 0, 正财: 0, 偏财: 0, 正官: 0, 七杀: 0, 正印: 0, 偏印: 0 };
   const add = (stem, w) => {
     const god = tenGod(dayStem, stem);
     const g = Object.keys(godGroups).find((k) => godGroups[k].includes(god));
-    if (g) total[g] += w;
+    if (g) groups[g] += w;
     if (byGod[god] !== undefined) byGod[god] += w;
   };
-  // 时辰未知时 pillars.hour 为 null：遍历跳过，不能对 null 取 .stem
-  for (const key of ['year', 'month', 'day', 'hour'].filter((k) => pillars[k])) {
-    add(pillars[key].stem, key === 'day' ? 0.6 : 1);
-    (HIDDEN[pillars[key].branch] || []).forEach((h, i) => add(h, HIDDEN_W[i] ?? 0.1));
+  // 透干：只看年/月/时干。日干是参照点，不算「透出」
+  const shown = ['year', 'month', 'hour'].filter((k) => pillars[k] && pillars[k].stem);
+  const shownEls = new Set(shown.map((k) => STEM_ELEMENT[pillars[k].stem]));
+  for (const key of ['year', 'month', 'day', 'hour']) {
+    const p = pillars[key];
+    if (!p || !p.branch) continue;
+    // 时辰未知时 pillars.hour 为 null：遍历跳过，不能对 null 取 .stem
+    if (key !== 'day') add(p.stem, TEN_GOD_WEIGHT.stem);
+    (HIDDEN[p.branch] || []).forEach((s, i) => {
+      const role = ['本气', '中气', '余气'][i] || '余气';
+      let w = TEN_GOD_WEIGHT.hidden[role] ?? 0.1;
+      if (key === 'month') w *= TEN_GOD_WEIGHT.month;
+      if (shownEls.has(STEM_ELEMENT[s])) w *= TEN_GOD_WEIGHT.revealed;
+      add(s, w);
+    });
   }
+  return { groups, byGod };
+}
+
+/** 打印用：归一成 10（下游一律 ×10 当百分比），保留一位小数、尾差补给余数最大的那几类 */
+function godStats(pillars, dayStem) {
+  const { groups, byGod } = tenGodWeights(pillars, dayStem);
+  const total = groups;
   // 归一到 10（下游一律 *10 当百分比用）：原始权重合计随盘浮动，不归一会印出 84%–112%
   const keys = Object.keys(total);
   const sc = 10 / (keys.reduce((a, k) => a + total[k], 0) || 1);
@@ -7308,7 +7347,7 @@ function analyzeBaziFrame({ pillars, dayStem, monthBranch, strength, wuxing }) {
   };
 }
 
-return { tenGod, elementRoles, patternScoreOf, tongguanOf, congFavorOf, bingyaoOf, xianshenOf, tacticsOf, combinationOf, climateQtAlign, scoreLuck, caiKuOf, balanceOf, analyzeBaziFrame };
+return { tenGod, TEN_GOD_WEIGHT, tenGodWeights, elementRoles, patternScoreOf, tongguanOf, congFavorOf, bingyaoOf, xianshenOf, tacticsOf, combinationOf, climateQtAlign, scoreLuck, caiKuOf, balanceOf, analyzeBaziFrame };
 })();
 
 __mods.bazi = (function () {
@@ -38140,9 +38179,9 @@ function pAppendix(b) {
     `两种排法在个别盘上会差一两年，差的那一两年不是错，是口径不同。`;
 
   const p6 = `十神权重是${Object.entries(g).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}${pct(v * 10)}`).join('、') || '—'}。` +
-    `这个权重只看三处：天干各算 1 份，日干算 0.6 份，地支里的藏干按本气 1、中气 0.5、余气 0.3 计。` +
-    `不是简单数字数，月令本身也不额外加权。` +
-    `所以某一项明明只有一个字、占比却不低，是因为它透在天干上，或者占了某一支的本气。`;
+    `算法写清楚：年/月/时干各算 1 份；日干是参照点，不算份；地支藏干本气 1、中气 0.5、余气 0.3。` +
+    `月支当令，它自己那三个藏干再乘 1.6；藏干的五行如果正透在天干上，那一份再乘 1.2——透出来的气比暗藏的有力。` +
+    `所以某一项明明只有一个字、占比却不低，是因为它透在天干上、或者坐着月令、或者占着某一支的本气。`;
 
   const p7 = `最后一件事：这份报告的边界。` +
     `它能说的是结构倾向和节奏，说不了具体事件；能给的是「什么时候适合做什么」，给不了「一定会发生什么」。` +
@@ -38215,6 +38254,7 @@ __mods.overview = (function () {
  */
 
 const { buildTimeline, dayunListOf, ageAtDate } = (__mods.timing || {});
+const { tenGodWeights } = (__mods.geju || {});
 const { normalizeClaim, predictViolations, godPlain, levelPlain, patternPlain, shareWord } = (__mods.claims || {});
 
 const STAGES = [
@@ -38276,18 +38316,24 @@ function levelOf(score) {
   return { id: 'ruo', label: '弱' };
 }
 
-/** 十神折算成五类份额。天干算 1，藏干本气算 0.6。 */
+/**
+ * 十神折算成五类份额（0–1）。
+ *
+ * 与纸上百分比同源：直接取 tenGodWeights 的原始权重再归一，不再自己定一套。
+ * 原来是「天干 1、只数藏干本气 0.6」——中气余气全丢，官杀/财/印 系统性偏低，
+ * 六维评分跟着偏；两套口径还不一样，同一张盘纸上和评分对不上。
+ */
 function godCensus(bazi) {
-  const w = { wealth: 0, power: 0, seal: 0, output: 0, peer: 0 };
-  const add = (god, k) => { const c = GOD_CLASS[god]; if (c) w[c] += k; };
-  for (const key of ['year', 'month', 'day', 'hour']) {
-    const p = bazi.pillars && bazi.pillars[key];
-    if (!p) continue;
-    add(p.sz || p.stemTenGod, 1);
-    const hid = Array.isArray(p.hidden) ? p.hidden : [];
-    const ben = hid.find((h) => h.pos === '本气') || hid[0];
-    if (ben) add(ben.god || ben.tenGod || ben.sz, 0.6);
-  }
+  const pillars = (bazi && bazi.pillars) || {};
+  const dayStem = (pillars.day && pillars.day.stem) || null;
+  const { groups } = tenGodWeights(pillars, dayStem);
+  const w = {
+    wealth: groups['财'] || 0,
+    power: groups['官杀'] || 0,
+    seal: groups['印'] || 0,
+    output: groups['食伤'] || 0,
+    peer: groups['比劫'] || 0,
+  };
   const total = Object.values(w).reduce((a, b) => a + b, 0) || 1;
   for (const k of Object.keys(w)) w[k] = w[k] / total;
   return w;
@@ -52559,9 +52605,9 @@ function pAppendix(b) {
     `两种排法在个别盘上会差一两年，差的那一两年不是错，是口径不同。`;
 
   const p6 = `十神权重是${Object.entries(g).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}${pct(v * 10)}`).join('、') || '—'}。` +
-    `这个权重只看三处：天干各算 1 份，日干算 0.6 份，地支里的藏干按本气 1、中气 0.5、余气 0.3 计。` +
-    `不是简单数字数，月令本身也不额外加权。` +
-    `所以某一项明明只有一个字、占比却不低，是因为它透在天干上，或者占了某一支的本气。`;
+    `算法写清楚：年/月/时干各算 1 份；日干是参照点，不算份；地支藏干本气 1、中气 0.5、余气 0.3。` +
+    `月支当令，它自己那三个藏干再乘 1.6；藏干的五行如果正透在天干上，那一份再乘 1.2——透出来的气比暗藏的有力。` +
+    `所以某一项明明只有一个字、占比却不低，是因为它透在天干上、或者坐着月令、或者占着某一支的本气。`;
 
   const p7 = `最后一件事：这份报告的边界。` +
     `它能说的是结构倾向和节奏，说不了具体事件；能给的是「什么时候适合做什么」，给不了「一定会发生什么」。` +

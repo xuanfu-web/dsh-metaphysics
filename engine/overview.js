@@ -11,6 +11,7 @@
  */
 
 import { buildTimeline, dayunListOf, ageAtDate } from './timing.js';
+import { tenGodWeights } from './geju.js';
 import { normalizeClaim, predictViolations, godPlain, levelPlain, patternPlain, shareWord } from './claims.js';
 
 export const STAGES = [
@@ -72,18 +73,24 @@ function levelOf(score) {
   return { id: 'ruo', label: '弱' };
 }
 
-/** 十神折算成五类份额。天干算 1，藏干本气算 0.6。 */
+/**
+ * 十神折算成五类份额（0–1）。
+ *
+ * 与纸上百分比同源：直接取 tenGodWeights 的原始权重再归一，不再自己定一套。
+ * 原来是「天干 1、只数藏干本气 0.6」——中气余气全丢，官杀/财/印 系统性偏低，
+ * 六维评分跟着偏；两套口径还不一样，同一张盘纸上和评分对不上。
+ */
 export function godCensus(bazi) {
-  const w = { wealth: 0, power: 0, seal: 0, output: 0, peer: 0 };
-  const add = (god, k) => { const c = GOD_CLASS[god]; if (c) w[c] += k; };
-  for (const key of ['year', 'month', 'day', 'hour']) {
-    const p = bazi.pillars && bazi.pillars[key];
-    if (!p) continue;
-    add(p.sz || p.stemTenGod, 1);
-    const hid = Array.isArray(p.hidden) ? p.hidden : [];
-    const ben = hid.find((h) => h.pos === '本气') || hid[0];
-    if (ben) add(ben.god || ben.tenGod || ben.sz, 0.6);
-  }
+  const pillars = (bazi && bazi.pillars) || {};
+  const dayStem = (pillars.day && pillars.day.stem) || null;
+  const { groups } = tenGodWeights(pillars, dayStem);
+  const w = {
+    wealth: groups['财'] || 0,
+    power: groups['官杀'] || 0,
+    seal: groups['印'] || 0,
+    output: groups['食伤'] || 0,
+    peer: groups['比劫'] || 0,
+  };
   const total = Object.values(w).reduce((a, b) => a + b, 0) || 1;
   for (const k of Object.keys(w)) w[k] = w[k] / total;
   return w;

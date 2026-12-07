@@ -6,10 +6,8 @@ test/_*.mjs
 !test/_harness.mjs
 .DS_Store
 fork.json
-
 # 穷通宝鉴抓取缓存（tools/qiongtong-scrape.mjs 生成，不入库）
 tools/_qt2.json
-
 # 临时日志（调试时随手重定向出来的）
 _*.log
 _*.err
@@ -17,7 +15,6 @@ _scan.mjs
 _grab.mjs
 # 视觉自查截图（无头 Chrome 生成，不入库）
 _*.png
-
 # 面板真机回归的临时宿主（tools/e2e-panel.mjs 生成，跑完自删）
 _panel-harness.html
 _panel-react.js
@@ -28,20 +25,16 @@ _btn-react.js
 _btn-client.js
 _btn-full.js
 _btn-harness.html
-
 # 自动发布：状态/锁/日志（配置在 ~/.dsh，不入库）
 .autopublish-state.json
 .autopublish.lock
 tools/.autopublish.log
 # 上一轮失败留下的标记：存在即说明没跑成，成功后自动删除
 tools/.autopublish-error
-
 # 测试用的独立锁（test/autopublish.test.mjs 生成）
 .qa-autopublish-test.lock
-
 # 宿主/自动化运行时写入的记忆与状态（本机产物，不入库）
 .workbuddy/
-
 # 凭据：发布用的 token 只从 <用户目录>/.dsh 与环境变量喂给脚本。
 # 这三行是第一道闸；autopublish 的提交允许清单是第二道（根文件必须有已知扩展名）。
 .env
@@ -49,22 +42,20 @@ tools/.autopublish-error
 .npmrc
 *.secret
 .tmp-*
-
 # 打包产物（备份用 tarball 走 GitHub Release 附件，不入库）
 dist/
-
 # 探针截图（本地取证，不入库）
 shots/
-
 # 重出的样张 PDF 与打包（14MB 级交付物，走本地/Release 附件，不入库）
 .print-out/
 样张-待审/
 样张-待审.zip
-
 # 一次性探针脚本（_r7-* / _r8-*，本地复现用，不进库；复现方法写在 docs F 段）
 _r[0-9]-*.mjs
-
 # 快捷方式（build:desktop / build:shortcut 生成：默认写桌面，MP_SHORTCUT_DIR 可改）
 烛微命盘.url
 烛微命盘.webloc
 烛微命盘.desktop
+_*.mjs
+_*.png
+_*.json

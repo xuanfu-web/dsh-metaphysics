@@ -59,21 +59,60 @@ const godGroups = {
   印: ['正印', '偏印'],
 };
 
-/** 全局十神权重：四柱天干 1.0，地支藏干按本气 1 / 中气 0.5 / 余气 0.3 */
-function godStats(pillars, dayStem) {
-  const total = { 比劫: 0, 食伤: 0, 财: 0, 官杀: 0, 印: 0 };
+/**
+ * 十神权重：全仓唯一口径（P1-4）。
+ *
+ * 表（改这里就是改口径，三处出口一起动）：
+ *   天干 年/月/时 ……… 1.0
+ *   日干 ………………… 0（日主是参照点，本身不算哪个十神）
+ *   藏干 本气/中气/余气 … 1 / 0.5 / 0.3
+ *   月支当令 …………… 该支三个藏干再 ×1.6（得令之气最厚）
+ *   透干 ………………… 藏干五行与透出的天干同 → ×1.2（气已显，不再是暗藏）
+ *
+ * 原先有两套：印在纸上的百分比用「天干 1、日干 0.6、藏干 1/0.5/0.3」，
+ * 六维评分用「天干 1（日干也算 1）、只数藏干本气 0.6」——后者把中气余气全丢了，
+ * 官杀/财/印 系统性偏低；两套都没有月令，而文案一直写着「按月令综合算」。
+ */
+export const TEN_GOD_WEIGHT = {
+  stem: 1,
+  hidden: { 本气: 1, 中气: 0.5, 余气: 0.3 },
+  month: 1.6,
+  revealed: 1.2,
+};
+
+/** 未归一的十神原始权重（groups 五类 + byGod 十神），下游各自归一 */
+export function tenGodWeights(pillars = {}, dayStem) {
+  const groups = { 比劫: 0, 食伤: 0, 财: 0, 官杀: 0, 印: 0 };
   const byGod = { 比肩: 0, 劫财: 0, 食神: 0, 伤官: 0, 正财: 0, 偏财: 0, 正官: 0, 七杀: 0, 正印: 0, 偏印: 0 };
   const add = (stem, w) => {
     const god = tenGod(dayStem, stem);
     const g = Object.keys(godGroups).find((k) => godGroups[k].includes(god));
-    if (g) total[g] += w;
+    if (g) groups[g] += w;
     if (byGod[god] !== undefined) byGod[god] += w;
   };
-  // 时辰未知时 pillars.hour 为 null：遍历跳过，不能对 null 取 .stem
-  for (const key of ['year', 'month', 'day', 'hour'].filter((k) => pillars[k])) {
-    add(pillars[key].stem, key === 'day' ? 0.6 : 1);
-    (HIDDEN[pillars[key].branch] || []).forEach((h, i) => add(h, HIDDEN_W[i] ?? 0.1));
+  // 透干：只看年/月/时干。日干是参照点，不算「透出」
+  const shown = ['year', 'month', 'hour'].filter((k) => pillars[k] && pillars[k].stem);
+  const shownEls = new Set(shown.map((k) => STEM_ELEMENT[pillars[k].stem]));
+  for (const key of ['year', 'month', 'day', 'hour']) {
+    const p = pillars[key];
+    if (!p || !p.branch) continue;
+    // 时辰未知时 pillars.hour 为 null：遍历跳过，不能对 null 取 .stem
+    if (key !== 'day') add(p.stem, TEN_GOD_WEIGHT.stem);
+    (HIDDEN[p.branch] || []).forEach((s, i) => {
+      const role = ['本气', '中气', '余气'][i] || '余气';
+      let w = TEN_GOD_WEIGHT.hidden[role] ?? 0.1;
+      if (key === 'month') w *= TEN_GOD_WEIGHT.month;
+      if (shownEls.has(STEM_ELEMENT[s])) w *= TEN_GOD_WEIGHT.revealed;
+      add(s, w);
+    });
   }
+  return { groups, byGod };
+}
+
+/** 打印用：归一成 10（下游一律 ×10 当百分比），保留一位小数、尾差补给余数最大的那几类 */
+function godStats(pillars, dayStem) {
+  const { groups, byGod } = tenGodWeights(pillars, dayStem);
+  const total = groups;
   // 归一到 10（下游一律 *10 当百分比用）：原始权重合计随盘浮动，不归一会印出 84%–112%
   const keys = Object.keys(total);
   const sc = 10 / (keys.reduce((a, k) => a + total[k], 0) || 1);
