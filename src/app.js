@@ -3427,13 +3427,23 @@ function watchOnBrand() {
  *   ② ctx.config / ctx.options.config / ctx.plugin.config / ctx.scope.config
  *   ③ localStorage['metaphysics.conversationSeats'] —— 前两条都不通时的本地兜底
  * 任何一处置成「关」都返回该配置对象，交给 conversationSeatsEnabled 判。
+ *
+ * ②必须逐个 try —— issue #4：ctx 是 cordis 的 Context Proxy，
+ * 未 inject 的属性一读就抛 `cannot get property "x" without inject`，
+ * 而 `ctx && ctx.config` 挡不住：throw 发生在求值 ctx.config 的那一刻，
+ * 数组字面量还没建完，后面的 hasKey 根本没机会跑。以前这一句把整个
+ * 座位注册链打断（外层 apply 的 catch 吞掉，座位整段跳过）。
  */
 function seatConfigOf(ctx, config) {
   const hasKey = (x) => {
     try { return !!(x && typeof x === 'object' && 'conversationSeats' in x); } catch (e) { return false; }
   };
-  const c = [config, ctx && ctx.config, ctx && ctx.options && ctx.options.config,
-    ctx && ctx.plugin && ctx.plugin.config, ctx && ctx.scope && ctx.scope.config].find(hasKey);
+  // 每个来源单独取一次：失败只当「这条通道不通」，不牵连同批其它来源。
+  // config 是普通参数、不会抛，不必包；四条 ctx 通道才是 Proxy。
+  const probe = (read) => { try { return read(); } catch { return undefined; } };
+  const c = [config,
+    probe(() => ctx.config), probe(() => ctx.options.config),
+    probe(() => ctx.plugin.config), probe(() => ctx.scope.config)].find(hasKey);
   if (c) {
     // profile 显式指定：记下来，面板开关据此禁用（配置通道优先，面板点了也不会生效）
     COMPOSER.seatLocked = true;

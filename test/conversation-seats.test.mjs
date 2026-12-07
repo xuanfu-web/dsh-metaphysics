@@ -107,8 +107,52 @@ for (const [label, extra] of [
 }
 ok('ctx.options.config 里没有这个键时仍按默认（四个槽）',
   runWithCtx({ options: { config: { other: 1 } } }, undefined).length === 4);
-ok('ctx 上挂着会抛错的取值器也不影响启动',
-  runWithCtx(Object.defineProperty({}, 'config', { get() { throw new Error('boom'); } }), undefined).length === 4);
+
+// ── issue #4：cordis 的 ctx 是严格 Proxy，未 inject 的属性一读就抛 ──────────
+// 这里原来那条「ctx 上挂着会抛错的取值器也不影响启动」是**假绿**：
+// Object.defineProperty 默认 non-enumerable，runWithCtx 里 `{...ctxExtra}` 展开时
+// 非枚举属性不会被复制，ctx 上压根没有 config，读到的只是 undefined——断言测的是空气。
+// 现在用 Proxy 复刻 cordis 的 get trap（反射不到就抛），四条属性一律抛，才是真实形态。
+function strictCtx(registered, extra) {
+  const target = {
+    slots: { register: (opts) => { registered.push(opts); return () => {}; } },
+    effect: (fn) => { const d = fn(); return typeof d === 'function' ? d : () => {}; },
+    ...(extra || {}),
+  };
+  return new Proxy(target, {
+    get(t, prop, recv) {
+      if (Reflect.has(t, prop)) return Reflect.get(t, prop, recv);
+      if (prop === 'config' || prop === 'options' || prop === 'plugin' || prop === 'scope') {
+        throw new Error(`cannot get property "${String(prop)}" without inject`);
+      }
+      return undefined;
+    },
+  });
+}
+
+const strictErrors = [];
+const realError = console.error;
+const list = [];
+console.error = (...a) => { strictErrors.push(a.map(String).join(' ')); };
+try {
+  loadModule().apply(strictCtx(list), undefined);
+} finally {
+  console.error = realError;
+}
+ok('严格 ctx（未 inject 属性一读就抛）下 apply 不断链，四个槽照注册',
+  list.length === 4, JSON.stringify(namesOf(list)));
+ok('严格 ctx 下没有「apply 异常」日志（旧写法会在这里抛并吞掉整段）',
+  !strictErrors.some((t) => t.includes('apply 异常')), JSON.stringify(strictErrors));
+
+let strictThrew = '';
+try { void strictCtx([]).config; } catch (e) { strictThrew = e.message; }
+ok('这条 proxy 真的会抛（否则上两条就是空气）',
+  strictThrew.includes('without inject'), strictThrew);
+
+const list2 = [];
+loadModule().apply(strictCtx(list2, { config: { conversationSeats: false } }), undefined);
+ok('严格 ctx 上确实有 ctx.config 时仍读得到（只注册两个槽）',
+  list2.length === 2, JSON.stringify(namesOf(list2)));
 
 // ── 面板开关：显示的必须是「实际生效值」，profile 指定时禁用 ────────
 ok('profile 显式指定时记下 seatLocked', appSrc.includes('COMPOSER.seatLocked = true;'));

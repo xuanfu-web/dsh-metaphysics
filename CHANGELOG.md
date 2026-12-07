@@ -1,3 +1,15 @@
+## 0.90.4（2026-12-07）
+
+修 issue #4。第三方在 dsh 2.0.24-next / dsh 0.2.2-rc.5 / 40+ 插件环境下报：启用本插件后 renderer 卡 loading plugins，日志里每次都是 `[metaphysics] apply 异常 Error: cannot get property "config" without inject`。
+
+- **`ctx.config` 四条探测各自 try**：`seatConfigOf` 原本把 `ctx.config` / `ctx.options.config` / `ctx.plugin.config` / `ctx.scope.config` 写在数组字面量里一次求值。cordis 的 Context Proxy 对未 inject 的属性直接 throw，`&&` 短路挡不住「求值本身抛错」、`hasKey` 里的 try 也没机会执行——`apply` 整体抛出，`conversation.input.right` 与 `conversation.composer.dock` 两个座位一次都没注册过。改为四个 `probe(() => …)`，一条通道不通不牵连同批。
+- **不动 inject**：client 侧没有 `config` 这个服务，加进 inject 只会让 fiber 停在 pending（`Settled but not active`），`apply` 一次都不跑——从「座位没装」升级成「插件完全不工作」。`dsh.client.inject: []` 是包名依赖，与模块 `inject: ['slots']` 是两套东西，本就不必改。
+- **测试替身换成 Proxy**：`test/conversation-seats.test.mjs` 里那条「ctx 上挂着会抛错的取值器也不影响启动」是假绿——`Object.defineProperty` 默认 non-enumerable，`{...ctxExtra}` 展开时 getter 丢了，ctx 上根本没有 `config`，断言一直在测空气。换成反射即抛的 Proxy（复刻 cordis trap，`config` / `options` / `plugin` / `scope` 四条全抛），并加「不许出现 `apply 异常` 日志」等断言；临时回退旧实现可复现 2 条红。
+- **compatibility 归零**：`0.2.2-rc.5` 的 `dshReleases` 由 `compatible` 改 `unknown`，`dshOperations.start` 由 `passed` 改 `unknown`。原来的 `passed` 是干净 profile 单机跑出来的，测不出 40+ 插件下的首屏竞争。
+- **撤掉「余量 ≥10KB」硬线**：它等于「上限减 10KB 再写成一条断言」，于是为了守住离上限 10KB 就得把上限抬 1KB，前几轮涨预算都是这条逼的。体积只留一件判红——139KB 绝对上限，外加 `client-bundle.test.mjs` 的结构锁（引擎不许进首屏、全走分块）；余量只打印。
+
+验证：全闸 256 个测试文件 / 22742 条断言；`print-all` 17 盘两版 622 页（断语 352 页，与 0.90.2 的 619/352 相比，依据版 +3 页来自 0.90.3 的「长文每版印出处」）。
+
 ## 0.90.3（2026-12-06 / 12-07，2026-12-07 发布）
 
 - npm `dsh-metaphysics@0.90.3`（`latest`，shasum `46b0dd3fbe1e32cc62910635c8a29191d79f7931`，139 个文件）；tag `v0.90.3` → `8c972b7`；Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.3

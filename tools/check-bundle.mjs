@@ -279,9 +279,11 @@ try {
 // 放宽的是界面预算不是架构：入口仍只装界面，引擎全部走分块，这条由 client-bundle.test.mjs 守着。
 // 2026-11-20：128 → 132KB。福签是第 23 个体系，独占卡片样式与签筒 SVG，入口涨约 2.4KB gzip，
 // 128KB 下只剩 8.9KB 余量（css-strip 要求 ≥10KB）。这次只补界面预算，引擎仍全在分块。
-// 2026-12-06：外层松档 180KB 收回，与 test/css-strip.test.mjs 实际执行的 139KB 统一为单一口径；
-// 软线 = cap-10KB，与 css-strip「余量 ≥10KB」硬线同源。抬旋钮仍须在该测试注释写明缘由。
-const ENTRY_SOFT_LINE = 129 * 1024;
+// 2026-12-06：外层松档 180KB 收回，与 test/css-strip.test.mjs 实际执行的 139KB 统一为单一口径。
+// 2026-12-07：撤掉「余量 ≥10KB」这条硬线（它把 cap 减 10KB 又写成一条断言，等于用规则保护规则；
+// 这几轮「为了守住离上限 10KB，就把上限抬 1KB」的循环就是它逼出来的）。体积只留两件：
+// ① 绝对上限（本文件的 ENTRY_GZIP_CAP，一个数说了算）；② 结构性守卫（引擎不许进入口，由
+// client-bundle.test.mjs 锁）。距上限只剩 8KB 时这里仍会有提示，但不判失败。
 const ENTRY_GZIP_CAP = 139 * 1024;
 const entryGzip = zlib.gzipSync(Buffer.from(raw, 'utf8')).length;
 if (entryGzip >= ENTRY_GZIP_CAP) problems.push(`client.js gzip ${Math.round(entryGzip / 1024)}KB 超出 ${Math.round(ENTRY_GZIP_CAP / 1024)}KB 预算`);
