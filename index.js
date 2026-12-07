@@ -398,6 +398,35 @@ function helpText(all, args) {
  * 引文库本体（engine/citations-fuwen.js，含原文与白话）在宿主侧是纯数据，
  * 用动态 import 挂进去：只在真调用时载入，不用它的人（绝大多数）不付这份内存。
  */
+/**
+ * 对话里的「命理问题先排盘」入口。
+ *
+ * 光有工具不够——工具描述只在工具清单里，模型凭记忆回答时也不会去看它。
+ * 注册一个运行时 skill，名字与一句话会随 skill 目录进每一轮的上下文，模型看到
+ * 「问命理先调 metaphysics_chart」才知道该动手，而不是背一套通书回答。
+ *
+ * 只放路由与调用顺序，不塞知识：知识在引擎与引文库里，塞进提示就是两套口径。
+ */
+const SKILL_DEF = {
+  name: 'metaphysics-chart',
+  description: '命理问题（八字/紫微/六爻/梅花/塔罗/风水/择日/抽签等）：先调 metaphysics_chart 排盘，再按盘面回答；不要凭记忆推算四柱、星曜或卦象。',
+  // 载入时 validateDefinition 要求 source 是字符串（目录里的摘要用不到它，真读内容时才校验）
+  source: 'metaphysics-plugin',
+  content: [
+    '# 命理问题怎么答',
+    '',
+    '1. 先排盘：`metaphysics_chart`（system 选体系，datetime 用公历本地时间，gender 必填，有出生地就给 address）。',
+    '2. 再回答：按返回的盘面说，不要自己推四柱、安星、起卦。返回里没有的东西就说没有。',
+    '3. 追问同一张盘：把返回的 handle 带回去，不要重排（重排会得到另一张盘）。',
+    '4. 用户一句话改参数（换年份、改性别、换体系）：用 revise 传原话，不要自己拆参数。',
+    '5. 问「凭什么这么说」：`metaphysics_quote` 查原文，返回含书名、卷章、原文与链接。',
+    '6. 问参数含义：`metaphysics_help`，不要猜键名。',
+    '7. 时辰不确定：hourUnknown: true 只排三柱，并说明时柱缺失。',
+    '',
+    '语气按 detail 档位：brief 给结论与人话，full 才给推导。盘面是参考，不是判决。',
+  ].join('\n'),
+};
+
 function quoteDefinition() {
   return {
     name: 'metaphysics_quote',
@@ -1275,6 +1304,18 @@ export function apply(ctx) {
       }
     },
   };
+
+  // 运行时 skill：让「对话里问命理」有个稳定入口。
+  //
+  // 必须用 ctx.inject 而不是直接读 ctx.skills：cordis 的服务要注入才拿得到，
+  // 直接读拿到的是 undefined（第一版就是这么静默失败的）。ctx.inject 是可选注入——
+  // 宿主没有 skills 服务时这段回调根本不跑，插件照常加载，不像写进 inject 会让整插件不可加载。
+  // 官方插件 dsh-sandbox-local 挂 ACL 诊断 skill 用的是同一写法。
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['skills'], (skillsCtx) => {
+      skillsCtx.effect(() => skillsCtx.skills.register(SKILL_DEF));
+    });
+  }
 
   // help 先注册、chart 后注册：工具列表里两者都在，而测试与宿主按最后一次注册取主工具。
   ctx.effect(() => ctx.tools.register(helpDefinition(ALL_PARAMS)));

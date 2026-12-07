@@ -251,6 +251,8 @@ dsh plugin install ./dsh-metaphysics-0.17.0.tgz
 模型会调用 `metaphysics_chart` 工具，参数 `system` 取 `bazi` / `ziwei` / `liuyao` / `meihua` / `daliuren` / `tarot`。
 
 会话里还有另外两个工具：`metaphysics_help` 查参数（体系必填项、各键取值），`metaphysics_quote` 查引文（497 条 · 71 部古法与命理原典，返回原文、白话与出处）。前者省得模型猜键名，后者省得它凭记忆说出处。
+
+插件还注册了一个运行时 skill `metaphysics-chart`，一句话是「命理问题先调 `metaphysics_chart` 排盘，再按盘面回答，不要凭记忆推算四柱、星曜或卦象」。这样在对话里问「我 1990 年 5 月 12 日下午两点半生在抚顺，帮我看看」，模型会先去排盘，而不是背一套通书答你。skill 只放调用顺序，不放命理结论——知识在引擎与引文库里，塞进提示就成了第二套口径。
 注意：八字与紫微要**出生时间**；六爻、梅花、六壬只要**起卦时刻**（通常就是当下），与出生时间无关。
 
 ### 面板
