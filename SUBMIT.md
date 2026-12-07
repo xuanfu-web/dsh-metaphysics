@@ -65,8 +65,8 @@ npm publish --access public
 
 ## 四、提交状态（2026-12-06 更新）
 
-- **当前版本**：`0.90.3`（本地就绪，未打 tag、未发 npm）：`build-all --gate` 255/255、断言 22,719 条、`e2e-panel` 231 / 0、`print-all` 17 盘 × 两版 622 / 352 页（截断 0 / 横溢 0）；按第三方审读意见修 P0 两条、P1 六条、P2 五条，长文依据版每版加「出处」一行，工具面加 `metaphysics_quote`。
-- **已发布最新**：`0.90.2`（2026-12-06）：tag `v0.90.2`、npm `latest = 0.90.2`（shasum `f8d88d35eb4c9d28ed38082edab623904c1357b6`，139 个文件，2.6 MB，解包 7.2 MB）、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.2 。比 0.90.1 少两个文件：生命数字整块撤掉，删掉了 `client.numerology.js` 与 `engine/numerology.js`（`git show 0aa7d65 --name-status` 里正好这两条 D）。
+- **当前版本**：`0.90.3`（2026-12-07 已发布）：npm `latest = 0.90.3`（shasum `46b0dd3fbe1e32cc62910635c8a29191d79f7931`，139 个文件）、tag `v0.90.3` → `8c972b7`、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.3 。`build-all --gate` 256/256、断言 22,740 条、`e2e-panel` 231 / 0、`print-all` 17 盘 × 两版 622 / 352 页（截断 0 / 横溢 0）；按第三方审读意见修 P0 两条、P1 六条、P2 五条，长文依据版每版加「出处」一行，工具面加 `metaphysics_quote`，并注册运行时 skill「先排盘再回答」。
+- **上一版**：`0.90.2`（2026-12-06）：tag `v0.90.2`、npm `latest = 0.90.2`（shasum `f8d88d35eb4c9d28ed38082edab623904c1357b6`，139 个文件，2.6 MB，解包 7.2 MB）、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.2 。比 0.90.1 少两个文件：生命数字整块撤掉，删掉了 `client.numerology.js` 与 `engine/numerology.js`（`git show 0aa7d65 --name-status` 里正好这两条 D）。
 - **上一版**：`0.90.1`（2026-12-05 发布，141 个文件，shasum `bb24da645133945a792f71bfa3be5efdf8ac45e4`；入口开关文案、推送通道换 SSH）。
 - **更早一版**：`0.90.0`（2026-12-05 发布，141 个文件，shasum `04751057a460e773bbb99845a57e3f1c3841b072`；长文层与断语版、算法逐表核对、版号改目录体例）。
 - **再早一版**：`0.62.5`（2026-11-09 发布，104 个文件；B14 引文库补三书 + 炳祥课堂只读量化层 + 交运 23 例第三方对拍与《命理口径总纲》，不改排盘口径、不改旺衰与取格结论）。
