@@ -117,7 +117,11 @@ ok('内联图标可解回原 SVG', (() => {
     process.env.MP_SHORTCUT_DIR = tmpDir;
     const a = writeShortcut();
     const b = writeShortcut();
-    ok('可重复生成且内容不变', a === b && fs.readFileSync(a, 'utf8') === text, a);
+    // 这台机器真正会写出的内容要按 process.platform 取。上面那条 text 是写死的 win32
+    // InternetShortcut，拿它比 Linux 上写出的 .desktop 必然不等——本地 Windows 全绿、
+    // ubuntu CI 一直红，就是这么来的。
+    const want = shortcutText(process.platform, url);
+    ok('可重复生成且内容不变', a === b && fs.readFileSync(a, 'utf8') === want, a);
   } finally {
     if (saved === undefined) delete process.env.MP_SHORTCUT_DIR; else process.env.MP_SHORTCUT_DIR = saved;
     fs.rmSync(tmpDir, { recursive: true, force: true });
