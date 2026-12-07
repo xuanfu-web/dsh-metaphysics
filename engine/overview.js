@@ -288,6 +288,21 @@ function lifeSpanOf(timeline, bazi) {
   };
 }
 
+// 关键年的档位必须和流年表同源。同一个 2028，第 2 页印「大吉」、第 6 页印「吉」，
+// 读者只会觉得两处都在瞎写——档位不是文风差异，是判定，一份文件里只能有一份。
+function liunianTierOf(bazi, year) {
+  const row = ((bazi && bazi.liunian) || []).find((x) => Number(x.year) === Number(year));
+  const t = row && row.luck && row.luck.tier;
+  return t ? String(t) : '';
+}
+
+function retierTitle(title, tier) {
+  if (!tier) return String(title || '');
+  const s = String(title || '');
+  const m = s.match(/(大吉|大忌|忌|吉|平)$/);
+  return m ? s.slice(0, s.length - m[1].length) + tier : s;
+}
+
 function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
   const { lo, hi } = lifeSpanOf(timeline, bazi);
   const inRange = (y) => y >= nowYear
@@ -297,7 +312,7 @@ function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
   let pool;
   if (ev.length) {
     pool = ev.map((e) => ({
-      year: e.year, age: e.age, title: e.title || '',
+      year: e.year, age: e.age, title: retierTitle(e.title || '', liunianTierOf(bazi, e.year)),
       score: Number(e.weight) || 0,
       confidence: e.confidence || 60,
       note: e.note || '',

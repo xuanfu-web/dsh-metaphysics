@@ -70,7 +70,10 @@ for (const { c, r } of charts) {
     && Array.isArray(l.suiyun.signals)
     && typeof l.suiyun.note === 'string');
   ok(`${c.label} 每条流年都有 suiyun 结构`, okShape);
-  ok(`${c.label} 口径写明「不判吉凶」`, r.liunian.every((l) => /不判吉凶/.test(l.suiyun.note)));
+  // 这一栏不自行判吉凶，但也不能跟同年的评级并排摆着不说清——
+  // 原话「不判吉凶」紧挨着「2033 吉」，读起来像自我否认，改成「不单独给吉凶——吉凶看同年的评级」。
+  ok(`${c.label} 口径写明不自行判吉凶、并指向同年评级`,
+    r.liunian.every((l) => /不单独给吉凶/.test(l.suiyun.note) && /吉凶看同年的评级/.test(l.suiyun.note)));
   ok(`${c.label} 流年仍是 10 条`, r.liunian.length === 10, String(r.liunian.length));
   ok(`${c.label} 交运年内并列写进 note`, /交运落在年内/.test(r.liunian[0].suiyun.note));
   ok(`${c.label} 同一年内没有重复的 type+target`, r.liunian.every((l) => new Set(l.suiyun.signals.map((s) => `${s.type}|${s.target}`)).size === l.suiyun.signals.length));

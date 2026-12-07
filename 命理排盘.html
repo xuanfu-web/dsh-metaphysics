@@ -8165,7 +8165,7 @@ function buildBazi(input) {
     l.suiyun = {
       dayun: active.map((w) => ({ step: w.step, ganzhi: w.ganzhi })),
       signals,
-      note: '只标干支重复与天克地冲这类变动信号，不判吉凶；大运按该年立春到次年立春的区间取，交运落在年内时前后两步并列；大运与本命四柱的伏吟/反吟整步大运都在，逐年重复列出',
+      note: '这一栏只标干支层面的重复与天克地冲（伏吟、反吟、岁运并临），不单独给吉凶——吉凶看同年的评级；大运按该年立春到次年立春的区间取，交运落在年内时前后两步并列；大运与本命四柱的伏吟/反吟整步大运都在，逐年重复列出',
     };
   }
 
@@ -37494,17 +37494,29 @@ function pSkeleton(b) {
   // 组名跟着份额走：份额为 0 的那一组不进括号，否则读者按括号加不出这个百分比
   const inNames = ['印', '比劫'].filter((k) => Number(g[k] || 0) > 0).join('加') || '印加比劫';
   const outNames = ['食伤', '财', '官杀'].filter((k) => Number(g[k] || 0) > 0).join('、') || '食伤、财、官杀';
+  // 「最厚」得按真实份额说。C09 食伤只有 6%（官杀 34% 才是最大项），原文案照样写
+  // 「表达欲和交付欲都强」，跟同句里的百分比自相矛盾。
+  const outTop = ['食伤', '财', '官杀'].slice().sort((a, b) => Number(g[b] || 0) - Number(g[a] || 0))[0];
+  const outTopW = Number(g[outTop] || 0);
   const p2 = `把十神摊开看，收进来的一侧（${inNames}）占 ${pct(same * 10)}，使出去的一侧（${outNames}）占 ${pct(other * 10)}。` +
     `这两块不是好坏之分，是一个人的进出账：进得多、出得少，力气就攒在自己身上；进得少、出得多，力气就花在外面。` +
     (same > other
       ? `这张盘进多于出，${pct(same * 10)} 对 ${pct(other * 10)}，意味着你的能量回路是内向的：先自己消化，再决定给不给出去。好处是抗压强、不容易被带走；代价是容易积压，攒着的劲不找个出口，会变成内耗。`
       : `这张盘出多于进，${pct(other * 10)} 对 ${pct(same * 10)}，意味着你的能量回路是外向的：先做出去，再回头看。好处是行动快、容易被看见；代价是耗得快，补给的节奏一旦跟不上，就容易空转。`) +
-    (outlet === '食伤'
-      ? `出口这一侧最厚的是食伤（${pct(Number(g.食伤 || 0) * 10)}），表达欲和交付欲都强，憋着比累着难受。`
-      : `出口这一侧最厚的是财（${pct(Number(g.财 || 0) * 10)}），对资源、价格、得失敏感，做事先看回报。`) +
+    (outTop === '食伤'
+      ? (outTopW >= 2
+        ? `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），表达欲和交付欲都强，憋着比累着难受。`
+        : `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），但分量不重：想表达、想交付的心是有的，还没长成稳定的出口。`)
+      : outTop === '财'
+        ? (outTopW >= 2
+          ? `出口这一侧最厚的是财（${pct(outTopW * 10)}），对资源、价格、得失敏感，做事先看回报。`
+          : `出口这一侧最厚的是财（${pct(outTopW * 10)}），分量不重：对回报有意识，不至于只认钱。`)
+        : `出口这一侧最厚的是官杀（${pct(outTopW * 10)}），力气主要花在应对外部要求上。`) +
     (Number(g.官杀 || 0) < 1
       ? `官杀只有 ${pct(Number(g.官杀 || 0) * 10)}，外面很少有人能真正压住你。这不是好事也不是坏事：没人管，意味着自律得自己长出来；没人压，也意味着没有人替你划边界。`
-      : `官杀有 ${pct(Number(g.官杀 || 0) * 10)}，规则和评价对你是实打实的力量。你会先看标准再看感受，这让你在体系里走得稳，也让你容易把外部的尺子当成自己的尺子。`);
+      : outTop === '官杀'
+        ? `你会先看标准再看感受：这让你在体系里走得稳，也让你容易把外部的尺子当成自己的尺子。`
+        : `官杀有 ${pct(Number(g.官杀 || 0) * 10)}，规则和评价对你是实打实的力量。你会先看标准再看感受，这让你在体系里走得稳，也让你容易把外部的尺子当成自己的尺子。`);
 
   const p3 = (sick && remedy)
     ? `病药这一层，是这张盘最值得盯的地方。病在${sick.element}（${sick.role}），占 ${pct(sick.pct)}；药取${remedy.element}（${remedy.role}），只有 ${pct(remedy.pct)}。` +
@@ -37966,9 +37978,19 @@ function pDecade(b) {
     `回头看，哪几步最难受、哪几步最顺，基本能和这几个字对上。` :
     `你还在第一步运里，看到的更多是底子，不是结果。`;
 
+  // 剩余年只算一处：原来 p3 写「还剩 to−age 年」、p7 写「还有 next.from−age 年」，
+  // 两个口径差 1（一步大运是 from…to 闭区间），同一页出现「还剩 1 年 / 还有 2 年」。
+  const leftNow = now ? Math.max(0, Number(now.to) - age) : 0;
+  // 「中段」也曾经写死：最后一两年还叫中段，读起来像还有一大截。
+  const segLabel = (() => {
+    if (!now) return '';
+    const from = Number(now.from); const to = Number(now.to);
+    const frac = (Number(age) - from) / Math.max(1, to - from);
+    return frac < 0.34 ? '前段' : frac < 0.67 ? '中段' : '尾段';
+  })();
   const p3 = now ? `现在这一段是${now.gz}，${now.from}到${now.to}岁，走${now.ten || '本气'}。` +
     `这一段的关键词是${now.ten === '正印' || now.ten === '偏印' ? '「被托住」——有资源、有人愿意给机会，但也容易待在舒适区不出来' : now.ten === '正官' || now.ten === '七杀' ? '「被推着走」——外部压力大，成长也快' : now.ten === '正财' || now.ten === '偏财' ? '「见钱」——资源流动快，能不能留住看自己' : '「自己人」——同辈与合作是主线'}。` +
-    `这一段还剩${Math.max(0, Number(now.to) - age)}年，够做完一件像样的事，不够从头再来两次。` : '';
+    `这一段还剩${leftNow}年，够做完一件像样的事，不够从头再来两次。` : '';
 
   const p4 = next ? `下一步是${next.gz}（${next.from}岁起，${next.ten || '本气'}）。` +
     `换到这一步的头两年，通常会有一件事被「推着改」：工作、住处、或一段关系。` +
@@ -37996,7 +38018,7 @@ function pDecade(b) {
     : (dy.length && passed.length === dy.length)
       ? `这一步运已经走完（排到 ${dy[dy.length - 1].to} 岁，${dy.length} 步全过），这一版只作回顾，不是眼下的建议。`
       : now
-        ? `你现在的位置，在${now.gz}的中段，${next ? `离下一步还有${ahead}年` : `这一步还剩${Math.max(0, Number(now.to) - age)}年`}——${tail}`
+        ? `你现在的位置，在${now.gz}的${segLabel}，${next ? `离下一步还有${leftNow}年` : `这一步还剩${leftNow}年`}——${tail}`
         : next
           ? `你现在的位置，还在运的起点，离下一步还有${ahead}年——${tail}`
           : `你现在的位置，${dy.length ? `前面几步都已经走完（排到 ${dy[dy.length - 1].to} 岁）` : '还没有起运'}——这一版只讲结构，不指方向。`;
@@ -38470,6 +38492,21 @@ function lifeSpanOf(timeline, bazi) {
   };
 }
 
+// 关键年的档位必须和流年表同源。同一个 2028，第 2 页印「大吉」、第 6 页印「吉」，
+// 读者只会觉得两处都在瞎写——档位不是文风差异，是判定，一份文件里只能有一份。
+function liunianTierOf(bazi, year) {
+  const row = ((bazi && bazi.liunian) || []).find((x) => Number(x.year) === Number(year));
+  const t = row && row.luck && row.luck.tier;
+  return t ? String(t) : '';
+}
+
+function retierTitle(title, tier) {
+  if (!tier) return String(title || '');
+  const s = String(title || '');
+  const m = s.match(/(大吉|大忌|忌|吉|平)$/);
+  return m ? s.slice(0, s.length - m[1].length) + tier : s;
+}
+
 function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
   const { lo, hi } = lifeSpanOf(timeline, bazi);
   const inRange = (y) => y >= nowYear
@@ -38479,7 +38516,7 @@ function keyYearsOf(timeline, nowYear, bazi, limit = 5) {
   let pool;
   if (ev.length) {
     pool = ev.map((e) => ({
-      year: e.year, age: e.age, title: e.title || '',
+      year: e.year, age: e.age, title: retierTitle(e.title || '', liunianTierOf(bazi, e.year)),
       score: Number(e.weight) || 0,
       confidence: e.confidence || 60,
       note: e.note || '',
@@ -39025,10 +39062,19 @@ function buildContext(r, opts) {
     (p.hidden || []).forEach((h) => add(h.tenGod, `${p.label}支`));
   });
   const GOD_KEYS = { 比劫: ['比肩', '劫财'], 食伤: ['食神', '伤官'], 财: ['正财', '偏财'], 官杀: ['正官', '七杀'], 印: ['正印', '偏印'] };
+  // 先按位置分量排序，再截断。原来按柱序取前 4，C01 的比劫有五处
+  // （年支午、日干丁、时干丁、时支未、月支巳），月支正好被挤在门外——
+  // 最重的一处反而看不见，读者会以为「比劫不占月令」。
+  const POS_WEIGHT = ['月支', '日支', '时支', '月干', '日干', '时干', '年支', '年干'];
   const posOfGod = (god) => {
     const arr = [];
     (GOD_KEYS[god] || [god]).forEach((k) => arr.push(...(godAt[k] || [])));
-    return listJoin(Array.from(new Set(arr)).slice(0, 4));
+    const uniq = Array.from(new Set(arr));
+    uniq.sort((a, b) => {
+      const ia = POS_WEIGHT.indexOf(a); const ib = POS_WEIGHT.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    return listJoin(uniq.slice(0, 5));
   };
 
   const dayBranch = (r.pillars && r.pillars.day && r.pillars.day.branch) || '';
@@ -51867,17 +51913,29 @@ function pSkeleton(b) {
   // 组名跟着份额走：份额为 0 的那一组不进括号，否则读者按括号加不出这个百分比
   const inNames = ['印', '比劫'].filter((k) => Number(g[k] || 0) > 0).join('加') || '印加比劫';
   const outNames = ['食伤', '财', '官杀'].filter((k) => Number(g[k] || 0) > 0).join('、') || '食伤、财、官杀';
+  // 「最厚」得按真实份额说。C09 食伤只有 6%（官杀 34% 才是最大项），原文案照样写
+  // 「表达欲和交付欲都强」，跟同句里的百分比自相矛盾。
+  const outTop = ['食伤', '财', '官杀'].slice().sort((a, b) => Number(g[b] || 0) - Number(g[a] || 0))[0];
+  const outTopW = Number(g[outTop] || 0);
   const p2 = `把十神摊开看，收进来的一侧（${inNames}）占 ${pct(same * 10)}，使出去的一侧（${outNames}）占 ${pct(other * 10)}。` +
     `这两块不是好坏之分，是一个人的进出账：进得多、出得少，力气就攒在自己身上；进得少、出得多，力气就花在外面。` +
     (same > other
       ? `这张盘进多于出，${pct(same * 10)} 对 ${pct(other * 10)}，意味着你的能量回路是内向的：先自己消化，再决定给不给出去。好处是抗压强、不容易被带走；代价是容易积压，攒着的劲不找个出口，会变成内耗。`
       : `这张盘出多于进，${pct(other * 10)} 对 ${pct(same * 10)}，意味着你的能量回路是外向的：先做出去，再回头看。好处是行动快、容易被看见；代价是耗得快，补给的节奏一旦跟不上，就容易空转。`) +
-    (outlet === '食伤'
-      ? `出口这一侧最厚的是食伤（${pct(Number(g.食伤 || 0) * 10)}），表达欲和交付欲都强，憋着比累着难受。`
-      : `出口这一侧最厚的是财（${pct(Number(g.财 || 0) * 10)}），对资源、价格、得失敏感，做事先看回报。`) +
+    (outTop === '食伤'
+      ? (outTopW >= 2
+        ? `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），表达欲和交付欲都强，憋着比累着难受。`
+        : `出口这一侧最厚的是食伤（${pct(outTopW * 10)}），但分量不重：想表达、想交付的心是有的，还没长成稳定的出口。`)
+      : outTop === '财'
+        ? (outTopW >= 2
+          ? `出口这一侧最厚的是财（${pct(outTopW * 10)}），对资源、价格、得失敏感，做事先看回报。`
+          : `出口这一侧最厚的是财（${pct(outTopW * 10)}），分量不重：对回报有意识，不至于只认钱。`)
+        : `出口这一侧最厚的是官杀（${pct(outTopW * 10)}），力气主要花在应对外部要求上。`) +
     (Number(g.官杀 || 0) < 1
       ? `官杀只有 ${pct(Number(g.官杀 || 0) * 10)}，外面很少有人能真正压住你。这不是好事也不是坏事：没人管，意味着自律得自己长出来；没人压，也意味着没有人替你划边界。`
-      : `官杀有 ${pct(Number(g.官杀 || 0) * 10)}，规则和评价对你是实打实的力量。你会先看标准再看感受，这让你在体系里走得稳，也让你容易把外部的尺子当成自己的尺子。`);
+      : outTop === '官杀'
+        ? `你会先看标准再看感受：这让你在体系里走得稳，也让你容易把外部的尺子当成自己的尺子。`
+        : `官杀有 ${pct(Number(g.官杀 || 0) * 10)}，规则和评价对你是实打实的力量。你会先看标准再看感受，这让你在体系里走得稳，也让你容易把外部的尺子当成自己的尺子。`);
 
   const p3 = (sick && remedy)
     ? `病药这一层，是这张盘最值得盯的地方。病在${sick.element}（${sick.role}），占 ${pct(sick.pct)}；药取${remedy.element}（${remedy.role}），只有 ${pct(remedy.pct)}。` +
@@ -52339,9 +52397,19 @@ function pDecade(b) {
     `回头看，哪几步最难受、哪几步最顺，基本能和这几个字对上。` :
     `你还在第一步运里，看到的更多是底子，不是结果。`;
 
+  // 剩余年只算一处：原来 p3 写「还剩 to−age 年」、p7 写「还有 next.from−age 年」，
+  // 两个口径差 1（一步大运是 from…to 闭区间），同一页出现「还剩 1 年 / 还有 2 年」。
+  const leftNow = now ? Math.max(0, Number(now.to) - age) : 0;
+  // 「中段」也曾经写死：最后一两年还叫中段，读起来像还有一大截。
+  const segLabel = (() => {
+    if (!now) return '';
+    const from = Number(now.from); const to = Number(now.to);
+    const frac = (Number(age) - from) / Math.max(1, to - from);
+    return frac < 0.34 ? '前段' : frac < 0.67 ? '中段' : '尾段';
+  })();
   const p3 = now ? `现在这一段是${now.gz}，${now.from}到${now.to}岁，走${now.ten || '本气'}。` +
     `这一段的关键词是${now.ten === '正印' || now.ten === '偏印' ? '「被托住」——有资源、有人愿意给机会，但也容易待在舒适区不出来' : now.ten === '正官' || now.ten === '七杀' ? '「被推着走」——外部压力大，成长也快' : now.ten === '正财' || now.ten === '偏财' ? '「见钱」——资源流动快，能不能留住看自己' : '「自己人」——同辈与合作是主线'}。` +
-    `这一段还剩${Math.max(0, Number(now.to) - age)}年，够做完一件像样的事，不够从头再来两次。` : '';
+    `这一段还剩${leftNow}年，够做完一件像样的事，不够从头再来两次。` : '';
 
   const p4 = next ? `下一步是${next.gz}（${next.from}岁起，${next.ten || '本气'}）。` +
     `换到这一步的头两年，通常会有一件事被「推着改」：工作、住处、或一段关系。` +
@@ -52369,7 +52437,7 @@ function pDecade(b) {
     : (dy.length && passed.length === dy.length)
       ? `这一步运已经走完（排到 ${dy[dy.length - 1].to} 岁，${dy.length} 步全过），这一版只作回顾，不是眼下的建议。`
       : now
-        ? `你现在的位置，在${now.gz}的中段，${next ? `离下一步还有${ahead}年` : `这一步还剩${Math.max(0, Number(now.to) - age)}年`}——${tail}`
+        ? `你现在的位置，在${now.gz}的${segLabel}，${next ? `离下一步还有${leftNow}年` : `这一步还剩${leftNow}年`}——${tail}`
         : next
           ? `你现在的位置，还在运的起点，离下一步还有${ahead}年——${tail}`
           : `你现在的位置，${dy.length ? `前面几步都已经走完（排到 ${dy[dy.length - 1].to} 岁）` : '还没有起运'}——这一版只讲结构，不指方向。`;

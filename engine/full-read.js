@@ -245,10 +245,19 @@ function buildContext(r, opts) {
     (p.hidden || []).forEach((h) => add(h.tenGod, `${p.label}支`));
   });
   const GOD_KEYS = { 比劫: ['比肩', '劫财'], 食伤: ['食神', '伤官'], 财: ['正财', '偏财'], 官杀: ['正官', '七杀'], 印: ['正印', '偏印'] };
+  // 先按位置分量排序，再截断。原来按柱序取前 4，C01 的比劫有五处
+  // （年支午、日干丁、时干丁、时支未、月支巳），月支正好被挤在门外——
+  // 最重的一处反而看不见，读者会以为「比劫不占月令」。
+  const POS_WEIGHT = ['月支', '日支', '时支', '月干', '日干', '时干', '年支', '年干'];
   const posOfGod = (god) => {
     const arr = [];
     (GOD_KEYS[god] || [god]).forEach((k) => arr.push(...(godAt[k] || [])));
-    return listJoin(Array.from(new Set(arr)).slice(0, 4));
+    const uniq = Array.from(new Set(arr));
+    uniq.sort((a, b) => {
+      const ia = POS_WEIGHT.indexOf(a); const ib = POS_WEIGHT.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    return listJoin(uniq.slice(0, 5));
   };
 
   const dayBranch = (r.pillars && r.pillars.day && r.pillars.day.branch) || '';
