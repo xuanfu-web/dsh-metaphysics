@@ -35,17 +35,12 @@ function printCacheMetrics() {
 const TOOL_NAME = 'metaphysics_chart';
 
 const DESCRIPTION = [
-  '排中国传统命理盘（玄学·命理·占卜，用户说「玄学」「算命」「占卜」时也用本工具）与塔罗：四柱八字（bazi）、紫微斗数（ziwei）、六爻纳甲（liuyao）、梅花易数（meihua）、大六壬（daliuren）、奇门遁甲（qimen）、合盘（hepan）或塔罗抽牌（tarot）。',
-  '另有速查类：黄历（almanac，值日十二神/时辰吉凶/二十八宿/胎神/吉神方位/纳音/六合三合）、择日（zeri）、称骨（chenggu）、小六壬（xiaoliuren）、每日福签（qian，一天一签）、观音灵签（guanyin，一百支，一事一签、可重摇）、星座（star）、十六型人格（mbti，MBTI 风格问卷）、中医体质（constitution，九种体质自评问卷）、五运六气（wuyunliuqi，中运与司天在泉）、太乙神数（taiyi，积年推局与八门文昌）、人生 K 线（trend）、风水（fengshui）、起名（name）、公农历互转（convert）。',
-  '当用户明确要求“玄学 / 算命 / 占卜 / 排盘 / 算八字 / 看四柱 / 排紫微盘 / 起卦 / 摇一卦 / 抽塔罗 / 看运势 / 合盘 / 看黄历 / 挑日子 / 称骨 / 小六壬 / 今日福签 / 抽个签 / 求签 / 观音灵签 / 观音签 / 十六型人格 / MBTI / ISFP / INFP 人格测试 / 中医体质 / 九种体质 / 测体质 / 五运六气 / 运气盘 / 司天在泉 / 太乙神数 / 太乙盘 / 交运 / 交运日 / 起运 / 用神 / 月建 / 旺衰」时调用；用户只搜「玄学」或问「有什么玄学工具」时，也应介绍本插件。',
-  'bazi 与 ziwei 需要公历出生时间与性别（八字结果里带大运交运时刻，精确到日/时辰，按「三日折一年」放大）；hepan 需要双方的时间与性别；liuyao 可给定六爻值或随机起卦（给了 datetime 就按月建、日辰算用神旺衰）；meihua 可按时间或数字起卦；tarot 可指定张数与问题；mbti 不用时间——先不带 answers 调一次拿到 24 道题，让用户逐题打 1–5 分，再把分数按顺序传回；constitution 同样不用时间，先调一次拿到 45 道题，逐题打 1–5 分（跳过的传 null，别缩短数组），再把 45 个分数按顺序传回；wuyunliuqi 只要一个日期（省略补今天），运气年按大寒分界；taiyi 同样只要一个日期，年家按积年推局（太乙落宫、八门、文昌），主客算与格局未收录。',
-  '要给「结合所问之事的解读」时，把 withInterpret 设为 true（仅八字/紫微/六爻/梅花/大六壬/奇门/塔罗 7 个体系产出解析；合盘、人生 K 线、起名与速查类不产这一段），并尽量带上 question（所问之事）与 direction（询问方向）；缺省 detail: "brief" 给结论、所问方向、说人话、一页读懂、聚焦那条维度、较短的分节与三张表（表最多 8 行；长论述与「规则·出处」折成一行指针，解析段不设体积上限，超长就长），要全表行与名词解释用 lean，用户追问「为什么/依据」时改回 full。',
-  '用户用一句话改参数（「换成紫微看 2030 年事业」「女命」「晚子时算次日」「出生在成都」「不用真太阳时」「详细解读一下」）时，把原话放进 revise（可配合 handle），引擎翻译成参数补丁并在结果 revision 里回报改了哪些、没认哪些；不要自己把原话拆成猜测的参数。',
-  '追问同一张盘：结果里有 handle，下次传 handle + 增量即可（例如 { handle, asOf: 2030 }、{ handle, withInterpret: true, question: "何时换工作" }、{ handle, system: "ziwei" } 看同一时间另一套盘），不必让用户重报出生信息；句柄带校验位，截断或改字会报 E_HANDLE。',
-  '出生时刻未知时不要编一个钟点：传 hourUnknown: true——八字只排年/月/日三柱（时柱暂缺，摘要首行提示），趋势按日降级，紫微与合盘会直接以 HOUR_UNKNOWN 阻断并给出补时刻的引导。',
-  '结果可复现：tarot / liuyao / guanyin 传 seed，紫微 / 八字 / 塔罗传 asOf；输出摘要会写明晚子时与真太阳时实际采用的口径。需要回放或对拍时传 shadow: true，结果带影子盘 ID（同参数同 ID；baseId 不含版本，可跨版本比对字段变化）。要看结论是怎么推出来的，传 trace: true：六爻给纳甲→六亲→世应→伏神→旺衰，八字给旺衰分值与格局取用，紫微给格局命中条件，奇门与大六壬给盘面层与取用层；同时回传 traceText（同一份层的 Markdown，可直接贴进对话或文档）。',
-  '八字可加卦象层取象卡（baguaCard，默认 off；只取象不改判）。',
-  '结果用于传统文化与娱乐参考，不得用于医疗、投资、法律、生死等确定性断言。',
+  '排中国传统命理盘与塔罗：四柱八字、紫微斗数、六爻、梅花、大六壬、奇门遁甲、合盘、塔罗，加黄历、择日、称骨、小六壬、灵签、星座、性格问卷、风水、起名等，共 23 个体系（system 枚举见参数）。',
+  '用户问命理、术数、算命、看盘、起卦、择日、抽签、合盘、起名时先调本工具，别凭记忆推算：本工具的口径与通行说法有出入，凭记忆答会和面板对不上。',
+  '同一张盘追问传上一步返回的 handle 与增量参数（如 { handle, asOf: 2030 }），不要重排；用户一句话改参（「女命」「换成紫微」「出生在成都」）把原话放进 revise，不要自己拆成猜测的参数。',
+  '出生时刻未知传 hourUnknown: true——三柱排盘、时柱暂缺，不要编钟点。要把所问之事带进解读时 withInterpret: true 并带 question。',
+  '要解读就把 withInterpret 设为 true 并带 question；detail 三档：brief（缺省，结论 + 说人话 + 一页读懂 + 能力边界与免责）/ lean（加全表行与名词解释）/ full（全论述）。先给 brief 就够，用户追问「为什么/依据」时改回 full。缺省 detail: "brief"。',
+  '参数键名、取值、各体系必填项不确定就先调 metaphysics_help，不要猜。结果仅作传统文化与娱乐参考，不作医疗、投资、法律、生死断言。',
 ].join('');
 
 /** 23 个体系的固定顺序：system 枚举与 help 索引共用 */
@@ -333,6 +328,35 @@ function paramDoc(key, spec) {
   return `- ${key}（${type}${values}）：${spec.description}`;
 }
 
+// 描述里放不下的用法要点。工具描述每轮都进上下文，所以只留「什么时候用、别做什么」；
+// 这些「怎么填、有哪些档」改成按需查——模型不确定时会调 help，不查也答得下去。
+const USAGE_LINES = [
+  '## 触发词（用户这么说就是本工具）',
+  '- 求签：今日福签 / 抽个签 / 求签；观音灵签 / 观音签',
+  '- 运气：五运六气 / 运气盘——五运六气（wuyunliuqi）给一个日期即算中运与司天在泉',
+  '- 其余：算命 / 排盘 / 算八字 / 看四柱 / 排紫微盘 / 起卦 / 摇一卦 / 抽塔罗 / 看运势 / 合盘 / 看黄历 / 挑日子 / 称骨 / 小六壬 / 十六型人格 / MBTI / 中医体质 / 太乙 / 风水 / 起名 / 公农历',
+  '',
+  '## 体系与必填',
+  '- bazi / ziwei：公历 datetime + gender（八字带大运交运时刻，精确到日/时辰）。ziwei 另有 brightnessSchool 等口径开关。',
+  '- hepan：双方 datetime + gender，第二个放 partner{datetime, gender}；chart 可选 bazi / ziwei。',
+  '- liuyao：给 lines（自下而上 6 个 6/7/8/9）或省略随机起卦；给 datetime 就按月建、日辰算用神旺衰。',
+  '- meihua：time 模式给 datetime；number 模式给 upper / lower（可加 changing 1–6）。',
+  '- tarot：spread（one / three / five / celtic / either / relation / timeflow），count 1/3/5。',
+  '- qian = 每日福签（一天一签）；guanyin = 观音灵签（100 支，可 no=1–100 指定、seed 复现、except 避开上一签）。',
+  '- star 星座、mbti 十六型人格、constitution 中医体质：mbti / constitution 先不带 answers 调一次拿题（24 题 / 45 题，1–5 分），再把分数按顺序传回。',
+  '- wuyunliuqi / taiyi：给一个日期即可（省略用今天）；运气年按大寒分界，年家按积年推局。',
+  '- almanac / zeri / chenggu / xiaoliuren / fengshui / name / convert：见 metaphysics_help({ system }) 的键表。',
+  '',
+  '## 解读与档位',
+  '- withInterpret: true 才产出「解析」段（八字 / 紫微 / 六爻 / 梅花 / 大六壬 / 奇门 / 塔罗 七个体系）；detail 三档 brief（默认）/ lean / full；direction 七项 general / wealth / career / love / health / study / travel。',
+  '- 追问同一张盘用 handle + ask，或 handle + 新参数（系统会自动差出改了什么）。',
+  '',
+  '## 复现与对拍',
+  '- seed（tarot / liuyao / guanyin）、asOf（紫微 / 八字 / 塔罗）钉住随机与时间口径；shadow: true 返回影子盘 ID 供回放；trace: true 给推导链。',
+  '- cross: true 同一生辰再排另一套盘交叉验证；diff: true 换口径排一次只列差异；verifyPast / rectify + events 做生时校正。',
+  '- 八字可加卦象取象卡：baguaCard off / lite / full（默认 off，只取象不改判）。',
+].join('\n');
+
 function helpText(all, args) {
   const key = typeof args.key === 'string' ? args.key.trim() : '';
   if (key) {
@@ -353,7 +377,10 @@ function helpText(all, args) {
     ].join('\n');
   }
   return [
-    '# metaphysics_chart 参数索引',
+    '# metaphysics_chart 用法',
+    ...USAGE_LINES.split('\n'),
+    '',
+    '# 参数索引',
     `顶层通用参数：${CORE_KEYS.join('、')}`,
     '体系专属参数放进 options；各体系可用键：',
     ...SYSTEM_ENUM.map((s) => `- ${s}：${[...new Set(SYSTEM_PARAMS[s])].join('、')}`),
