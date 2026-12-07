@@ -234,13 +234,20 @@ function buildNarration({ kind, monthBranch, dayElement, need, fire, water, prio
 }
 
 /** 调候与扶抑的仲裁说明：冲突时把话说明白，不静默取一个 */
-export function arbitrate(climate, favors = [], avoids = []) {
+export function arbitrate(climate, favors = [], avoids = [], qt = null) {
   if (!climate || !climate.need) return { clash: false, text: '气候平和，按扶抑取用即可。' };
   const needEl = climate.need.element;
   const inFavor = favors.includes(needEl);
   const inAvoid = avoids.includes(needEl);
   const same = inFavor && !inAvoid;
-  if (same) return { clash: false, text: `调候要${climate.need.stem}${needEl}，扶抑也以${needEl}为喜——两套取法同向，不必取舍。` };
+  // 「同向」只覆盖调候与扶抑两层。穷通宝鉴是第三层（月令常法），
+  // 它给的首取若与调候不同，必须同时说出来——否则纸上写「不必取舍」，
+  // 读者翻到穷通那一段看到「首取甲木」，就成了两句互相打脸的话。
+  const qtEl = qt && qt.primary ? (STEM_ELEMENT[qt.primary] || null) : null;
+  const qtSide = qtEl && qtEl !== needEl
+    ? ` 穷通宝鉴这一格（${qt.month}${qt.stem}日）首取${qt.primary}${qtEl}，那是月令常法，排在调候之后，等寒暖不再偏才轮得上。`
+    : '';
+  if (same) return { clash: false, text: `调候要${climate.need.stem}${needEl}，扶抑也以${needEl}为喜——前两层同向，不必取舍。${qtSide}` };
   // 裁决措辞必须由 priority 派生。气候幅度未到失衡时（priority='扶抑为主'），
   // geju 的 method 写「扶抑为主 + 调候校验」，若这里仍断言「本盘按调候优先取X」，
   // 同一份输出就出现两套相反的裁决——已被真实用户问过「到底该补哪个」。

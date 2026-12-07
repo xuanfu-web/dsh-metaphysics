@@ -163,8 +163,10 @@ function loveStory(c) {
     }
     : {
       weak: false,
-      title: '缺的是一段能过日子的关系',
-      plainTitle: '你太把感情这件事当回事',
+      // 这一支是「配偶星不弱」，标题不能再写「缺的是一段能过日子的关系」——
+      // 与同页 pageTitle「关系不薄，卡在节奏与边界」正相反。
+      title: '关系不薄，卡在节奏与边界',
+      plainTitle: '缘分不薄，卡在节奏和界线',
       pageTitle: '关系不薄，卡在节奏与边界',
       pagePlainTitle: '缘分不薄，卡在节奏和界线',
       head: '感情这一头不轻',
@@ -896,8 +898,18 @@ function sevenThings(c) {
   }
 
   items.sort((a, b) => b.score - a.score);
-  const CONF = [95, 90, 85, 85, 80, 75, 65];
-  items.forEach((x, i) => { x.p = `P${i + 1}`; x.conf = CONF[i] || 65; });
+  // 置信度跟着证据走，不再按名次发牌（旧写法 CONF = [95,90,85,85,80,75,65] 是常量，
+  // 四张盘逐字相同）。三项输入：本条分数在本盘内的相对位置、证据条数、是否有两套系统同指。
+  const smax = items.length ? Math.max(...items.map((x) => Number(x.score) || 0)) : 0;
+  const smin = items.length ? Math.min(...items.map((x) => Number(x.score) || 0)) : 0;
+  items.forEach((x, i) => {
+    const v = Number(x.score) || 0;
+    const rel = smax > smin ? (v - smin) / (smax - smin) : 0.5;
+    const evN = Array.isArray(x.ev) ? x.ev.filter(Boolean).length : 0;
+    const both = Array.isArray(x.ev) && x.ev.some((t) => /紫微|宫/.test(String(t))) ? 1 : 0;
+    x.p = `P${i + 1}`;
+    x.conf = Math.round(Math.min(96, Math.max(55, 56 + rel * 24 + Math.min(evN, 4) * 3 + both * 4)));
+  });
 
   return {
     id: 'seven', no: 'IV', kicker: 'PRIORITY INDEX', title: '七件事，按要紧程度排',
@@ -1968,10 +1980,10 @@ function plateTiming(c) {
       evidence([
         `应期窗口：${from}–${to}`,
         `换运年：${handovers.join('、') || '窗口内没有换运'}`,
-        `强关系年：${strong.join('、') || '—'}`,
+        `有关系年：${strong.join('、') || '—'}`,
         `口径：交运日与起运虚岁最多差 1 年（本盘 ${c.dayun.length} 段逐段核过）`,
       ]),
-      { t: 'note', text: `表里跳过 ${gaps.join('、')}：结构上没有强关系，不是那几年都平，只是这一版看不出来。这张表也只到年——细到月要交运日精确到日，给不出。`, plain: '表里没列出的年份，结构上没压力——不是那几年都平，只是这版看不出来。这张表也只到年，再细就是编。' },
+      { t: 'note', text: `表里跳过 ${gaps.join('、')}：本表最多 8 行，保未来、砍过去，不是那几年没触发——流年表里各自有动静，只是没挤进来。应期只到年。`, plain: '表里跳过的年份只是没挤进 8 行，不等于那几年没事。这张表只到年。' },
     ],
   };
 }
@@ -2156,7 +2168,7 @@ export function buildFullRead(r, opts = {}) {
     favor: c.favor, avoid: c.avoid,
     sick: c.by.sick || null, remedy: c.by.remedy || null,
     geju: (c.f && c.f.geju) || null, tiaohou: c.ys.tiaohou || null,
-    ps: c.ps.map((p) => ({ key: p.key, label: p.label, ganzhi: p.ganzhi, stem: p.stem, branch: p.branch, tg: p.stemTenGod || '' })),
+    ps: c.ps.map((p) => ({ key: p.key, label: p.label, ganzhi: p.ganzhi, stem: p.stem, branch: p.branch, tg: p.stemTenGod || '', bg: ((p.hidden && p.hidden[0] && p.hidden[0].tenGod) || '') })),
     hasRen: c.hasRen, selfXing: c.selfXing, rel: c.relList || [],
     dayun: c.dayun.map((d, i, arr) => ({ gz: d.ganzhi, from: d.startAge, to: d.endAge || (arr[i + 1] ? arr[i + 1].startAge - 1 : d.startAge + 9), ten: d.stemTenGod || '' })),
     liunian: (c.liunian || []).slice(0, 12).map((y) => ({ y: y.year, gz: y.ganzhi })),

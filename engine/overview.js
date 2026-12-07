@@ -466,16 +466,23 @@ export function buildOverview(input = {}) {
   const medicineScore = (() => {
     const need = bazi.climate && bazi.climate.need && bazi.climate.need.element;
     const got = need ? (el.share[need] || 0) : 0;
-    // 药在盘里越少，「病重药轻」越明显
-    return clamp(100 - got * 260, 18, 92);
+    // 分高＝药足＝顺。旧写法是 100 - got * 260，药越多分越低，
+    // 而同一张卡上的口径是「≥75 顺」，方向正好拧着。
+    return clamp(18 + got * 260, 18, 92);
   })();
   const patternScore = (() => {
     const geju = (bazi.frame && bazi.frame.geju) || [];
     const primary = (bazi.frame && bazi.frame.primary) || null;
-    let v = 55;
-    if (primary) v += 12;
-    if (geju.length >= 2) v += 8;
-    if (geju.some((g) => /破|杂|混/.test(String(g.name || '')))) v -= 14;
+    // 旧写法 55 + 12 + 8 让四张盘都落在 75，等于没算。改成按主格状态与副格数量分档：
+    // 成格 22 / 待定 12 / 破格 2，副格每格 4 分（最多三段），每个破格再扣 9。
+    let v = 52;
+    if (primary) {
+      const st = String(primary.status || '');
+      v += st.indexOf('破') >= 0 ? 2 : st.indexOf('待定') >= 0 ? 12 : 22;
+    }
+    const extra = geju.filter((g) => g !== primary);
+    v += Math.min(extra.length, 3) * 4;
+    v -= geju.filter((g) => String(g.status || '').indexOf('破') >= 0).length * 9;
     return clamp(v, 30, 90);
   })();
   const crossList = crossRows(bazi, ziwei, god, el, godPctOf);

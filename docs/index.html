@@ -3891,13 +3891,20 @@ function buildNarration({ kind, monthBranch, dayElement, need, fire, water, prio
 }
 
 /** 调候与扶抑的仲裁说明：冲突时把话说明白，不静默取一个 */
-function arbitrate(climate, favors = [], avoids = []) {
+function arbitrate(climate, favors = [], avoids = [], qt = null) {
   if (!climate || !climate.need) return { clash: false, text: '气候平和，按扶抑取用即可。' };
   const needEl = climate.need.element;
   const inFavor = favors.includes(needEl);
   const inAvoid = avoids.includes(needEl);
   const same = inFavor && !inAvoid;
-  if (same) return { clash: false, text: `调候要${climate.need.stem}${needEl}，扶抑也以${needEl}为喜——两套取法同向，不必取舍。` };
+  // 「同向」只覆盖调候与扶抑两层。穷通宝鉴是第三层（月令常法），
+  // 它给的首取若与调候不同，必须同时说出来——否则纸上写「不必取舍」，
+  // 读者翻到穷通那一段看到「首取甲木」，就成了两句互相打脸的话。
+  const qtEl = qt && qt.primary ? (STEM_ELEMENT[qt.primary] || null) : null;
+  const qtSide = qtEl && qtEl !== needEl
+    ? ` 穷通宝鉴这一格（${qt.month}${qt.stem}日）首取${qt.primary}${qtEl}，那是月令常法，排在调候之后，等寒暖不再偏才轮得上。`
+    : '';
+  if (same) return { clash: false, text: `调候要${climate.need.stem}${needEl}，扶抑也以${needEl}为喜——前两层同向，不必取舍。${qtSide}` };
   // 裁决措辞必须由 priority 派生。气候幅度未到失衡时（priority='扶抑为主'），
   // geju 的 method 写「扶抑为主 + 调候校验」，若这里仍断言「本盘按调候优先取X」，
   // 同一份输出就出现两套相反的裁决——已被真实用户问过「到底该补哪个」。
@@ -6874,7 +6881,7 @@ function yongshenOf(dayStem, monthBranch, strength, wuxing, branches = [], gods 
   const climate = judgeClimate({ monthBranch, dayStem, wuxing, branches });
   // 《穷通宝鉴》120 格：同一「日主 + 月令」的取用顺序。只作展示与加权，不覆盖气候调候
   const qt = qtOf(dayStem, monthBranch);
-  const arb = arbitrate(climate, baseFavor, baseAvoid);
+  const arb = arbitrate(climate, baseFavor, baseAvoid, qt);
   if (climate.need && climate.priority === '调候优先') {
     const needEl = climate.need.element;
     if (!favor.includes(needEl)) favor.unshift(needEl);
@@ -37798,8 +37805,17 @@ function pMarriage(b) {
     `${starW < 2 ? '星不重，不代表没有，代表这件事在你的人生里不是最占分量的那一项。' : starW >= 3 ? '星偏重，感情这件事在你人生里占的分量不小，容易被它牵动。' : '星的分量中等，属于「有，但不至于压过其他事」。'}` +
     `星重星轻都不是吉凶，是「你在这件事上投入多少注意力」的说明。`;
 
+  // 十神取「日支本气」，不是「日干十神」。后者是日干对日干，恒等于比肩，
+  // 四张样张一度全被写成「日支坐比肩」。bg 来自 ctxBrief.ps[].bg（hidden[0].tenGod）。
+  const dGod = day.bg || '';
+  const dGodSay = dGod === '比肩' || dGod === '劫财' ? '「我们是自己人，不用客气」，好处是松，坏处是容易没边界'
+    : dGod === '正财' || dGod === '偏财' ? '「我多做一点，你少累一点」，好处是实在，坏处是容易变成单向付出'
+      : dGod === '正印' || dGod === '偏印' ? '「先被照顾，才敢放松」，好处是稳，坏处是对方一忙你就觉得被冷落'
+        : dGod === '正官' || dGod === '七杀' ? '「先把事情说清楚」，好处是清楚，坏处是太像谈判'
+          : dGod === '食神' || dGod === '伤官' ? '「先让对方舒服，再谈自己的需要」，好处是体贴，坏处是容易委屈自己'
+            : '「先看对方是什么人，再决定给多少」，好处是稳当，坏处是慢热';
   const p2 = `日支是${day.branch || '—'}，这是配偶宫，也是你「跟最亲近的人怎么相处」的默认方式。` +
-    `日支坐${day.tg || '本气'}，说明你在亲密关系里的第一反应是${day.tg === '比肩' || day.tg === '劫财' ? '「我们是自己人，不用客气」，好处是松，坏处是容易没边界' : day.tg === '正财' || day.tg === '偏财' ? '「我多做一点，你少累一点」，好处是实在，坏处是容易变成单向付出' : day.tg === '正印' || day.tg === '偏印' ? '「先被照顾，才敢放松」，好处是稳，坏处是对方一忙你就觉得被冷落' : '「先把事情说清楚」，好处是清楚，坏处是太像谈判'}。` +
+    `日支本气是${dGod || '本气'}，说明你在亲密关系里的第一反应是${dGodSay}。` +
     `这一条比「合不合」有用得多：它说的是你自己的模式，不是对方的。`;
 
   const p3 = `比劫${pct(bi * 10)}、食伤${pct(shi * 10)}。` +
@@ -38102,8 +38118,9 @@ function pAppendix(b) {
     `两种排法在个别盘上会差一两年，差的那一两年不是错，是口径不同。`;
 
   const p6 = `十神权重是${Object.entries(g).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}${pct(v * 10)}`).join('、') || '—'}。` +
-    `这个权重是按藏干、透干、月令综合算的，不是简单数字数。` +
-    `所以你会看到某一项明明只有一个字，占比却不低——因为它在月令上，或者透在干上。`;
+    `这个权重只看三处：天干各算 1 份，日干算 0.6 份，地支里的藏干按本气 1、中气 0.5、余气 0.3 计。` +
+    `不是简单数字数，月令本身也不额外加权。` +
+    `所以某一项明明只有一个字、占比却不低，是因为它透在天干上，或者占了某一支的本气。`;
 
   const p7 = `最后一件事：这份报告的边界。` +
     `它能说的是结构倾向和节奏，说不了具体事件；能给的是「什么时候适合做什么」，给不了「一定会发生什么」。` +
@@ -38631,16 +38648,23 @@ function buildOverview(input = {}) {
   const medicineScore = (() => {
     const need = bazi.climate && bazi.climate.need && bazi.climate.need.element;
     const got = need ? (el.share[need] || 0) : 0;
-    // 药在盘里越少，「病重药轻」越明显
-    return clamp(100 - got * 260, 18, 92);
+    // 分高＝药足＝顺。旧写法是 100 - got * 260，药越多分越低，
+    // 而同一张卡上的口径是「≥75 顺」，方向正好拧着。
+    return clamp(18 + got * 260, 18, 92);
   })();
   const patternScore = (() => {
     const geju = (bazi.frame && bazi.frame.geju) || [];
     const primary = (bazi.frame && bazi.frame.primary) || null;
-    let v = 55;
-    if (primary) v += 12;
-    if (geju.length >= 2) v += 8;
-    if (geju.some((g) => /破|杂|混/.test(String(g.name || '')))) v -= 14;
+    // 旧写法 55 + 12 + 8 让四张盘都落在 75，等于没算。改成按主格状态与副格数量分档：
+    // 成格 22 / 待定 12 / 破格 2，副格每格 4 分（最多三段），每个破格再扣 9。
+    let v = 52;
+    if (primary) {
+      const st = String(primary.status || '');
+      v += st.indexOf('破') >= 0 ? 2 : st.indexOf('待定') >= 0 ? 12 : 22;
+    }
+    const extra = geju.filter((g) => g !== primary);
+    v += Math.min(extra.length, 3) * 4;
+    v -= geju.filter((g) => String(g.status || '').indexOf('破') >= 0).length * 9;
     return clamp(v, 30, 90);
   })();
   const crossList = crossRows(bazi, ziwei, god, el, godPctOf);
@@ -38919,8 +38943,10 @@ function loveStory(c) {
     }
     : {
       weak: false,
-      title: '缺的是一段能过日子的关系',
-      plainTitle: '你太把感情这件事当回事',
+      // 这一支是「配偶星不弱」，标题不能再写「缺的是一段能过日子的关系」——
+      // 与同页 pageTitle「关系不薄，卡在节奏与边界」正相反。
+      title: '关系不薄，卡在节奏与边界',
+      plainTitle: '缘分不薄，卡在节奏和界线',
       pageTitle: '关系不薄，卡在节奏与边界',
       pagePlainTitle: '缘分不薄，卡在节奏和界线',
       head: '感情这一头不轻',
@@ -39652,8 +39678,18 @@ function sevenThings(c) {
   }
 
   items.sort((a, b) => b.score - a.score);
-  const CONF = [95, 90, 85, 85, 80, 75, 65];
-  items.forEach((x, i) => { x.p = `P${i + 1}`; x.conf = CONF[i] || 65; });
+  // 置信度跟着证据走，不再按名次发牌（旧写法 CONF = [95,90,85,85,80,75,65] 是常量，
+  // 四张盘逐字相同）。三项输入：本条分数在本盘内的相对位置、证据条数、是否有两套系统同指。
+  const smax = items.length ? Math.max(...items.map((x) => Number(x.score) || 0)) : 0;
+  const smin = items.length ? Math.min(...items.map((x) => Number(x.score) || 0)) : 0;
+  items.forEach((x, i) => {
+    const v = Number(x.score) || 0;
+    const rel = smax > smin ? (v - smin) / (smax - smin) : 0.5;
+    const evN = Array.isArray(x.ev) ? x.ev.filter(Boolean).length : 0;
+    const both = Array.isArray(x.ev) && x.ev.some((t) => /紫微|宫/.test(String(t))) ? 1 : 0;
+    x.p = `P${i + 1}`;
+    x.conf = Math.round(Math.min(96, Math.max(55, 56 + rel * 24 + Math.min(evN, 4) * 3 + both * 4)));
+  });
 
   return {
     id: 'seven', no: 'IV', kicker: 'PRIORITY INDEX', title: '七件事，按要紧程度排',
@@ -40724,10 +40760,10 @@ function plateTiming(c) {
       evidence([
         `应期窗口：${from}–${to}`,
         `换运年：${handovers.join('、') || '窗口内没有换运'}`,
-        `强关系年：${strong.join('、') || '—'}`,
+        `有关系年：${strong.join('、') || '—'}`,
         `口径：交运日与起运虚岁最多差 1 年（本盘 ${c.dayun.length} 段逐段核过）`,
       ]),
-      { t: 'note', text: `表里跳过 ${gaps.join('、')}：结构上没有强关系，不是那几年都平，只是这一版看不出来。这张表也只到年——细到月要交运日精确到日，给不出。`, plain: '表里没列出的年份，结构上没压力——不是那几年都平，只是这版看不出来。这张表也只到年，再细就是编。' },
+      { t: 'note', text: `表里跳过 ${gaps.join('、')}：本表最多 8 行，保未来、砍过去，不是那几年没触发——流年表里各自有动静，只是没挤进来。应期只到年。`, plain: '表里跳过的年份只是没挤进 8 行，不等于那几年没事。这张表只到年。' },
     ],
   };
 }
@@ -40912,7 +40948,7 @@ function buildFullRead(r, opts = {}) {
     favor: c.favor, avoid: c.avoid,
     sick: c.by.sick || null, remedy: c.by.remedy || null,
     geju: (c.f && c.f.geju) || null, tiaohou: c.ys.tiaohou || null,
-    ps: c.ps.map((p) => ({ key: p.key, label: p.label, ganzhi: p.ganzhi, stem: p.stem, branch: p.branch, tg: p.stemTenGod || '' })),
+    ps: c.ps.map((p) => ({ key: p.key, label: p.label, ganzhi: p.ganzhi, stem: p.stem, branch: p.branch, tg: p.stemTenGod || '', bg: ((p.hidden && p.hidden[0] && p.hidden[0].tenGod) || '') })),
     hasRen: c.hasRen, selfXing: c.selfXing, rel: c.relList || [],
     dayun: c.dayun.map((d, i, arr) => ({ gz: d.ganzhi, from: d.startAge, to: d.endAge || (arr[i + 1] ? arr[i + 1].startAge - 1 : d.startAge + 9), ten: d.stemTenGod || '' })),
     liunian: (c.liunian || []).slice(0, 12).map((y) => ({ y: y.year, gz: y.ganzhi })),
@@ -52142,8 +52178,17 @@ function pMarriage(b) {
     `${starW < 2 ? '星不重，不代表没有，代表这件事在你的人生里不是最占分量的那一项。' : starW >= 3 ? '星偏重，感情这件事在你人生里占的分量不小，容易被它牵动。' : '星的分量中等，属于「有，但不至于压过其他事」。'}` +
     `星重星轻都不是吉凶，是「你在这件事上投入多少注意力」的说明。`;
 
+  // 十神取「日支本气」，不是「日干十神」。后者是日干对日干，恒等于比肩，
+  // 四张样张一度全被写成「日支坐比肩」。bg 来自 ctxBrief.ps[].bg（hidden[0].tenGod）。
+  const dGod = day.bg || '';
+  const dGodSay = dGod === '比肩' || dGod === '劫财' ? '「我们是自己人，不用客气」，好处是松，坏处是容易没边界'
+    : dGod === '正财' || dGod === '偏财' ? '「我多做一点，你少累一点」，好处是实在，坏处是容易变成单向付出'
+      : dGod === '正印' || dGod === '偏印' ? '「先被照顾，才敢放松」，好处是稳，坏处是对方一忙你就觉得被冷落'
+        : dGod === '正官' || dGod === '七杀' ? '「先把事情说清楚」，好处是清楚，坏处是太像谈判'
+          : dGod === '食神' || dGod === '伤官' ? '「先让对方舒服，再谈自己的需要」，好处是体贴，坏处是容易委屈自己'
+            : '「先看对方是什么人，再决定给多少」，好处是稳当，坏处是慢热';
   const p2 = `日支是${day.branch || '—'}，这是配偶宫，也是你「跟最亲近的人怎么相处」的默认方式。` +
-    `日支坐${day.tg || '本气'}，说明你在亲密关系里的第一反应是${day.tg === '比肩' || day.tg === '劫财' ? '「我们是自己人，不用客气」，好处是松，坏处是容易没边界' : day.tg === '正财' || day.tg === '偏财' ? '「我多做一点，你少累一点」，好处是实在，坏处是容易变成单向付出' : day.tg === '正印' || day.tg === '偏印' ? '「先被照顾，才敢放松」，好处是稳，坏处是对方一忙你就觉得被冷落' : '「先把事情说清楚」，好处是清楚，坏处是太像谈判'}。` +
+    `日支本气是${dGod || '本气'}，说明你在亲密关系里的第一反应是${dGodSay}。` +
     `这一条比「合不合」有用得多：它说的是你自己的模式，不是对方的。`;
 
   const p3 = `比劫${pct(bi * 10)}、食伤${pct(shi * 10)}。` +
@@ -52446,8 +52491,9 @@ function pAppendix(b) {
     `两种排法在个别盘上会差一两年，差的那一两年不是错，是口径不同。`;
 
   const p6 = `十神权重是${Object.entries(g).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}${pct(v * 10)}`).join('、') || '—'}。` +
-    `这个权重是按藏干、透干、月令综合算的，不是简单数字数。` +
-    `所以你会看到某一项明明只有一个字，占比却不低——因为它在月令上，或者透在干上。`;
+    `这个权重只看三处：天干各算 1 份，日干算 0.6 份，地支里的藏干按本气 1、中气 0.5、余气 0.3 计。` +
+    `不是简单数字数，月令本身也不额外加权。` +
+    `所以某一项明明只有一个字、占比却不低，是因为它透在天干上，或者占了某一支的本气。`;
 
   const p7 = `最后一件事：这份报告的边界。` +
     `它能说的是结构倾向和节奏，说不了具体事件；能给的是「什么时候适合做什么」，给不了「一定会发生什么」。` +
@@ -52988,7 +53034,18 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
   // 条目编号按目录体例：一级用「一、」（在页眉上），二级用「（一）」。
   // 只包裸中文数字，'P1'、'A' 这类原样留着。
   const cnBadge = (v) => (/^[一二三四五六七八九十]{1,3}$/.test(String(v)) ? `（${v}）` : v);
-  const today = () => {
+  // 纸面必须自己交代「时辰是怎么来的」：真太阳时、夏令时校正过，还是根本没给出生地。
+// 审读意见 P0-1：样张漏传出生地，纸上一整套四柱，读者却无从知道时柱没校正过。
+function solarLine(r) {
+  const st = (r && r.solarTime) || null;
+  const geo = r && r.input && r.input.geo;
+  if (!st) return '—';
+  if (!geo) return `未校正（缺出生地）：按钟面 ${st.civilText || '—'} 起，补上出生地后时柱可能变`;
+  if (st.trueSolarText && st.trueSolarText !== st.civilText) return `${st.trueSolarText}（钟面 ${st.civilText}）`;
+  return `${st.civilText || '—'}（经度差不足一分钟）`;
+}
+
+const today = () => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
@@ -53092,6 +53149,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
       kpi.push(['喜用', (ys.favor || []).join(' · ') || '—']);
       kpi.push(['所忌', (ys.avoid || []).join(' · ') || '—']);
       kpi.push(['起运', dy.startAge ? `${dy.startAge.years} 岁 ${dy.startAge.months || 0} 个月` : '—']);
+      kpi.push(['时辰', solarLine(r)]);
     } else if (zw) {
       const soulP = (r.palaces || []).find((p) => p.isSoul) || {};
       const mains = (soulP.stars || []).filter((s) => s.type === '主星').map((s) => s.name).join(' · ');
@@ -53146,6 +53204,8 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
       <td class="dim" style="font-size:8pt">${esc(p.shensha.slice(0, 2).join('、'))}${p.shensha.length > 2 ? ' 等' : ''}</td>
     </tr>`).join('');
 
+    // 这一页放不下整张表（实测 8 步会顶到页脚）。列前 7 步，标题里标出总步数，
+    // 依据页与总览都是全量——「7 步 / 8 步」的差异从此写在纸面上，不是暗差。
     const dyRows = dayun.slice(0, 7).map((d) => `<tr>
       <td class="num">${esc(d.step)}</td>
       <td>${esc(d.ganzhi)}</td>
@@ -53176,7 +53236,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
         rels.slice(0, 8).map((x) => `<span>${esc(x)}</span>`).join('')
       }${rels.length > 8 ? `<span class="more">另 ${rels.length - 8} 项</span>` : ''}</div>` : ''}
 
-      <h2 class="rt">大运（${esc((r.dayun && r.dayun.direction) || '')}　${esc((r.dayun && r.dayun.startAge) ? `${r.dayun.startAge.years}岁${r.dayun.startAge.months}个月起运` : '')}）</h2>
+      <h2 class="rt">大运（${esc((r.dayun && r.dayun.direction) || '')}　${esc((r.dayun && r.dayun.startAge) ? `${r.dayun.startAge.years}岁${r.dayun.startAge.months}个月起运` : '')}${dayun.length > 7 ? `　共 ${dayun.length} 步，此页列前 7 步` : ''}）</h2>
       <table class="rt">
         <thead><tr><th class="num">步</th><th>干支</th><th>十神</th><th>起止</th><th>吉凶</th></tr></thead>
         <tbody>${dyRows || '<tr><td colspan="5" class="dim">未排大运</td></tr>'}</tbody>

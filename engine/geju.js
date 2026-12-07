@@ -913,7 +913,7 @@ function yongshenOf(dayStem, monthBranch, strength, wuxing, branches = [], gods 
   const climate = judgeClimate({ monthBranch, dayStem, wuxing, branches });
   // 《穷通宝鉴》120 格：同一「日主 + 月令」的取用顺序。只作展示与加权，不覆盖气候调候
   const qt = qtOf(dayStem, monthBranch);
-  const arb = arbitrate(climate, baseFavor, baseAvoid);
+  const arb = arbitrate(climate, baseFavor, baseAvoid, qt);
   if (climate.need && climate.priority === '调候优先') {
     const needEl = climate.need.element;
     if (!favor.includes(needEl)) favor.unshift(needEl);

@@ -66,7 +66,9 @@ const rows = [];
 for (const cs of cases.filter((x) => !onlyArg || x.id === onlyArg)) {
   const openResult = await page.evaluate(async ({ birth }) => {
     const b = { calendar: 'solar', datetime: birth.datetime, gender: birth.gender,
-      trueSolar: birth.trueSolar, lateZi: birth.lateZi, nowYear: 2026 };
+      trueSolar: birth.trueSolar, lateZi: birth.lateZi, nowYear: 2026,
+      // fixture 里写的是 place，早先这里漏传，于是样张的四柱全是「没给出生地」那组
+      address: birth.place || birth.address, longitude: birth.longitude };
     const r = window.Engine.compute({ system: 'bazi', ...b });
     let zw = null;
     try { zw = window.Engine.compute({ system: 'ziwei', ...b }); } catch (e) { zw = null; }

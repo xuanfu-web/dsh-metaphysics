@@ -482,7 +482,18 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
   // 条目编号按目录体例：一级用「一、」（在页眉上），二级用「（一）」。
   // 只包裸中文数字，'P1'、'A' 这类原样留着。
   const cnBadge = (v) => (/^[一二三四五六七八九十]{1,3}$/.test(String(v)) ? `（${v}）` : v);
-  const today = () => {
+  // 纸面必须自己交代「时辰是怎么来的」：真太阳时、夏令时校正过，还是根本没给出生地。
+// 审读意见 P0-1：样张漏传出生地，纸上一整套四柱，读者却无从知道时柱没校正过。
+function solarLine(r) {
+  const st = (r && r.solarTime) || null;
+  const geo = r && r.input && r.input.geo;
+  if (!st) return '—';
+  if (!geo) return `未校正（缺出生地）：按钟面 ${st.civilText || '—'} 起，补上出生地后时柱可能变`;
+  if (st.trueSolarText && st.trueSolarText !== st.civilText) return `${st.trueSolarText}（钟面 ${st.civilText}）`;
+  return `${st.civilText || '—'}（经度差不足一分钟）`;
+}
+
+const today = () => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
@@ -586,6 +597,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
       kpi.push(['喜用', (ys.favor || []).join(' · ') || '—']);
       kpi.push(['所忌', (ys.avoid || []).join(' · ') || '—']);
       kpi.push(['起运', dy.startAge ? `${dy.startAge.years} 岁 ${dy.startAge.months || 0} 个月` : '—']);
+      kpi.push(['时辰', solarLine(r)]);
     } else if (zw) {
       const soulP = (r.palaces || []).find((p) => p.isSoul) || {};
       const mains = (soulP.stars || []).filter((s) => s.type === '主星').map((s) => s.name).join(' · ');
@@ -640,6 +652,8 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
       <td class="dim" style="font-size:8pt">${esc(p.shensha.slice(0, 2).join('、'))}${p.shensha.length > 2 ? ' 等' : ''}</td>
     </tr>`).join('');
 
+    // 这一页放不下整张表（实测 8 步会顶到页脚）。列前 7 步，标题里标出总步数，
+    // 依据页与总览都是全量——「7 步 / 8 步」的差异从此写在纸面上，不是暗差。
     const dyRows = dayun.slice(0, 7).map((d) => `<tr>
       <td class="num">${esc(d.step)}</td>
       <td>${esc(d.ganzhi)}</td>
@@ -670,7 +684,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
         rels.slice(0, 8).map((x) => `<span>${esc(x)}</span>`).join('')
       }${rels.length > 8 ? `<span class="more">另 ${rels.length - 8} 项</span>` : ''}</div>` : ''}
 
-      <h2 class="rt">大运（${esc((r.dayun && r.dayun.direction) || '')}　${esc((r.dayun && r.dayun.startAge) ? `${r.dayun.startAge.years}岁${r.dayun.startAge.months}个月起运` : '')}）</h2>
+      <h2 class="rt">大运（${esc((r.dayun && r.dayun.direction) || '')}　${esc((r.dayun && r.dayun.startAge) ? `${r.dayun.startAge.years}岁${r.dayun.startAge.months}个月起运` : '')}${dayun.length > 7 ? `　共 ${dayun.length} 步，此页列前 7 步` : ''}）</h2>
       <table class="rt">
         <thead><tr><th class="num">步</th><th>干支</th><th>十神</th><th>起止</th><th>吉凶</th></tr></thead>
         <tbody>${dyRows || '<tr><td colspan="5" class="dim">未排大运</td></tr>'}</tbody>
