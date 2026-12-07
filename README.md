@@ -249,6 +249,8 @@ dsh plugin install ./dsh-metaphysics-0.17.0.tgz
 - 「抽三张塔罗，问这份工作要不要接」
 
 模型会调用 `metaphysics_chart` 工具，参数 `system` 取 `bazi` / `ziwei` / `liuyao` / `meihua` / `daliuren` / `tarot`。
+
+会话里还有另外两个工具：`metaphysics_help` 查参数（体系必填项、各键取值），`metaphysics_quote` 查引文（497 条 · 71 部古法与命理原典，返回原文、白话与出处）。前者省得模型猜键名，后者省得它凭记忆说出处。
 注意：八字与紫微要**出生时间**；六爻、梅花、六壬只要**起卦时刻**（通常就是当下），与出生时间无关。
 
 ### 面板

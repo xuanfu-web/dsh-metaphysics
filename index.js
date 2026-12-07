@@ -389,6 +389,94 @@ function helpText(all, args) {
   ].join('\n');
 }
 
+/**
+ * 引文库检索（metaphysics_quote）。
+ *
+ * 为什么单独做工具而不是预注入：全库 497 条 · 71 部，整本塞进上下文没人读得完，
+ * 而「哪本书这么说的」只在需要出处时才有用。按需检索，一次几条，看完就扔。
+ *
+ * 引文库本体（engine/citations-fuwen.js，含原文与白话）在宿主侧是纯数据，
+ * 用动态 import 挂进去：只在真调用时载入，不用它的人（绝大多数）不付这份内存。
+ */
+function quoteDefinition() {
+  return {
+    name: 'metaphysics_quote',
+    description: '在命理古法引文库（497 条 · 71 部：子平真诠、滴天髓、三命通会、紫微斗数全书、穷通宝鉴、卜筮正宗等）里检索原文：给关键词或书名，返回原文、白话与出处（书名·卷章·链接）。用来给出处、答「这句话哪来的」，不排盘。要看有哪些书就先传 works: true。',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: '关键词或原句片段，如「用神」「七杀无制」「空亡」；空格分隔多个词按任一命中计分。' },
+        book: { type: 'string', description: '限定书名或 id，如 子平真诠 / 滴天髓 / ziping；书名要写全称或能唯一命中的片段。' },
+        limit: { type: 'number', description: '返回条数，1–20，默认 5。' },
+        works: { type: 'boolean', description: '只列书目与各自条数，不做检索。' },
+      },
+    },
+    output: {
+      schema: { type: 'object' },
+      render: (_args, value) => [{ type: 'text', text: String((value && value.text) || '') }],
+    },
+    async execute(args) {
+      return { text: await quoteText(args || {}) };
+    },
+  };
+}
+
+/** 引文库检索的文本面：命中计数在前，每条给原文、白话、出处 */
+async function quoteText(args) {
+  const { allLibraryCitations } = await import('./engine/citations-fuwen.js');
+  const all = allLibraryCitations();
+  const books = new Map();
+  for (const c of all) books.set(c.bookName || c.book, (books.get(c.bookName || c.book) || 0) + 1);
+
+  if (args.works === true) {
+    const list = [...books.entries()].sort((a, b) => b[1] - a[1]);
+    return ['# 引文库书目', `共 ${all.length} 条，${list.length} 部：`, ''
+      , ...list.map(([name, n]) => `- ${name}（${n} 条）`)].join('\n');
+  }
+
+  const query = typeof args.query === 'string' ? args.query.trim() : '';
+  const book = typeof args.book === 'string' ? args.book.trim() : '';
+  const caps = Math.min(20, Math.max(1, Math.round(Number(args.limit) || 5)));
+  if (!query) return '给一个关键词（query）再查；只想看有哪些书就传 works: true。';
+
+  const tokens = query.split(/\s+/).filter(Boolean);
+  const hay = (v) => String(v || '');
+  // 书名按「全称片段」匹配；id 必须全等——`ziping` 是 `zipingzuoping` 的前缀，
+  // 用 includes 会把《御定子平》一起捞进来（实测踩过）。
+  const inBook = (c) => !book || hay(c.bookName).includes(book) || hay(c.book) === book;
+
+  const hits = [];
+  for (const c of all) {
+    if (!inBook(c)) continue;
+    let score = 0;
+    for (const t of tokens) {
+      if (hay(c.quote).includes(t)) score += 3;
+      if (hay(c.plain).includes(t)) score += 2;
+      if (hay(c.chapter).includes(t)) score += 1;
+      if (hay(c.scene).includes(t)) score += 1;
+      if (hay(c.bookName).includes(t)) score += 1;
+      if ((c.tags || []).some((g) => hay(g).includes(t))) score += 1;
+    }
+    if (score > 0) hits.push({ c, score });
+  }
+  hits.sort((a, b) => b.score - a.score || String(a.c.id).localeCompare(String(b.c.id)));
+
+  if (!hits.length) {
+    return `没有命中「${query}」${book ? `（限《${book}》）` : ''}。换个说法，或传 works: true 看有哪些书。`;
+  }
+  const shown = hits.slice(0, caps);
+  const out = [`命中 ${hits.length} 条（库内 ${all.length} 条 · ${books.size} 部），列前 ${shown.length} 条：`];
+  for (const { c } of shown) {
+    out.push('');
+    out.push(`## 《${c.bookName || c.book}》${c.bookAuthor ? ` ${c.bookAuthor}` : ''} · ${c.chapter || ''}`.trim());
+    out.push(`原文：${c.quote || '（缺原文）'}`);
+    if (c.plain) out.push(`白话：${c.plain}`);
+    if (c.url) out.push(`出处：${c.url}`);
+  }
+  if (hits.length > shown.length) out.push('', `还有 ${hits.length - shown.length} 条没列；换更具体的关键词或调大 limit。`);
+  return out.join('\n');
+}
+
 function helpDefinition(all) {
   return {
     name: 'metaphysics_help',
@@ -1190,6 +1278,7 @@ export function apply(ctx) {
 
   // help 先注册、chart 后注册：工具列表里两者都在，而测试与宿主按最后一次注册取主工具。
   ctx.effect(() => ctx.tools.register(helpDefinition(ALL_PARAMS)));
+  ctx.effect(() => ctx.tools.register(quoteDefinition()));
   ctx.effect(() => ctx.tools.register(definition));
 }
 
