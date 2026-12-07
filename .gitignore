@@ -56,6 +56,7 @@ _r[0-9]-*.mjs
 烛微命盘.url
 烛微命盘.webloc
 烛微命盘.desktop
-_*.mjs
-_*.png
-_*.json
+# 根目录一次性探针（只锚在仓库根，别连 test/_harness.mjs 一起吞掉）
+/_*.mjs
+/_*.png
+/_*.json
