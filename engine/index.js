@@ -28,6 +28,7 @@ import { buildXiaoliuren } from './xiaoliuren.js';
 import { buildQian } from './qian.js';
 import { buildGuanyin } from './guanyin.js';
 import { buildStar } from './star.js';
+import { buildAstro } from './astro.js';
 import { buildMbti, mbtiPaper } from './mbti.js';
 import { buildConstitution, constitutionPaper } from './constitution.js';
 import { buildWuyunliuqi } from './wuyunliuqi.js';
@@ -91,6 +92,8 @@ function requireGender(value, who = '') {
 }
 
 const ZIWEI_SCHOOL_KEYS = [
+  // 流派框：一次设满下面十六项（deepseek / zhongzhou），细开关仍可单独覆盖
+  'school',
   'brightnessSchool', 'gengYearSihua', 'tianmaSchool', 'tiankongSchool', 'jiekongSchool',
   'kuiyueSchool', 'tianshiTianshang', 'changshengSchool', 'lateZishi', 'shenzhuSchool',
   'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua', 'sihuaVariant',
@@ -870,6 +873,9 @@ export function compute(input = {}) {
   }
   // 经度整形 + 守卫（非有限 / 超范围 → E_RANGE；数字串 → 数字）
   args = normalizeLongitudes(args);
+  // 纬度与 geo 同一把尺：lon=200 会照样解出一个「上升星座」，lat=95 会被当成
+  // 「极圈内不适用」而不是输入错误——两种都是静默错值，必须在入口拦下。
+  args = normalizeGeo(args);
   // verifyPast 必须在「用它摊开过去流年」之前整形：这段逻辑在 compute() 里，
   // 校验却留在 computeRaw()，数字串 "6" 会先被当成没传、再也没机会排。
   if (args.verifyPast !== undefined && args.verifyPast !== null && args.verifyPast !== '') {
@@ -1290,6 +1296,60 @@ export function normalizeLongitudes(args) {
   return out;
 }
 
+/** 纬度：与经度同一把尺，范围换成 −90…90（北纬为正）。
+ *  没有这把尺时，lat:95 会被 birthAngles 当成「极圈内不适用」——把输入错误伪装成物理限制。 */
+function checkLatitude(value, who = '') {
+  if (value === undefined || value === null || value === '') return undefined;
+  const tag = who ? `${who}的` : '';
+  let n;
+  if (typeof value === 'number') n = value;
+  else if (typeof value === 'string') {
+    const s = value.trim();
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) {
+      throw fail('E_RANGE', `${tag}纬度不是十进制数字：收到「${value}」。纬度写数字即可，例如池州 30.66`);
+    }
+    n = Number(s);
+  } else {
+    throw fail('E_RANGE', `${tag}纬度必须是数字或数字字符串，收到 ${Array.isArray(value) ? 'array' : typeof value}`);
+  }
+  if (!Number.isFinite(n)) throw fail('E_RANGE', `${tag}纬度不是有限数值：收到「${value}」。纬度写十进制数字即可，例如池州 30.66`);
+  if (n < -90 || n > 90) throw fail('E_RANGE', `${tag}纬度要在 −90 到 90 之间（北纬为正），收到 ${n}`);
+  return n;
+}
+
+/**
+ * 纬度与 geo 对象整形：数字串转数字，越界报 E_RANGE。
+ * geo 只认 { lon, lat }——以前它既不校验也不文档化，lon:200 照样解出一个「上升星座」，
+ * 而 lon/lat 写成带引号的数会被 Number.isFinite 判掉、静默没有上升点。
+ * 只给了其中一个时保留那一个：单经度还能算真太阳时，只是没有上升点（下游按缺项说明）。
+ */
+export function normalizeGeo(args) {
+  const lat = checkLatitude(args.latitude);
+  const geoIn = args.geo;
+  let geo;
+  if (geoIn !== undefined && geoIn !== null) {
+    if (typeof geoIn !== 'object' || Array.isArray(geoIn)) {
+      throw fail('E_INPUT', `geo 要是 { lon, lat } 对象（东经为正、北纬为正），收到 ${Array.isArray(geoIn) ? 'array' : typeof geoIn}`);
+    }
+    const lon = checkLongitude(geoIn.lon, 'geo');
+    const la = checkLatitude(geoIn.lat, 'geo');
+    // 只在原对象上改 lon/lat，其余字段（level / note / matched / source）原样留着：
+    // 它们是「这个坐标从哪来」的凭据，界面上要显示「在线解析」还是「按 XX 估算」全靠它。
+    const out = { ...geoIn };
+    if (lon !== undefined) out.lon = lon; else delete out.lon;
+    if (la !== undefined) out.lat = la; else delete out.lat;
+    geo = out.lon !== undefined || out.lat !== undefined ? out : undefined;
+  }
+  const sameGeo = geo === geoIn
+    || (geo && geoIn && geo.lon === geoIn.lon && geo.lat === geoIn.lat
+      && Object.keys(geo).length === Object.keys(geoIn).length);
+  if (lat === args.latitude && sameGeo) return args;
+  const out = { ...args };
+  if (lat !== undefined) out.latitude = lat;
+  if (geo) out.geo = geo; else delete out.geo;
+  return out;
+}
+
 /** 输出档位：缺省 'full'（面板与直接调用保持历史全文）；'lean' 去掉长论述与规则出处原文
  *  （表行给全、名词解释照给）；'brief' 在 lean 上再把表限到 8 行、不给名词解释（不设体积上限）。
  *  工具层在 withInterpret 且未指定时传 brief。 */
@@ -1397,8 +1457,21 @@ function computeRaw(args = {}) {
       nowYear: asOf ? asOf.year : undefined,
       // 时辰未知：三柱模式（时柱不排、精度降到日、摘要首行固定提示）
       hourUnknown: bool(args.hourUnknown),
+      // 只给日期时 parseDateTime 会补 00:00，钟点不是用户给的。把这点传进引擎，
+      // 交节当天才能标出「年月柱有两种可能」——否则整篇解读都建在可能错位的年月柱上。
+      timeMissing: !/[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime || '')),
     });
-    return { ...result, ...(asOf ? { asOf } : {}), precision: dt.precision, summary: baziText(result) };
+    // 交节当天 + 时刻不明：年月柱有两种可能，必须放在盘面最前面。
+    // 后面的旺衰、格局、用神全建立在年月柱上，读者先知道「这是按哪一侧算的」，
+    // 才知道哪些结论需要复核——只写在字段里（jieqi.sameDayTerm）没人看得到。
+    let summary = baziText(result);
+    const sdt = result.jieqi && result.jieqi.sameDayTerm;
+    if (sdt) {
+      summary = `⚠ 出生当天交「${sdt.name}」（${sdt.time}）：时刻不明，年柱与月柱有两种可能——`
+        + `交节前 ${sdt.before.year}年 ${sdt.before.month}月，交节后 ${sdt.after.year}年 ${sdt.after.month}月；`
+        + `本盘按占位时刻算的是「${sdt.placeholder === 'before' ? '交节前' : '交节后'}」那一侧，补上出生时刻才能定。\n${summary}`;
+    }
+    return { ...result, ...(asOf ? { asOf } : {}), precision: dt.precision, summary };
   }
   if (system === 'ziwei') {
     // 命宫由「生月 + 生时支」定：时支未知则整盘无处落脚，没有「大概的紫微盘」这种东西
@@ -1743,13 +1816,36 @@ function computeRaw(args = {}) {
     // 这里必须自己判断「有没有真给时刻」：parseDateTime 会把纯日期补成 00:00，
     // 直接传 dt.hour 等于宣称用户生在中夜，边界日会给出一个假确定答案。
     const hasTime = /[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime));
-    const result = buildStar({
+    // 出生地优先级：显式 longitude/latitude > geo 对象 > 地址查表。
+    // 经度定真太阳时、纬度定哪段黄道升起；两个都手填、不给地址时也必须出上升点——
+    // 以前只认 geo.lon 且要求 Number.isFinite，带引号的「117.5」会静默没有上升星座。
+    const fromAddress = typeof args.address === 'string' && args.address.trim() ? resolveAddress(args.address) : null;
+    const pickNum = (...vals) => vals.find((v) => typeof v === 'number' && Number.isFinite(v));
+    const lonIn = pickNum(args.longitude, args.geo && args.geo.lon, fromAddress && fromAddress.lon);
+    const latIn = pickNum(args.latitude, args.geo && args.geo.lat, fromAddress && fromAddress.lat);
+    const geo = lonIn !== undefined && latIn !== undefined ? { lon: lonIn, lat: latIn } : null;
+    // 填了地址却没解析出经纬度时，把解析器自己的话带给星盘：只说「要出生地」
+    // 会让人以为没填（面板上明明填了），其实是这个地名不在本地城市表里。
+    const geoHint = !geo && fromAddress && !Number.isFinite(fromAddress.lon)
+      ? `${fromAddress.note || '这个地址没查到经纬度'}；也可直接给 longitude + latitude 手填`
+      : null;
+    const input = {
       year: dt.year,
       month: dt.month,
       day: dt.day,
       hour: hasTime ? dt.hour : null,
       minute: hasTime ? dt.minute : null,
-    });
+      geo,
+      ...(geoHint ? { geoHint } : {}),
+    };
+    // buildAstro 只存在于 astro 分块（client.astro.js）。star 分块里它是 undefined，
+    // 于是纯日期查询走的仍是轻量的太阳星座——不能因为「功能加了」就让所有查星座的人
+    // 多下一个月球与上升点的块。
+    if (buildAstro && (hasTime || geo)) {
+      const result = buildAstro(input);
+      return { ...result, summary: starText(result) };
+    }
+    const result = buildStar(input);
     return { ...result, summary: starText(result) };
   }
   if (system === 'wuyunliuqi') {
@@ -1803,6 +1899,8 @@ function computeRaw(args = {}) {
       address: typeof args.address === 'string' ? args.address : undefined,
       geo: args.geo && typeof args.geo === 'object' ? args.geo : undefined,
       hourUnknown: bool(args.hourUnknown),
+      // 与 bazi 同一口径：只给日期时 00:00 是占位，交节当天年月柱会换（见 trend.js 的透传）
+      timeMissing: !/[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime || '')),
     });
     // 趋势没有独立的 dayun 字段（大运在 buildTrend 内部用），所以精度标记挂在结果顶层
     return {
@@ -2021,21 +2119,52 @@ function guanyinText(r) {
 /** 星座文本 */
 function starText(r) {
   const s = r.sign;
+  const a = r.astro;
   const at = r.meta.time
     ? `${r.meta.date} ${r.meta.time}${r.meta.precision === 'hour' ? '（只给到小时）' : ''}`
     : `${r.meta.date}（未给时刻）`;
-  return [
+  const lines = [
     `【星座】${at}　${s.name}（${s.element}·守护星${s.planet}）`,
     `太阳黄经 ${s.longitude}°（${s.name}内 ${s.degree}°）　本次换宫：${s.range}`,
     s.provisional
       ? `※ 这一${r.meta.precision === 'hour' ? '小时' : '天'}里太阳在 ${s.alternatives[0].at} 换宫：此前是${s.alternatives[0].name}，此后是${s.alternatives[1].name}；补到分钟才能定。`
       : '',
     `关键词：${s.keywords}　契合：${s.compatible}`,
+  ];
+  if (a) {
+    const m = a.moon;
+    // 月亮与太阳用同一种写法：黄经 + 座内度数（+ 落宫）。以前月亮只印黄经，
+    // 读的人得自己减 30 的倍数才知道它在这座的第几度。
+    lines.push(`月亮：${m.name} ${m.longitude}°（座内 ${m.degree}°${m.house ? `｜第 ${m.house} 宫` : ''}）`);
+    if (m.text) lines.push(`　月亮基调：${m.text}`);
+    if (m.provisional) {
+      lines.push(`※ 这段时刻里月亮正在换宫（${m.alternatives[0]} → ${m.alternatives[1]}，换宫点 ${m.crossAt}），更准的时刻才能定。`);
+    }
+    const p = a.phase;
+    lines.push(`月相：${p.name}　日月黄经差 ${p.elongation}°　照亮 ${p.illumination < 0.1 ? '不足 0.1' : p.illumination}%　月龄 ${p.ageDays} 天（周期 ${p.cycleDays} 天）`);
+    lines.push(`朔望：上次朔 ${p.prevNew}　下次朔 ${p.nextNew}　下次望 ${p.nextFull}`);
+    if (a.angles) {
+      const g = a.angles;
+      lines.push(`上升：${g.ascendant.name} ${g.ascendant.longitude}°（座内 ${g.ascendant.degree}°）　天顶：${g.mc.name} ${g.mc.longitude}°（座内 ${g.mc.degree}°）`);
+      if (g.ascendant.text) lines.push(`　上升印象：${g.ascendant.text}`);
+      // 四角在等宫制里恒为「上升点 + 0/90/180/270」，印四个相同度数只会让人以为算错了；
+      // 改成印月亮所在宫的含义——那才是这张卡上真正多出来的信息。
+      const mh = g.houses.find((h) => h.house === m.house);
+      lines.push(`太阳落第 ${a.sun.house} 宫　月亮落第 ${m.house} 宫（${mh ? mh.means : ''}）`);
+    }
+    for (const miss of a.missing) lines.push(`※ 未出「${miss.what}」：${miss.why}`);
+  }
+  lines.push(
     r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}`).join('\n'),
     `幸运色：${r.daily.luckyColor}　幸运数字：${r.daily.luckyNumber}`,
-    `口径：${r.meta.caliber}`,
-    '星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
-  ].filter(Boolean).join('\n');
+    `口径：${a ? a.caliber : r.meta.caliber}`,
+    // 两种路径的免责句写同一句：只给日期时说「四维星级」会让人回头找「哪四维」（确实有，
+    // 但盘上没印），不如统一口径，星级那四行自己就在上面。
+    a
+      ? '月亮与上升是占星体系的位置标记；可核对的是黄经、宫头与月相时刻——拿一份星历就能复核。四维星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。'
+      : '星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
+  );
+  return lines.filter(Boolean).join('\n');
 }
 
 /** 公农历互转文本 */

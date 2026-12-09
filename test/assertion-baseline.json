@@ -1,6 +1,6 @@
 {
   "note": "各测试文件的 PASS 条数基线；少于基线即失败。更新请跑 node tools/check-assertions.mjs --update 并在提交信息里说明理由。",
-  "total": 23039,
+  "total": 23368,
   "files": {
     "a11y-semantic.test.mjs": {
       "pass": 26,
@@ -40,6 +40,10 @@
     },
     "ask.test.mjs": {
       "pass": 93,
+      "fail": 0
+    },
+    "astro.test.mjs": {
+      "pass": 39,
       "fail": 0
     },
     "autopublish.test.mjs": {
@@ -195,7 +199,7 @@
       "fail": 0
     },
     "bazi.test.mjs": {
-      "pass": 16,
+      "pass": 26,
       "fail": 0
     },
     "bool-flags.test.mjs": {
@@ -206,8 +210,12 @@
       "pass": 116,
       "fail": 0
     },
+    "brightness.test.mjs": {
+      "pass": 82,
+      "fail": 0
+    },
     "bundle-budget.test.mjs": {
-      "pass": 86,
+      "pass": 89,
       "fail": 0
     },
     "bzform.test.mjs": {
@@ -223,7 +231,7 @@
       "fail": 0
     },
     "caliber-diff.test.mjs": {
-      "pass": 279,
+      "pass": 285,
       "fail": 0
     },
     "caliber.test.mjs": {
@@ -231,11 +239,11 @@
       "fail": 0
     },
     "cases-store.test.mjs": {
-      "pass": 73,
+      "pass": 100,
       "fail": 0
     },
     "check-eol.test.mjs": {
-      "pass": 39,
+      "pass": 43,
       "fail": 0
     },
     "chenggu-embed.test.mjs": {
@@ -247,7 +255,7 @@
       "fail": 0
     },
     "chunks.test.mjs": {
-      "pass": 190,
+      "pass": 200,
       "fail": 0
     },
     "citations.test.mjs": {
@@ -383,7 +391,7 @@
       "fail": 0
     },
     "features.test.mjs": {
-      "pass": 42,
+      "pass": 45,
       "fail": 0
     },
     "feedback-report.test.mjs": {
@@ -424,6 +432,10 @@
     },
     "full-read.test.mjs": {
       "pass": 16,
+      "fail": 0
+    },
+    "fushen.test.mjs": {
+      "pass": 11,
       "fail": 0
     },
     "fuzz.test.mjs": {
@@ -583,7 +595,7 @@
       "fail": 0
     },
     "meihua.test.mjs": {
-      "pass": 24,
+      "pass": 28,
       "fail": 0
     },
     "meta-fold.test.mjs": {
@@ -592,6 +604,10 @@
     },
     "metrics.test.mjs": {
       "pass": 15,
+      "fail": 0
+    },
+    "mutagen.test.mjs": {
+      "pass": 80,
       "fail": 0
     },
     "name-surname-lib.test.mjs": {
@@ -698,6 +714,14 @@
       "pass": 5,
       "fail": 0
     },
+    "qimen-ju.test.mjs": {
+      "pass": 13,
+      "fail": 0
+    },
+    "qimen-plate.test.mjs": {
+      "pass": 17,
+      "fail": 0
+    },
     "qimen-rules.test.mjs": {
       "pass": 56,
       "fail": 0
@@ -767,7 +791,7 @@
       "fail": 0
     },
     "schema-budget.test.mjs": {
-      "pass": 30,
+      "pass": 31,
       "fail": 0
     },
     "school-rulings.test.mjs": {
@@ -983,7 +1007,7 @@
       "fail": 0
     },
     "ziwei-brightness-ref.test.mjs": {
-      "pass": 44,
+      "pass": 48,
       "fail": 0
     },
     "ziwei-doujun-ref.test.mjs": {
@@ -1023,7 +1047,7 @@
       "fail": 0
     },
     "ziwei-schools.test.mjs": {
-      "pass": 184,
+      "pass": 199,
       "fail": 0
     },
     "ziwei-shenzhu.test.mjs": {

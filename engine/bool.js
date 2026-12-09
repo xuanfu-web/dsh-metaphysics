@@ -106,7 +106,7 @@ export function canonicalFlags(args) {
 
 /** schema 里 type 为 number / integer 的顶层键（options 由工具层摊平到顶层） */
 export const NUMERIC_KEYS = [
-  'hour', 'minute', 'longitude', 'verifyPast', 'seed',
+  'hour', 'minute', 'longitude', 'latitude', 'verifyPast', 'seed',
   'days', 'lunarYear', 'lunarMonth', 'lunarDay',
   'num1', 'num2', 'num3', 'upper', 'lower', 'changing',
   'count', 'toAge', 'fortuneYear', 'period', 'limit',

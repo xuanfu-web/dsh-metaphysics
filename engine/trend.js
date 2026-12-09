@@ -117,6 +117,8 @@ export function buildTrend(input) {
     // 时辰未知必须一路传到 buildBazi：它在内部统一按正午占位并收回时柱。
     // 少了这一个键，摘要写着「按正午暂算」，旺衰却按 00:00 算成了另一档。
     hourUnknown: bool(input.hourUnknown),
+    // 只给日期时 00:00 是占位：与 hourUnknown 同一类，交节当天年月柱会换
+    timeMissing: bool(input.timeMissing),
     gender,
     lateZi: bool(input.lateZi, true),
     trueSolar: bool(input.trueSolar, true),

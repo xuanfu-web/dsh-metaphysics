@@ -183,7 +183,7 @@ const cases = {
   zeri: { system: 'zeri', startDate: '2026-10-31', task: '开业', days: 5 },
   chenggu: { system: 'chenggu', datetime: '1990-05-12T14:30', gender: 'female' },
   xiaoliuren: { system: 'xiaoliuren', mode: 'time', datetime: '2026-10-31T12:00' },
-  star: { system: 'star', datetime: '1990-05-12T00:00' },
+  star: { system: 'star', datetime: '1990-05-12' },
   mbti: { system: 'mbti', answers: [3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1] },
 };
 
@@ -201,6 +201,17 @@ for (const [tab, args] of Object.entries(cases)) {
   }
 }
 ok('19 个体系的分块引擎与源码逐字节一致', same === 19, `一致 ${same}/19${diffs.length ? '，差异 ' + diffs.join('；') : ''}`);
+// 星盘块（astro）：月亮 / 上升 / 十二宫只在这一块里。
+// 与 star 块的结果**有意不同**——纯日期查询走 star 块只出太阳，带时刻或地点才取 astro 块。
+// 所以这里必须先 ensureEngine('astro') 再比，拿 star 块的结果去比只会得到一个假差异。
+await sandbox.window.__mpEnsureEngine('astro');
+const astroArgs = { system: 'star', datetime: '1990-10-23T18:00', geo: { lon: 116.41, lat: 39.9 } };
+const astroSrc = srcEngine.compute(astroArgs);
+ok('星盘（月亮 / 上升 / 十二宫）在 astro 分块内与源码一致',
+  JSON.stringify(astroSrc) === JSON.stringify(sandbox.window.Engine.compute(astroArgs)));
+ok('astro 块真的解出了上升点与月亮', !!(astroSrc.astro && astroSrc.astro.angles && astroSrc.astro.moon), JSON.stringify(Object.keys(astroSrc.astro || {})));
+// 星盘只要核心层：它没有 interpret，不该为了排一张星盘去多下 179KB 的解释栈
+ok('星盘块只取核心层', JSON.stringify(sharedTiersOf('astro')) === '["core"]', JSON.stringify(sharedTiersOf('astro')));
 // 合盘有八字/紫微两条路径，紫微合盘也要在 hepan 分块里复算一致
 await sandbox.window.__mpEnsureEngine('hepan');
 const hpZiwei = { system: 'hepan', chart: 'ziwei', datetime: '1990-05-12T14:30', gender: 'female', partner: { datetime: '1992-08-15T10:00', gender: 'female', trueSolar: true } };

@@ -14,7 +14,7 @@ const unreleasedLine = () =>
 
 const root = path.resolve(import.meta.dirname, '..');
 const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'tiaohou', 'qiongtong',
-  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage-verdict', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'timing', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify-record', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
+  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage-verdict', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren', 'hepan', 'timing', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'moon', 'ascendant', 'astro-text', 'astro', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify-record', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
 
 export const MODULE_ORDER = ORDER;
 
@@ -113,6 +113,12 @@ export const CHUNKS = {
   qian: { tabs: ['qian'], modules: [...COMMON, 'classics', 'qian', ...BRIEF, ...ASK] },
   guanyin: { tabs: ['guanyin'], modules: [...COMMON, 'classics', 'guanyin-data', 'guanyin', ...BRIEF, ...ASK] },
   star: { tabs: ['star'], modules: [...COMMON, 'classics', 'star', ...BRIEF, ...ASK] },
+  // 星盘（0.90.6）：月亮 / 上升 / 十二宫 / 月相。**不进** star 块——那块 cap 34KB 已用到 32.4，
+  // 而月球周期项表与恒星时都只服务「给了出生时刻或出生地」的人：纯日期查太阳星座的人
+  // 不该为一个从没用到的月亮多下一块。所以单独成块，由前端在需要时显式补载。
+  // tabs 写的 'astro' 不是真 tab（面板上没有这个入口）：CHUNK_OF_TAB 靠它生成
+  // __MP_CHUNKS__['astro']，ensureEngine('astro') 才能取到这个文件——与 chenggu 同一个手法。
+  astro: { tabs: ['astro'], modules: [...COMMON, 'classics', 'star', 'moon', 'ascendant', 'astro-text', 'astro', ...BRIEF, ...ASK] },
   mbti: { tabs: ['mbti'], modules: [...COMMON, 'classics', 'mbti', ...BRIEF, ...ASK] },
   constitution: { tabs: ['constitution'], modules: [...COMMON, 'classics', 'constitution', ...BRIEF, ...ASK] },
   wuyunliuqi: { tabs: ['wuyunliuqi'], modules: [...COMMON, 'classics', 'wuyunliuqi', ...BRIEF, ...ASK] },

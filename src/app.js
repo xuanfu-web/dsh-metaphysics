@@ -35,36 +35,13 @@ function saveHistory(list) {
     if (window.localStorage) window.localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 20)));
   } catch (e) { /* 隐私模式或配额满：静默降级，不影响排盘 */ }
 }
-const sameEntry = (a, b) =>
-  a.kind === b.kind && a.date === b.date && a.time === b.time && a.gender === b.gender
-  && !!a.hourUnknown === !!b.hourUnknown
-  // 真太阳时 / 晚子时也换一张盘：缺字段的旧条目按默认（都开）处理
-  && (a.trueSolar !== false) === (b.trueSolar !== false)
-  && (a.lateZi !== false) === (b.lateZi !== false)
-  && a.address === b.address && a.lines === b.lines && a.question === b.question
-  && a.mhMode === b.mhMode && a.upper === b.upper && a.lower === b.lower
-  // 方向 / 牌阵 / 动爻也换一张结果：漏比就会把两条不同的盘当成重复条目顶掉
-  && a.direction === b.direction && a.spread === b.spread && a.changing === b.changing
-  // 各体系自己的参数（流派、事项、起卦方式等）各比各的；旧条目缺字段时两边都是 undefined
-  && (a.kind !== 'qimen' || (a.qimenRule === b.qimenRule && a.qLateZi === b.qLateZi))
-  && (a.kind !== 'zeri' || (a.task === b.task && a.days === b.days
-    && a.shengXiao === b.shengXiao && a.zCand === b.zCand))
-  && (a.kind !== 'xiaoliuren' || (a.xlrMode === b.xlrMode
-    && a.num1 === b.num1 && a.num2 === b.num2 && a.num3 === b.num3))
-  && (a.kind !== 'trend' || a.toAge === b.toAge)
-  && (a.kind !== 'fengshui' || (a.fsMode === b.fsMode && a.fsPeriod === b.fsPeriod
-    && a.sitting === b.sitting && a.facing === b.facing))
-  && (a.kind !== 'name' || (a.nnMode === b.nnMode && a.surname === b.surname
-    && a.givenName === b.givenName && a.limitN === b.limitN))
-  && (a.kind !== 'convert' || (a.convMode === b.convMode
-    && a.lunarDate === b.lunarDate && !!a.leapMonth === !!b.leapMonth))
-  // 合盘换了对方的生日就是另一张盘，不能被当成重复条目顶掉
-  && (a.kind !== 'hepan' || (a.hpChart === b.hpChart
-    && a.partnerDate === b.partnerDate && a.partnerTime === b.partnerTime
-    && a.partnerGender === b.partnerGender && a.partnerAddress === b.partnerAddress
-    && !!a.thirdOn === !!b.thirdOn
-    && a.p2Date === b.p2Date && a.p2Time === b.p2Time
-    && a.p2Gender === b.p2Gender && a.p2Address === b.p2Address));
+// 判等规则在共用层 src/panel-kit.js（pp.sameEntry）：历史记录与卦例库同一把尺。
+// 以前两边各写一份，卦例库那份漏比性别/地点/两个开关/体系参数，一分钟内两张
+// 不同的盘会被并成一张；现在只在这里取用，改一处两边都生效。
+// 共用层没加载时退成「都不算重复」——宁可多存一条，也不静默吞盘。
+const sameEntry = window.__PP && typeof window.__PP.sameEntry === 'function'
+  ? window.__PP.sameEntry
+  : () => false;
 
 /** 历史条目的显示文案：一屏能看出是哪个盘 */
 function HISTORY_LABEL(kind, r) {
@@ -664,7 +641,7 @@ const TABS = [
   { k: 'convert', label: '农历', timeLabel: '', hint: '公农历互转：公历生日可反查农历；只知道农历生日时，可转成公历再排盘。' },
   { k: 'zeri', label: '择日', timeLabel: '', hint: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。' },
   { k: 'xiaoliuren', label: '小六壬', timeLabel: '起课时刻', hint: '小六壬用农历月/日/时掐指，也可用三个随机数起课。' },
-  { k: 'star', label: '星座', timeLabel: '', hint: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。星级由日期哈希生成，是娱乐项。' },
+  { k: 'star', label: '星座', timeLabel: '出生时刻（可选）', hint: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。填了出生时刻才出月亮星座与月相，再填出生地才有上升星座。星级由日期哈希生成，是娱乐项。' },
   { k: 'mbti', label: '人格', timeLabel: '', hint: '十六型人格是 24 道自我报告题的 MBTI 风格测算：4 题一页，按 1–5 打分，答满 12 题即可看结果；只作自我参照，不是官方量表。' },
   { k: 'constitution', label: '体质', timeLabel: '', hint: '中医体质是九种体质各 5 题的自评问卷（共 45 题，1 没有 / 5 总是），按转化分判主次体质并给调养方向；不是医学诊断。' },
     { k: 'wuyunliuqi', label: '运气', timeLabel: '', hint: '五运六气按大寒分年：中运、司天在泉、六步。' },
@@ -1227,9 +1204,14 @@ function App() {
     || tab === 'trend' || tab === 'fengshui' || tab === 'name';
   const timeKind = kindOf(tab);
   const usesTimeInput = !(tab === 'meihua' && mhMode === 'number');
+  // 星座是「出生盘」但不是必填盘：日期必填，时刻与出生地是可选项——
+  // 给了时刻才算月亮星座，给了地点才算上升星座与十二宫。所以它既不是 birth（不逼你填），
+  // 也不是 date（它不是「查今天的黄历」）。单独一个 boolean 比新开一档 TIME_KIND 安全：
+  // 那一档被十几处按「birth / cast / none / date 四选一」写的逻辑依赖着。
+  const natalLike = isBirth || tab === 'star';
   // 人格问卷与日期无关：留着起卦日期/时刻只会让人以为要填生辰
   const showDate = tab !== 'tarot' && tab !== 'mbti' && tab !== 'constitution' && tab !== 'guanyin' && usesTimeInput;
-  const showTime = showDate && timeKind !== 'date';
+  const showTime = showDate && (timeKind !== 'date' || tab === 'star');
   const showDT = showTime;
 
   const run = async (kind, override, modeOverride, over) => {
@@ -1260,7 +1242,11 @@ function App() {
       let engineCached = null;
       setEngineLoading(true);
       try {
-        await ensureEngine(k);
+        // 星座分两块：只查太阳星座（client.star.js，纯日期就够）与星盘（client.astro.js，
+        // 月亮 / 上升 / 十二宫）。只有填了时刻或出生地才去取后者——没填的人不该为
+        // 一个月亮多下 36KB，而填了的人必须拿到它，否则面板上会「有输入没结果」。
+        const engineKey = k === 'star' && (addressV.trim() || (dt && dt.time)) ? 'astro' : k;
+        await ensureEngine(engineKey);
         const load = window.__MP_LAST_LOAD;
         engineMs = load && typeof load.ms === 'number' ? load.ms : mpNow() - runStart;
         engineCached = load && typeof load.cached === 'boolean' ? load.cached : null;
@@ -1284,7 +1270,23 @@ function App() {
       // 星座只收日期：界面上没有出生时刻这个输入框，把默认的 14:30 一起送进去
       // 等于宣称用户生在那个钟点，正好落在换宫那天就会给出一个假的确定答案。
       // 引擎那边「没时刻」是合法的（按当日 12:00 取宫并在跨宫日标两种可能）。
-      if (k !== 'tarot' && k !== 'guanyin') args.datetime = k === 'star' ? dt.date : datetime;
+      // 0.90.6 起星座多了可选时刻：填了就照送，没填仍只送日期（星盘块据此决定出不出月亮）。
+      if (k !== 'tarot' && k !== 'guanyin') {
+        args.datetime = k === 'star'
+          ? (dt && dt.time ? `${dt.date}T${dt.time}` : dt.date)
+          : datetime;
+      }
+      // 星座的出生地只用来解上升点，本地城市表就够，不联网 geocode：
+      // 星盘不像八字那样要真太阳时，城市级经度差一分钟以内不影响宫头到度。
+      if (k === 'star' && addressV.trim()) {
+        try {
+          const g = Engine.resolveAddress(addressV.trim());
+          if (g && typeof g.lon === 'number') {
+            args.geo = { lon: g.lon, lat: g.lat };
+            args.address = addressV.trim();
+          }
+        } catch (e) { console.error('[metaphysics] 星座地址解析失败，按无出生地处理', e); }
+      }
       // 人生K线也是出生盘：出生地决定真太阳时，落进时柱后会改变整条运程
       if (k === 'bazi' || k === 'ziwei' || k === 'hepan' || k === 'trend') {
         // 合盘的主方同样需要性别与出生地：漏掉这两个字段会让合盘拿不到性别（引擎已改为必填），
@@ -1697,7 +1699,11 @@ STATS.cacheHits++;
     // 灵签不自动摇：先让人看清「一事一签」的用法，想抽再点签筒
     if (next === 'guanyin') { setResult(null); return; }
     if (k === 'none') { run(next); return; } // 塔罗不看时间，直接抽牌（与 web-ui 一致）
-    const v = manual[k] || (k === 'cast' || k === 'date' ? nowParts() : { date: SAMPLE.date, time: SAMPLE.time });
+    const v = manual[k] || (k === 'star'
+      // 星座默认**不带**时刻：它只查太阳星座时不需要时刻，而现在几点会被引擎当成出生钟点
+      // （填了出生地时还会算出一个不属于你的上升星座）。要算星盘的自己填。
+      ? { date: nowParts().date, time: '' }
+      : (k === 'cast' || k === 'date' ? nowParts() : { date: SAMPLE.date, time: SAMPLE.time }));
     setDate(v.date);
     setTime(v.time);
     run(next, v);
@@ -2822,7 +2828,7 @@ STATS.cacheHits++;
       }),
       h(SeatSwitch),
       h('div', { className: 'mp-row' },
-        showDate ? field(isBirth ? '出生日期（公历）' : timeKind === 'date' ? '日期（公历）' : '起卦日期（公历）',
+        showDate ? field(natalLike ? '出生日期（公历）' : timeKind === 'date' ? '日期（公历）' : '起卦日期（公历）',
           h(DateInput, {
             value: date,
             onChange: editDate,
@@ -2830,7 +2836,7 @@ STATS.cacheHits++;
           })) : null,
         // 勾了「时辰未知」就把钟点灰掉：run 里用的是写死的 12:00，
         // 灰掉之前只判 bazi 会让 trend 上的钟点看着能改、改了却不进盘
-        showTime ? field(isBirth ? '出生时刻' : '起卦时刻',
+        showTime ? field(tab === 'star' ? '出生时刻（可选）' : isBirth ? '出生时刻' : '起卦时刻',
           h('input', { className: 'mp-input', type: 'time', value: time, disabled: hourUnknown && (tab === 'bazi' || tab === 'trend'), onChange: (e) => editTime(e.target.value) })) : null,
         // 时辰未知：只给八字与人生 K 线。紫微/合盘没有时支整盘不成立，不提供这个勾选
         (tab === 'bazi' || tab === 'trend') ? h('label', { className: 'mp-chk', title: '不知道出生时辰时勾这里：不排时柱，起运按日估算，结果首行会写明' },
@@ -2841,7 +2847,7 @@ STATS.cacheHits++;
         isBirth ? field('性别', h('select', {
           className: 'mp-input', value: gender, onChange: (e) => setGender(e.target.value),
         }, h('option', { value: 'female' }, '女'), h('option', { value: 'male' }, '男'))) : null,
-        isBirth ? field('出生地（省/市即可）', h('input', {
+        natalLike ? field(tab === 'star' ? '出生地（可选，用于上升星座）' : '出生地（省/市即可）', h('input', {
           className: 'mp-input', placeholder: '如 河北石家庄 / 成都', value: address,
           onChange: (e) => setAddress(e.target.value),
         })) : null,

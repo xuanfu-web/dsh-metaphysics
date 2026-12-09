@@ -23312,6 +23312,7 @@
             "note": null
           },
           "schools": {
+            "school": "deepseek",
             "brightnessSchool": "default",
             "gengYearSihua": "GYWYT",
             "tianmaSchool": "year-branch",
@@ -23331,6 +23332,7 @@
           }
         },
         "schools": {
+          "school": "deepseek",
           "brightnessSchool": "default",
           "gengYearSihua": "GYWYT",
           "tianmaSchool": "year-branch",
@@ -23451,19 +23453,22 @@
               {
                 "name": "天梁",
                 "type": "主星",
-                "brightness": "陷"
+                "brightness": "得"
               },
               {
                 "name": "陀罗",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天哭",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "不"
               },
               {
                 "name": "龙池",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -23519,11 +23524,13 @@
               },
               {
                 "name": "天刑",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "三台",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -23576,11 +23583,13 @@
               },
               {
                 "name": "右弼",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "陷"
               },
               {
                 "name": "地劫",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -23631,15 +23640,18 @@
               },
               {
                 "name": "红鸾",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "孤辰",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "铃星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -23681,7 +23693,7 @@
               {
                 "name": "太阳",
                 "type": "主星",
-                "brightness": "陷"
+                "brightness": "不"
               },
               {
                 "name": "太阴",
@@ -23691,11 +23703,13 @@
               },
               {
                 "name": "华盖",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "陷"
               },
               {
                 "name": "破碎",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -23751,11 +23765,13 @@
               },
               {
                 "name": "天贵",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "天使",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -23807,15 +23823,18 @@
               },
               {
                 "name": "左辅",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "不"
               },
               {
                 "name": "天魁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "天马",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -23865,19 +23884,23 @@
               },
               {
                 "name": "寡宿",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "八座",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "恩光",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "天伤",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -23918,11 +23941,13 @@
             "stars": [
               {
                 "name": "天钺",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "凤阁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -23968,15 +23993,18 @@
               },
               {
                 "name": "文曲",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "得"
               },
               {
                 "name": "天喜",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "天姚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -24017,19 +24045,23 @@
             "stars": [
               {
                 "name": "擎羊",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "天虚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "火星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "利"
               },
               {
                 "name": "地空",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -24075,7 +24107,8 @@
               },
               {
                 "name": "文昌",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "陷"
               },
               {
                 "name": "封诰",
@@ -24083,11 +24116,13 @@
               },
               {
                 "name": "禄存",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "咸池",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -28028,7 +28063,7 @@
             "火六局",
             "身宫落财帛"
           ],
-          "lead": "命宫在巳，坐天梁（不太稳）；身宫落在财帛。底色是老成，愿意护着别人。没有完整成套的格局，这一盘更多看单颗星的性质，少看组合。",
+          "lead": "命宫在巳，坐天梁；身宫落在财帛。底色是老成，愿意护着别人。没有完整成套的格局，这一盘更多看单颗星的性质，少看组合。",
           "sections": [
             {
               "h": "这张盘的因从哪来",
@@ -28096,6 +28131,7 @@
             "note": "检出自 1990-04-15 至 1990-09-16 的中国夏令时：出生钟面时间已减 1 小时校正"
           },
           "schools": {
+            "school": "deepseek",
             "brightnessSchool": "default",
             "gengYearSihua": "GYWYT",
             "tianmaSchool": "year-branch",
@@ -28115,6 +28151,7 @@
           }
         },
         "schools": {
+          "school": "deepseek",
           "brightnessSchool": "default",
           "gengYearSihua": "GYWYT",
           "tianmaSchool": "year-branch",
@@ -28239,15 +28276,18 @@
               },
               {
                 "name": "龙池",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "陷"
               },
               {
                 "name": "华盖",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               },
               {
                 "name": "铃星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -28297,11 +28337,13 @@
               },
               {
                 "name": "擎羊",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "红鸾",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -28342,19 +28384,23 @@
             "stars": [
               {
                 "name": "禄存",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "天马",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "孤辰",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "火星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -28405,23 +28451,28 @@
               },
               {
                 "name": "左辅",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "右弼",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "陀罗",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "天钺",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "恩光",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -28472,7 +28523,8 @@
               },
               {
                 "name": "地劫",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -28513,11 +28565,13 @@
             "stars": [
               {
                 "name": "破碎",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天使",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -28564,19 +28618,23 @@
               },
               {
                 "name": "凤阁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "陷"
               },
               {
                 "name": "寡宿",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天姚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "地空",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -28629,27 +28687,32 @@
               {
                 "name": "七杀",
                 "type": "主星",
-                "brightness": "陷"
+                "brightness": "旺"
               },
               {
                 "name": "文昌",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "利"
               },
               {
                 "name": "天喜",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "咸池",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "天贵",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "天伤",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -28696,7 +28759,7 @@
               {
                 "name": "天同",
                 "type": "主星",
-                "brightness": "旺",
+                "brightness": "利",
                 "mutagen": "忌"
               },
               {
@@ -28706,7 +28769,8 @@
               },
               {
                 "name": "八座",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -28756,7 +28820,8 @@
               },
               {
                 "name": "天魁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -28802,19 +28867,23 @@
               },
               {
                 "name": "天哭",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "天虚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天刑",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "三台",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -28865,7 +28934,8 @@
               },
               {
                 "name": "文曲",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -32926,6 +32996,7 @@
             "note": null
           },
           "schools": {
+            "school": "deepseek",
             "brightnessSchool": "default",
             "gengYearSihua": "GYWYT",
             "tianmaSchool": "year-branch",
@@ -32945,6 +33016,7 @@
           }
         },
         "schools": {
+          "school": "deepseek",
           "brightnessSchool": "default",
           "gengYearSihua": "GYWYT",
           "tianmaSchool": "year-branch",
@@ -33076,19 +33148,23 @@
               },
               {
                 "name": "天魁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "寡宿",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "破碎",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天姚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -33140,7 +33216,8 @@
               },
               {
                 "name": "地劫",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -33186,15 +33263,18 @@
               },
               {
                 "name": "红鸾",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "恩光",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "不"
               },
               {
                 "name": "铃星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "利"
               }
             ],
             "shensha": {
@@ -33236,15 +33316,18 @@
               {
                 "name": "右弼",
                 "type": "辅星",
+                "brightness": "庙",
                 "mutagen": "科"
               },
               {
                 "name": "天虚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "地空",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -33295,15 +33378,18 @@
               },
               {
                 "name": "文昌",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "咸池",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "天刑",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -33349,11 +33435,13 @@
             "stars": [
               {
                 "name": "龙池",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "天使",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -33398,19 +33486,23 @@
               },
               {
                 "name": "天钺",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "三台",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "八座",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "天贵",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -33451,15 +33543,18 @@
             "stars": [
               {
                 "name": "擎羊",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "凤阁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "天伤",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -33510,19 +33605,23 @@
               },
               {
                 "name": "文曲",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "禄存",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "天喜",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "孤辰",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -33564,7 +33663,7 @@
               {
                 "name": "天机",
                 "type": "主星",
-                "brightness": "庙",
+                "brightness": "利",
                 "mutagen": "忌"
               },
               {
@@ -33574,15 +33673,18 @@
               },
               {
                 "name": "左辅",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "陀罗",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "华盖",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -33629,7 +33731,7 @@
               {
                 "name": "天相",
                 "type": "主星",
-                "brightness": "平"
+                "brightness": "陷"
               },
               {
                 "name": "封诰",
@@ -33637,7 +33739,8 @@
               },
               {
                 "name": "火星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "利"
               }
             ],
             "shensha": {
@@ -33688,11 +33791,13 @@
               },
               {
                 "name": "天哭",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               },
               {
                 "name": "天马",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -37821,6 +37926,7 @@
             "note": null
           },
           "schools": {
+            "school": "deepseek",
             "brightnessSchool": "default",
             "gengYearSihua": "GYWYT",
             "tianmaSchool": "year-branch",
@@ -37840,6 +37946,7 @@
           }
         },
         "schools": {
+          "school": "deepseek",
           "brightnessSchool": "default",
           "gengYearSihua": "GYWYT",
           "tianmaSchool": "year-branch",
@@ -37960,11 +38067,13 @@
               },
               {
                 "name": "文昌",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "得"
               },
               {
                 "name": "左辅",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "旺"
               },
               {
                 "name": "封诰",
@@ -37972,7 +38081,8 @@
               },
               {
                 "name": "凤阁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -38019,19 +38129,23 @@
               },
               {
                 "name": "天喜",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "孤辰",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天贵",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "火星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "利"
               }
             ],
             "shensha": {
@@ -38078,11 +38192,13 @@
               },
               {
                 "name": "华盖",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               },
               {
                 "name": "三台",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -38129,19 +38245,23 @@
               },
               {
                 "name": "擎羊",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天姚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "恩光",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "陷"
               },
               {
                 "name": "地劫",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -38187,15 +38307,18 @@
               },
               {
                 "name": "禄存",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "天哭",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "天马",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -38241,19 +38364,23 @@
               },
               {
                 "name": "陀罗",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "天钺",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "寡宿",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "不"
               },
               {
                 "name": "天使",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -38346,15 +38473,18 @@
               },
               {
                 "name": "红鸾",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "天刑",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天伤",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -38409,11 +38539,13 @@
               },
               {
                 "name": "天虚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "八座",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -38460,7 +38592,8 @@
               },
               {
                 "name": "咸池",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -38502,7 +38635,7 @@
               {
                 "name": "紫微",
                 "type": "主星",
-                "brightness": "庙"
+                "brightness": "旺"
               },
               {
                 "name": "天府",
@@ -38511,15 +38644,18 @@
               },
               {
                 "name": "文曲",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "平"
               },
               {
                 "name": "右弼",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "旺"
               },
               {
                 "name": "龙池",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -38570,19 +38706,23 @@
               },
               {
                 "name": "天魁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "破碎",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "铃星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "得"
               },
               {
                 "name": "地空",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -42603,6 +42743,7 @@
             "note": null
           },
           "schools": {
+            "school": "deepseek",
             "brightnessSchool": "default",
             "gengYearSihua": "GYWYT",
             "tianmaSchool": "year-branch",
@@ -42622,6 +42763,7 @@
           }
         },
         "schools": {
+          "school": "deepseek",
           "brightnessSchool": "default",
           "gengYearSihua": "GYWYT",
           "tianmaSchool": "year-branch",
@@ -42744,11 +42886,13 @@
               },
               {
                 "name": "右弼",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "擎羊",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -42795,19 +42939,23 @@
               },
               {
                 "name": "禄存",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "天虚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "天刑",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               },
               {
                 "name": "地劫",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -42849,7 +42997,7 @@
               {
                 "name": "紫微",
                 "type": "主星",
-                "brightness": "庙",
+                "brightness": "旺",
                 "mutagen": "科"
               },
               {
@@ -42859,11 +43007,13 @@
               },
               {
                 "name": "陀罗",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "铃星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -42910,23 +43060,28 @@
               },
               {
                 "name": "龙池",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "凤阁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "华盖",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "陷"
               },
               {
                 "name": "三台",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "八座",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               }
             ],
             "shensha": {
@@ -42972,11 +43127,13 @@
               },
               {
                 "name": "天魁",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "天喜",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -43022,15 +43179,18 @@
               },
               {
                 "name": "天马",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               },
               {
                 "name": "孤辰",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               },
               {
                 "name": "天使",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -43076,7 +43236,8 @@
               },
               {
                 "name": "左辅",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "庙"
               },
               {
                 "name": "台辅",
@@ -43084,7 +43245,8 @@
               },
               {
                 "name": "天贵",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               }
             ],
             "shensha": {
@@ -43130,11 +43292,13 @@
               },
               {
                 "name": "天哭",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "不"
               },
               {
                 "name": "天伤",
-                "type": "杂曜"
+                "type": "杂曜",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -43180,15 +43344,18 @@
               },
               {
                 "name": "文曲",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "得"
               },
               {
                 "name": "天钺",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "庙"
               },
               {
                 "name": "恩光",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -43235,19 +43402,23 @@
               },
               {
                 "name": "寡宿",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "不"
               },
               {
                 "name": "天姚",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "旺"
               },
               {
                 "name": "火星",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "利"
               },
               {
                 "name": "地空",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "平"
               }
             ],
             "shensha": {
@@ -43298,7 +43469,8 @@
               },
               {
                 "name": "文昌",
-                "type": "辅星"
+                "type": "辅星",
+                "brightness": "陷"
               },
               {
                 "name": "封诰",
@@ -43306,11 +43478,13 @@
               },
               {
                 "name": "红鸾",
-                "type": "吉星"
+                "type": "吉星",
+                "brightness": "旺"
               },
               {
                 "name": "咸池",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {
@@ -43356,7 +43530,8 @@
               },
               {
                 "name": "破碎",
-                "type": "煞星"
+                "type": "煞星",
+                "brightness": "陷"
               }
             ],
             "shensha": {

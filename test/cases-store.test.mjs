@@ -156,6 +156,68 @@ const entry = (over) => Object.assign({ kind: 'bazi', date: '1990-05-12', time: 
   eq('两条都在', r.list.length, 2);
 }
 
+// 判等必须覆盖所有换盘输入。2026-12-09 的 bug：卦例库这一层原先只比
+// kind/date/time/question/lines，一分钟内换性别、换地点、切开关、换流派
+// 都被判成重复，第二张盘静默顶掉第一张。判等已下沉到 PP.sameEntry 共用层，
+// 历史记录与卦例库同一把尺；这里逐项钉住，漏比任何一个字段都会红。
+{
+  const { PP } = boot(null);
+  ok('共用判等函数挂在 PP 上', typeof PP.sameEntry === 'function');
+  const base = entry({ gender: 'male', address: '北京', trueSolar: true, lateZi: true, hourUnknown: false });
+  const changes = [
+    ['性别', { gender: 'female' }],
+    ['地点', { address: '上海' }],
+    ['真太阳时', { trueSolar: false }],
+    ['晚子时', { lateZi: false }],
+    ['时辰未知', { hourUnknown: true }],
+    ['所问之事', { question: '问婚姻' }],
+    ['六爻动爻', { lines: '787878' }],
+    ['方向', { direction: '西南' }],
+    ['牌阵', { spread: 'five' }],
+  ];
+  for (const [label, patch] of changes) {
+    ok(`${label}不同不算同一张盘`, PP.sameEntry(base, Object.assign({}, base, patch)) === false, label);
+  }
+  const perSystem = [
+    ['zeri', { task: '开业' }, { task: '搬家' }],
+    ['zeri', { days: 20 }, { days: 15 }],
+    ['qimen', { qimenRule: 'normal' }, { qimenRule: 'zhanyan' }],
+    ['xiaoliuren', { num1: 3 }, { num1: 4 }],
+    ['trend', { toAge: 40 }, { toAge: 50 }],
+    ['fengshui', { sitting: '子' }, { sitting: '午' }],
+    ['name', { surname: '丰' }, { surname: '辛' }],
+    ['convert', { convMode: 'solar-to-lunar' }, { convMode: 'lunar-to-solar' }],
+    ['hepan', { partnerDate: '1993-03-08' }, { partnerDate: '1988-11-20' }],
+    ['hepan', { p2Date: '1993-03-08' }, { p2Date: '1988-11-20' }],
+  ];
+  for (const [kind, a, b] of perSystem) {
+    ok(`${kind} 的参数不同不算同一张盘`,
+      PP.sameEntry(entry(Object.assign({ kind }, a)), entry(Object.assign({ kind }, b))) === false,
+      `${kind}: ${JSON.stringify(a)} / ${JSON.stringify(b)}`);
+  }
+  // 旧存档缺字段：两个开关都按默认「开」，与显式 true 仍认作同一张
+  ok('旧条目缺开关字段仍认同一张盘',
+    PP.sameEntry(entry({ gender: 'male' }), entry({ gender: 'male', trueSolar: true, lateZi: true })));
+  ok('完全相同才算同一张盘', PP.sameEntry(base, Object.assign({}, base)));
+  ok('任意一条为空不算重复', PP.sameEntry(null, base) === false && PP.sameEntry(base, null) === false);
+}
+
+// 端到端（走 casesAdd，证明它真的接上了共用判等，不只是函数存在）
+{
+  const { PP } = boot(null);
+  PP.casesAdd(entry({ gender: 'male' }));
+  const r = PP.casesAdd(entry({ gender: 'female', at: T0 + 1000 }));
+  ok('一分钟内换性别不再被吞', !r.dup);
+  eq('两条都在', r.list.length, 2);
+}
+{
+  const { PP } = boot(null);
+  PP.casesAdd(entry({ kind: 'hepan', partnerDate: '1993-03-08' }));
+  const r = PP.casesAdd(entry({ kind: 'hepan', partnerDate: '1988-11-20', at: T0 + 1000 }));
+  ok('一分钟内换合盘对方不再被吞', !r.dup);
+  eq('两条合盘都在', r.list.length, 2);
+}
+
 // ── 6. 上限 480：只淘汰最旧的 ────────────────────────────────────
 {
   const seed = [];

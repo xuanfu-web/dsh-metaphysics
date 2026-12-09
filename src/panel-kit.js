@@ -2015,17 +2015,58 @@ h3.mp-env-adv-h{display:block}
   const pp = (window.__PP = window.__PP || {});
   pp.CSS = CSS;
 
+  /** 两次排盘是不是同一张盘——历史记录与卦例库共用这一把尺。
+   *
+   * 判等必须覆盖**所有换盘输入**：漏比一个字段，就会把两条不同的盘并成一条，
+   * 用户存第二张时第一张被静默顶掉。2026-12-09 修的正是这件事：卦例库的
+   * 一分钟内去重原先只比 kind/date/time/question/lines，换性别、换地点、
+   * 切真太阳时、切流派、换牌阵动爻、换合盘对方，全被误判成重复。
+   * 旧存档缺字段按对应默认值处理，兼容老条目。
+   */
+  pp.sameEntry = function sameEntry(a, b) {
+    if (!a || !b) return false;
+    return a.kind === b.kind && a.date === b.date && a.time === b.time && a.gender === b.gender
+      && !!a.hourUnknown === !!b.hourUnknown
+      // 真太阳时 / 晚子时也换一张盘：缺字段的旧条目按默认（都开）处理
+      && (a.trueSolar !== false) === (b.trueSolar !== false)
+      && (a.lateZi !== false) === (b.lateZi !== false)
+      && a.address === b.address && a.lines === b.lines && a.question === b.question
+      && a.mhMode === b.mhMode && a.upper === b.upper && a.lower === b.lower
+      // 方向 / 牌阵 / 动爻也换一张结果：漏比就会把两条不同的盘当成重复条目顶掉
+      && a.direction === b.direction && a.spread === b.spread && a.changing === b.changing
+      // 各体系自己的参数（流派、事项、起卦方式等）各比各的；旧条目缺字段时两边都是 undefined
+      && (a.kind !== 'qimen' || (a.qimenRule === b.qimenRule && a.qLateZi === b.qLateZi))
+      && (a.kind !== 'zeri' || (a.task === b.task && a.days === b.days
+        && a.shengXiao === b.shengXiao && a.zCand === b.zCand))
+      && (a.kind !== 'xiaoliuren' || (a.xlrMode === b.xlrMode
+        && a.num1 === b.num1 && a.num2 === b.num2 && a.num3 === b.num3))
+      && (a.kind !== 'trend' || a.toAge === b.toAge)
+      && (a.kind !== 'fengshui' || (a.fsMode === b.fsMode && a.fsPeriod === b.fsPeriod
+        && a.sitting === b.sitting && a.facing === b.facing))
+      && (a.kind !== 'name' || (a.nnMode === b.nnMode && a.surname === b.surname
+        && a.givenName === b.givenName && a.limitN === b.limitN))
+      && (a.kind !== 'convert' || (a.convMode === b.convMode
+        && a.lunarDate === b.lunarDate && !!a.leapMonth === !!b.leapMonth))
+      // 合盘换了对方的生日就是另一张盘，不能被当成重复条目顶掉
+      && (a.kind !== 'hepan' || (a.hpChart === b.hpChart
+        && a.partnerDate === b.partnerDate && a.partnerTime === b.partnerTime
+        && a.partnerGender === b.partnerGender && a.partnerAddress === b.partnerAddress
+        && !!a.thirdOn === !!b.thirdOn
+        && a.p2Date === b.p2Date && a.p2Time === b.p2Time
+        && a.p2Gender === b.p2Gender && a.p2Address === b.p2Address));
+  };
+
   /* 落款二维码：腾讯频道「烛微命盘」pd48189034。
    * 从频道海报里裁二维码本体、补白边、二值化后缩到 144×144，无损 WebP（1.4KB），内嵌成 data URI：
    * 面板与独立页都不联网取图，打到纸上也不出（@media print 已隐藏）。占位串由构建时替换。 */
   const MP_SIG_QR = 'data:image/webp;base64,UklGRloFAABXRUJQVlA4TE0FAAAvj8AjAA8w//M///MfeLDs/p/bRlKpKQx7wi5Hm3O55RfY3smJNUEYHucdoq+b3YFwqTECxI287k3PsMe8bItozoFovsAakilA3ihRmKC/4FL9AFaRPekBIvoPwXHbSFIZEOCemT086fYf8MUpmUDIY8jVeg0FRwMe09zva3GaZZIkqwCXkSWZ1jibAx1WCdHXcpllUB4bAozPsd3KpVxhDZcYZCITLBbiVKYIlKMdLSvcwbnNpTvwtCC8Z6KsZeouuOIKLlpqDkE8TFyhceiHaaAwd3zi/tDjLapOSN4PmOdrvOWH9wIlK3aj8jjjumW2xMj4ga9FiWAwSOWNhh9oMcdr3cFI3miPo/ZouWwxH9PC9988GSiE5mNmDhD+i1fCrpJk5sDDxPBfrUOqysxKnbuQUmqsNPR8LMjMXHwgyqOTVCqYmYsKd/hcJE5o3IGnZIKEl6J8zeLA0WB8Lrdye6xX0HCJNc6AOKlLKfsMOIy47/t+GIYhcZZYZ6mFfZZkgtZyNABA/Ox4eQGsCwCw8H6/nALZuM1Bq0/WXO6e+Jn42RaA/l+eT9QOm03nmt8vARl2R8OYKlSbTsfvzy1Dy27zxBPizSUgdZ7nMe3+8SdcPiOBoyXW+n9n+xl4D5trvoaTIAhHEcXwejjvNA2H5GHSwwdPCI237uENlecU4xNVD5z7fnkYpgjotwTgccvcqbnEyAohfHMq7iFQdXyi4uAb3ve1CFWQFjEieOBzfuArYzQe46oV4ke+licqyE18wjlsek9gAQBSFRFFO7BNp6MbxoxYZeJaizoIf7nEJbYAAD3D/mzPwQFReoxVWaFAIA9c11zG5plLklB5djiMJVlAIDQnaqClrj+BhRU54sLS6WhLMMI4tqf11dq3fmjEcdsJfvbHLZcFxxPiA+fFG7Uin8Q7cK47fvkeMAXGURxXNdSmtmEcE/4h8ITcOt971mpmkx34HwUAo1Bqtp/twXu8IQhpTHHVMOXfamo0U/G9utGFaf4BPAE4Wt0F1GyGHTjQ0bX9XUiKY1DTfRjjGFWz+TJPAFWYBgCMH7RMmPd63NfOQ48lmaTIutwzjzDru5M3huby5KtPCAELVF5g98m+8R56diPD94liqumOr83JkeHwBnmViSeENqdLqlzRhPCXf6BZa2B2BvR4b9GQjaM4Ahhn5w3j8TBmVnzQjMLEJ723IHx/iSx7Q/0WsaEh/BdPa+6NCF5LlLWAIsSf7PUNvy76i7eW8l6WFopAXsUZPygPT2UajMY3CJUd5WFZSwsi0Ce7Q3sfAOLduvKsQBwBj/fOAdG/8vIgHY8RXzWxaWPFX/5yCcjjo3dXq2KN2RkmuC4gSnmyRKDyXBE89LgWpfAbTzAbmkbGBH8SEB+YplD3871qPHW38kjLVaGgJo0ncymuKJm6JMlrPL0NkQZGS/Oulv+zmgduAQXsrU3RLzGdZnJw4wahsrbJga1rkLVxnvgAFxcXuK8UYWdvf7ndAqsVsMe+ubkWkIMBgVA1t9u01iVZa27Ai1quoLCztyS2wFqj+CfO9vYm1QupAyVHEUXE/aFFKFfJ4ZCYvZEbgfx9inYP2NoAgMZm7y8vsmCg4hjU2P4Hp9Ms6Fp3ejPKrA5qBH/AZVgfW2AB+Xoa5Ihgz+Hc6KbuUEaoeJi4tkEzFFw8oKyZLxZYyEGY5oijnaxwl88XmMpu2B0iZpVMZCJKYxAORnWQtf2xBbDSusDsbG/OAJ7w9dG7r6eFytUfAJcRrvnaebmbujcYXQU8pnHo69deHaQBRRTZ5+1Y4ni1XK1Vvj/DF6YAAA==';
 
-  /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-12-09 前有效）。
+  /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-12-16 前有效）。
    * 到点后落款只留一句过期说明，不摆一张扫不进群的码；换码时改这两个常量随版本发出。
    * 228×228 二值图、无损 WebP（1.6KB，比 PNG 小 20%），CSS 按 240px 显示；zxing-cpp 实测缩到 176px 仍可解码。
    * 两张码都用 WebP 是为了守住 client.js gzip 的 10KB 余量红线。 */
-  const MP_SIG_WX_QR = 'data:image/webp;base64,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';
-  const MP_SIG_WX_UNTIL = '2026-12-09';
+  const MP_SIG_WX_QR = 'data:image/webp;base64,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';
+  const MP_SIG_WX_UNTIL = '2026-12-16';
 
   /* ── 共用小工具：只此一份 ────────────────────────────────────────
    *
@@ -4943,10 +4984,9 @@ h3.mp-env-adv-h{display:block}
     // 取已排好序的列表：FIFO 淘汰靠这个顺序，直接用原始数组会淘汰错那一头
     const list = pp.casesLoad();
     const at = Number(entry.at) || Date.now();
-    const dup = list.some((x) => x.at > at - 60000 && x.entry.kind === entry.kind
-      && x.entry.date === entry.date && x.entry.time === entry.time
-      && (x.entry.question || '') === (entry.question || '')
-      && (x.entry.lines || '') === (entry.lines || ''));
+    // 一分钟内同参数才算重复。判等走共用层 pp.sameEntry：历史记录也用它，
+    // 一处补了新参数另一处不会再漏；漏比的代价是两张不同的盘被吞掉一张。
+    const dup = list.some((x) => x.at > at - 60000 && pp.sameEntry(x.entry, entry));
     if (dup) return { ok: true, dup: true, list: pp.casesLoad() };
 
     const item = caseClean({

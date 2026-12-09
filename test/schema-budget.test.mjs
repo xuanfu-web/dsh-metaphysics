@@ -126,8 +126,16 @@ ok('help 不把原型链键当体系', protoSysDoc.text.includes('未知体系')
 // 0.87 观音灵签新增 no（指定签号）与 except（重摇排除上一签）
 // B3-G4 新增 baguaKin（六亲 1–2 位）
 // v18 新增 baguaStudyUntil（最后一年在学）与 baguaMode（强制学业/在职轨）——事件层靠它切轨，不靠年龄猜
-const NEW_KEYS = ['no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin', 'baguaStudyUntil', 'baguaMode'];
+const NEW_KEYS = ['no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin', 'baguaStudyUntil', 'baguaMode',
+  // 0.90.5 新增：紫微流派框（一次设满十六项）
+  'school'];
 ok('新增参数都在 options 里且带说明', NEW_KEYS.every((k) => optionKeys.includes(k)
   && typeof props.options.properties[k].description === 'string'
   && props.options.properties[k].description.length >= 12), NEW_KEYS.join(','));
-eq('顶层参数数量与参数表一致', coreKeys.length + optionKeys.length, OLD_KEYS.length + NEW_KEYS.length);
+// 0.90.6 新增 latitude：与 longitude 同属出生地，放在顶层（不放 options）——
+// 两者常一起给，分居两层反而要模型记两次。单列一张表，计数才对得上。
+const CORE_NEW_KEYS = ['latitude'];
+ok('新增顶层参数在顶层且带说明', CORE_NEW_KEYS.every((k) => coreKeys.includes(k)
+  && typeof props[k].description === 'string' && props[k].description.length >= 12), CORE_NEW_KEYS.join(','));
+eq('顶层参数数量与参数表一致', coreKeys.length + optionKeys.length,
+  OLD_KEYS.length + NEW_KEYS.length + CORE_NEW_KEYS.length);

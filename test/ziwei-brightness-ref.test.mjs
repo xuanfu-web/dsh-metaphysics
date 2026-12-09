@@ -1,13 +1,20 @@
 import { ok, eq } from './_harness.mjs';
-import fs from 'node:fs';
+import { BRIGHTNESS, TONGXING_BRIGHTNESS } from '../engine/ziwei.js';
 
-// 十四主星亮度表：把「每一宫该是庙旺得利平不陷」钉死。
+// 亮度表：用**通行庙旺总诀**逐宫核对，并说清「默认表」与「诀」的关系。
 //
 // 为什么需要这条测试：这张表直接影响「这颗星在你这个位置上强不强」，
 // 而它此前只被结构性断言（星数 49、十四主星不重复、紫微天府对称）保护过，
 // 没有一个字核对过「某一宫到底该是庙还是陷」。2026-12-05 拿
 // Renhuai123/ziwei-doushu 的 DEFAULT_BRIGHTNESS 逐格对拍，发现五颗星共 10 格有误
 // （天梁@申 写成「庙」，通行作「陷」，差三档）。
+//
+// 2026-12-09 补一层说明：本仓现在有**两张七档表**，来历不同——
+//   · `TONGXING_BRIGHTNESS`（旧通行表，`brightnessSchool: "TX"`）：与下面这些诀文逐宫一致；
+//   · `BRIGHTNESS`（默认，全书派，与 iztro 2.6.5 的 168 格逐格相同）：与诀文在 24 格上冲突。
+// 冲突的典型是紫微在寅：诀作「庙」，全书派表作「旺」。本仓按口径第 1 条（能对外部实现复算的
+// 优先）取全书派为默认，把诀表留作 `TX`；两条一起钉在这里，谁要改默认就得同时改这条测试。
+// 原先这条测试用正则扫源码找表，默认换了之后它扫到的是旧表、于是「继续绿」——默认表等于没测。
 //
 // 期望值来源（每条都是通行庙旺总诀，不是抄某个软件）：
 //   紫微「庙于寅午丑未，旺于申酉」        —— 天梁、天相、天机各条同出《全书》诸星问答论
@@ -19,9 +26,9 @@ import fs from 'node:fs';
 //   天相「平于卯酉」
 //   天梁「得地于卯戌，陷于巳申亥」
 //
-// 贪狼一处特别说明：本表沿用 6 位对称构造（寅申同、卯酉同、辰戌同、巳亥同），
+// 贪狼一处特别说明：诀表沿用 6 位对称构造（寅申同、卯酉同、辰戌同、巳亥同），
 // 与 iztro 默认表同源；部分流派（如 ziwei-doushu 采用的 XD1 表）逐宫不同。
-// 这是流派分歧，不是错，此处按本表口径钉住，改动需同时说明换的是哪一派。
+// 这是流派分歧，不是错，此处按诀表口径钉住，改动需同时说明换的是哪一派。
 
 const ORDER = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
@@ -43,36 +50,52 @@ const EXPECT = {
   破军: ['庙', '旺', '得', '陷', '旺', '平', '庙', '旺', '得', '陷', '旺', '平'],
 };
 
-// 从源码读表：亮度表就在 engine/ziwei.js 里，形如 `星名: ['庙', ...]` 十二元
-const src = fs.readFileSync('engine/ziwei.js', 'utf8');
-const ACTUAL = {};
-for (const m of src.matchAll(/([紫微天机太阳武曲天同廉贞天府太阴贪狼巨门天相天梁七杀破军]{2,3}):\s*\[((?:\s*'[^']*'\s*,?){12})\]/g)) {
-  const arr = [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]);
-  if (arr.length === 12) ACTUAL[m[1]] = arr;
-}
-
-eq('亮度表读到 14 张', Object.keys(ACTUAL).length, 14, Object.keys(ACTUAL).join(' '));
-
 const VALID = new Set(['庙', '旺', '得', '利', '平', '不', '陷']);
+const STARS = Object.keys(EXPECT);
 
-for (const [star, exp] of Object.entries(EXPECT)) {
-  const got = ACTUAL[star];
-  ok(`${star}：表存在`, Array.isArray(got));
+eq('旧通行表读到 14 张', Object.keys(TONGXING_BRIGHTNESS).length, 14, Object.keys(TONGXING_BRIGHTNESS).join(' '));
+
+// ── 一、旧通行表（TX）与通行庙旺诀逐宫一致 ─────────────────────
+for (const star of STARS) {
+  const got = TONGXING_BRIGHTNESS[star];
+  ok(`${star}（TX）：表存在`, Array.isArray(got));
   if (!Array.isArray(got)) continue;
   const bad = [];
   ORDER.forEach((b, i) => {
-    if (got[i] !== exp[i]) bad.push(`${b}宫 应为「${exp[i]}」实为「${got[i]}」`);
+    if (got[i] !== EXPECT[star][i]) bad.push(`${b}宫 应为「${EXPECT[star][i]}」实为「${got[i]}」`);
   });
-  eq(`${star}：十二宫亮度与通行庙旺诀一致`, bad.join('；'), '', bad.join('；'));
-  ok(`${star}：取值都在庙旺得利平不陷之内`, got.every((v) => VALID.has(v)), got.join(','));
+  eq(`${star}（TX）：十二宫与通行庙旺诀一致`, bad.join('；'), '', bad.join('；'));
+  ok(`${star}（TX）：取值都在庙旺得利平不陷之内`, got.every((v) => VALID.has(v)), got.join(','));
 }
 
 // 独立性：任意两宫的取值不能完全同构（防有人图省事复制数组）
 const sigs = new Map();
-for (const [star, arr] of Object.entries(ACTUAL)) {
+for (const [star, arr] of Object.entries(TONGXING_BRIGHTNESS)) {
   const k = arr.join(',');
   if (sigs.has(k)) ok(`${star} 与 ${sigs.get(k)} 亮度表不该一字不差`, false);
   else sigs.set(k, star);
 }
-ok('十四张亮度表互不相同', sigs.size === Object.keys(ACTUAL).length, String(sigs.size) + '/' + Object.keys(ACTUAL).length);
+ok('十四张亮度表互不相同', sigs.size === STARS.length, String(sigs.size) + '/' + STARS.length);
 
+// ── 二、默认表（全书派）：与诀表差 24 格，清单固定 ──────────────
+// 这层是 2026-12-09 才有的：默认改口径后，若只剩「与诀一致」那条，它会去核旧表而继续绿，
+// 等于把默认表放空。默认表必须有自己的一条。
+{
+  const diff = [];
+  for (const star of STARS) {
+    ORDER.forEach((b, i) => {
+      if (BRIGHTNESS[star][i] !== TONGXING_BRIGHTNESS[star][i]) diff.push(`${star}${b}`);
+    });
+  }
+  // 25 而非 24：天梁巳那格三方不一致（出处「得」/ iztro 与诀「陷」），本仓从出处
+  eq('默认表与诀表差 25 格（口径取舍的代价，清单固定）', diff.length, 25);
+  ok('默认表与诀表的差异清单未漂移',
+    diff.sort().join(',') === ['紫微寅', '天机辰', '天机戌', '太阳丑', '太阳午', '太阳酉', '太阳戌', '天同丑',
+      '天同寅', '天同未', '天府辰', '天府戌', '太阴寅', '太阴午', '太阴未', '巨门丑', '巨门未',
+      '天相卯', '天相未', '天相酉', '天梁卯', '天梁戌', '天梁巳', '七杀卯', '七杀酉'].sort().join(','),
+    diff.join(' '));
+  ok('默认表取值都在庙旺得利平不陷之内', STARS.every((s) => BRIGHTNESS[s].every((v) => VALID.has(v))),
+    STARS.map((s) => s + BRIGHTNESS[s].join('')).join(' '));
+  ok('默认表不是诀表（否则口径等于没改）',
+    STARS.some((s) => BRIGHTNESS[s].join(',') !== TONGXING_BRIGHTNESS[s].join(',')), '两表相同');
+}

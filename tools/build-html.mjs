@@ -674,7 +674,7 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
          这两个留在台面上：出生地填错，整张盘就是别人的人生。 -->
     <div class="grp" id="for-solar" style="display:none">
       <label class="field">出生地<input id="addr" placeholder="如 河北石家庄 / 成都"></label>
-      <label class="field check" title="按时辰换算真太阳时：出生地经度差 + 均时差，必要时扣掉 1986–1991 的夏令时"><input id="ts" type="checkbox" checked> 真太阳时</label>
+      <label class="field check" id="for-ts" title="按时辰换算真太阳时：出生地经度差 + 均时差，必要时扣掉 1986–1991 的夏令时"><input id="ts" type="checkbox" checked> 真太阳时</label>
     </div>
     <!-- 晚子时换日与交叉验证是八字专属：紫微按自己的闰月/晚子时口径走，风水起名不看这两项 -->
     <div class="grp" id="for-bazi" style="display:none">

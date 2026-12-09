@@ -79,6 +79,11 @@ export function buildMeihua(input = {}) {
     if (typeof a !== 'number' || typeof b !== 'number' || !Number.isInteger(a) || !Number.isInteger(b)) {
       throw fail('E_INPUT', '数字起卦需要两个整数（upper / lower），例如 upper=3、lower=5');
     }
+    // 负数不是「数到第几个」：mod8(-1) 会折成 7（艮）、mod8(-7) 折成 1（乾），
+    // 排出一张看着正常、其实与用户所给毫无关系的卦。0 保留（整除作 8，传统口径）。
+    if (a < 0 || b < 0) {
+      throw fail('E_INPUT', `数字起卦的两个数要是非负整数（0 视作整除，取 8 坤），收到 upper=${a}、lower=${b}`);
+    }
     upperNum = mod8(a);
     lowerNum = mod8(b);
     if (input.changing !== undefined && input.changing !== null && input.changing !== '') {

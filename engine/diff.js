@@ -311,8 +311,12 @@ export const CALIBER_SWITCHES = {
       alt: (v) => !v,
       label: (v) => (v ? '修正' : '不修正'),
     },
-    ziweiSchoolSwitch('brightnessSchool', '亮度表：默认 / QS 七档', '亮度表', 'default', 'QS', {
-      default: '默认', QS: 'QS（七档）', XD1: 'XD1（七档）', ZZ: 'ZZ（五档）', XD2: 'XD2（五档）',
+    ziweiSchoolSwitch('school', '流派框：本仓口径 / 旧通行表 / 中州派', '流派框', 'deepseek', 'zhongzhou', {
+      deepseek: '本仓口径', tongxing: '旧通行表', zhongzhou: '中州派',
+    }),
+    // 默认与 QS 自 0.90.5 起是同一张表，对照拿它俩比等于没比；换成旧通行表 TX 才有差异可看
+    ziweiSchoolSwitch('brightnessSchool', '亮度表：全书派 / 旧通行表', '亮度表', 'default', 'TX', {
+      default: '默认（全书派）', QS: 'QS（七档）', TX: '通行表（七档）', XD1: 'XD1（七档）', ZZ: 'ZZ（五档）', XD2: 'XD2（五档）',
     }),
     ziweiSchoolSwitch('gengYearSihua', '庚干四化：阳武阴同 / 同科阴忌', '庚干四化', 'GYWYT', 'GYWTY', {
       GYWYT: '阳武阴同', GYWTY: '同科阴忌', GYWFT: '府科同忌', GYWFX: '府科相忌', GYWTX: '同科相忌',

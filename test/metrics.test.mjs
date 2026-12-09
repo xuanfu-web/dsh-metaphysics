@@ -32,15 +32,19 @@ ok('M7 追问一致率 100%', limits.M7 === 1);
 
 // 样本不许绑当天：曾经 facts-only 就因为写死日柱隔夜变红（L-006）
 ok('样本日期全部写死', !/todayStamp|new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/.test(src));
-ok('23 个体系都在样本里', (() => {
-  const tabs = new Set();
-  for (const name of Object.keys(CHUNKS)) for (const t of CHUNKS[name].tabs || []) tabs.add(t);
-  const missing = [...tabs].filter((t) => !src.includes(`system: '${t}'`));
+// 样本要覆盖的是**面板上的体系**，不是 CHUNKS 里的每一个 tabs 项。
+// 0.90.6 起 client.astro.js 也声明了 tabs: ['astro']——那是「按需补载的块」的取块名
+// （面板上没有这个入口，见 build-client.mjs 里 astro 块的注释），拿它当体系去求样本
+// 只会逼人在 metrics 里塞一条 system: 'astro' 的假数据。
+ok('面板上每个体系都在样本里', (() => {
+  const appSrc = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const tabs = [...appSrc.matchAll(/\{ k: '([a-z]+)'/g)].map((m) => m[1]);
+  const missing = tabs.filter((t) => !src.includes(`system: '${t}'`));
   return missing.length === 0;
 })(), '缺：' + (() => {
-  const tabs = new Set();
-  for (const name of Object.keys(CHUNKS)) for (const t of CHUNKS[name].tabs || []) tabs.add(t);
-  return [...tabs].filter((t) => !src.includes(`system: '${t}'`)).join(',');
+  const appSrc = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const tabs = [...appSrc.matchAll(/\{ k: '([a-z]+)'/g)].map((m) => m[1]);
+  return tabs.filter((t) => !src.includes(`system: '${t}'`)).join(',');
 })());
 
 // 只对有解读层的体系算分：14 个速查/问卷体系没有 envelope.verdict，硬算就是把比例拉低成噪声

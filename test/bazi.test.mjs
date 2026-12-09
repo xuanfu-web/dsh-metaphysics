@@ -1,4 +1,5 @@
 import { buildBazi, HIDDEN_STEMS } from '../engine/bazi.js';
+import { compute } from '../engine/index.js';
 
 import { ok } from './_harness.mjs';
 
@@ -67,3 +68,28 @@ ok('巳藏干角色序：丙本气/庚中气/戊余气',
   siMonth.hidden.map((h) => h.stem + h.role).join(','));
 ok('巳中庚按中气计 0.5 分（庚午 辛巳 丁丑 丁未：金 2.8 / 土 2.8）',
   si.wuxing['金'] === 2.8 && si.wuxing['土'] === 2.8, JSON.stringify(si.wuxing));
+
+// 9) 交节当天 + 时刻不明：年月柱有两种可能，必须写出来。
+// 只给日期时引擎按 00:00 占位、时辰未知时按正午占位，两种都把年月柱钉在交节的某一侧；
+// 真实出生若在另一侧，旺衰、格局、用神整条链都建错了柱。以前这种情况一句话都不提。
+{
+  const d = compute({ system: 'bazi', datetime: '2024-02-04', gender: 'male' });
+  const sdt = d.jieqi.sameDayTerm;
+  ok('立春当天只给日期：标出两种年月柱', !!sdt, JSON.stringify(sdt));
+  ok('交节前是癸卯年乙丑月', !!sdt && sdt.before.year === '癸卯' && sdt.before.month === '乙丑',
+    sdt && `${sdt.before.year}/${sdt.before.month}`);
+  ok('交节后是甲辰年丙寅月', !!sdt && sdt.after.year === '甲辰' && sdt.after.month === '丙寅',
+    sdt && `${sdt.after.year}/${sdt.after.month}`);
+  ok('占位时刻（00:00）落在交节前', !!sdt && sdt.placeholder === 'before', sdt && sdt.placeholder);
+  ok('摘要首部出现两种可能的提示', /年柱与月柱有两种可能/.test(String(d.summary)), String(d.summary).split('\n')[0]);
+  ok('给了时刻就不再标两种',
+    !compute({ system: 'bazi', datetime: '2024-02-04T18:00', gender: 'male' }).jieqi.sameDayTerm);
+  ok('普通日子不标', !compute({ system: 'bazi', datetime: '2024-02-10', gender: 'male' }).jieqi.sameDayTerm);
+  ok('hourUnknown 同样要标',
+    !!compute({ system: 'bazi', datetime: '2024-02-04', gender: 'male', hourUnknown: true }).jieqi.sameDayTerm);
+  // 非立春的「节」只换月柱、不换年柱：惊蛰 2024-03-05 10:22
+  const jz = compute({ system: 'bazi', datetime: '2024-03-05', gender: 'male' }).jieqi.sameDayTerm;
+  ok('惊蛰当天换月不换年', !!jz && jz.before.year === jz.after.year && jz.before.month !== jz.after.month,
+    jz && `${jz.before.year}/${jz.before.month} → ${jz.after.year}/${jz.after.month}`);
+  ok('惊蛰后是丁卯月', !!jz && jz.after.month === '丁卯', jz && jz.after.month);
+}

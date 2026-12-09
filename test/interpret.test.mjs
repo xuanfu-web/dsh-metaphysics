@@ -144,7 +144,6 @@ const EDGE = [
   ['ziwei 无地址', { system: 'ziwei', datetime: '2010-06-15T12:00', gender: 'female' }],
   ['梅花 极大数', { system: 'meihua', mode: 'number', upper: 99999, lower: 88888 }],
   ['梅花 零', { system: 'meihua', mode: 'number', upper: 0, lower: 0 }],
-  ['梅花 负数', { system: 'meihua', mode: 'number', upper: -3, lower: -5 }],
   // 六爻「非法值」自 0.14.1 起在 compute 层明确报错（见 test/args.test.mjs），
   // 这里换成合法的极端盘：六爻全动，检验解读层仍能出满五维
   ['六爻 六爻全动', { system: 'liuyao', datetime: '2026-03-03T08:00', lines: [6, 6, 6, 9, 9, 9] }],
@@ -158,6 +157,14 @@ for (const [name, args] of EDGE) {
     if (it && BAD_TOKEN.test(it.dimensions.map((d) => d.text + d.advice).join(' '))) bad = '文本含无效值';
   } catch (e) { bad = String(e && e.message); }
   ok(!bad, `极端输入：${name}`, bad);
+}
+
+// 负数不属于「极端但可算」：mod8(-3) 会折成 6（坎），排出一张与用户所给毫无关系的卦。
+// 现在在入口报 E_INPUT——能算的照算，不能算的说清，不静默造盘。
+{
+  let msg = '';
+  try { compute({ system: 'meihua', mode: 'number', upper: -3, lower: -5 }); } catch (e) { msg = String(e && e.message); }
+  ok(/非负整数/.test(msg), '梅花 负数改为明确报错（不再静默折成另一卦）', msg);
 }
 
 console.log(`\n———— ${pass} PASS / ${fail} FAIL ————`);

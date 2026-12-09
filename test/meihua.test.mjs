@@ -54,6 +54,12 @@ ok(['大吉', '吉', '小凶', '凶'].some((k) => c.bodyUse.level.includes(k)) |
 // 缺参数必须报错
 throws(() => buildMeihua({ mode: 'time' }), /datetime/, '时间起卦缺 datetime 报错');
 throws(() => buildMeihua({ mode: 'number', upper: 1 }), /两个整数/, '数字起卦缺两个数报错');
+// 负数不是「数到第几个」：mod8(-1) 会折成 7（艮），排出一张与所给毫无关系的卦。
+// 0 仍合法（传统口径：整除作 8，取坤），与「空值被 Number('') 读成 0」是两件事。
+throws(() => buildMeihua({ mode: 'number', upper: -1, lower: 5 }), /非负整数/, 'upper 负数报错');
+throws(() => buildMeihua({ mode: 'number', upper: 3, lower: -5 }), /非负整数/, 'lower 负数报错');
+eq(buildMeihua({ mode: 'number', upper: 0, lower: 0 }).ben.name, '坤为地', '0 仍按整除取坤');
+eq(buildMeihua({ mode: 'number', upper: 8, lower: 8 }).ben.name, '坤为地', '8 与 0 同卦（整除作 8）');
 
 // —— 常量表自洽 ——
 eq(TRI_NAME.length, 9, '八卦名表 9 项（含空位）');

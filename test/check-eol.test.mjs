@@ -2,11 +2,12 @@
 // 这一条锁的是 2026-11-15 那次误判的成本——闸要把「环境噪声」在进 test-all 之前就挡掉，
 // 否则人会去查「是不是漏了构建步骤」，真因（CRLF）被埋掉。
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { ok, eq } from './_harness.mjs';
-import { TARGETS, REQUIRED_ATTRS, scanText, missingAttrs, hasGlobalRule, checkAll } from '../tools/check-eol.mjs';
+import { TARGETS, REQUIRED_ATTRS, scanText, missingAttrs, hasGlobalRule, checkAll, scanSourceEol } from '../tools/check-eol.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -62,6 +63,25 @@ eq('登记表无重复', new Set(TARGETS).size, TARGETS.length);
 
 const problemsNow = checkAll(root);
 eq('当前仓库行尾闸绿', problemsNow.length, 0, problemsNow.join(' | '));
+
+// ---- 三·五、源码行尾也要管：2026-12-09 一次脚本改写把 src/*.js 落成 CRLF，
+// constitution / render-guard / panel-cache 三条按 `\n` 锚定的守卫当场变红，报错却只字不提行尾。
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-eol-src-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'src', 'a.js'), 'const a = 1;\nconst b = 2;\n');
+    eq('纯 LF 源码零问题', scanSourceEol(tmp).length, 0);
+    fs.writeFileSync(path.join(tmp, 'src', 'b.js'), 'const a = 1;\r\nconst b = 2;\r\n');
+    const p = scanSourceEol(tmp);
+    eq('CRLF 源码被抓到一条', p.length, 1);
+    ok('源码 CRLF 报告点名文件并给修法', /src\/b\.js/.test(p[0]) && /LF/.test(p[0]), p[0]);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  eq('真仓库源码纯 LF（含 index.js / package.json / CHANGELOG）', scanSourceEol(root).length, 0,
+    scanSourceEol(root).join(' | '));
+}
 
 // ---- 四、闸真能变红：临时把一份产物改成 CRLF ----
 // 只动 docs/sw.js（manifest 类的静态文件，不被 test-all 的其他断言逐字节比对），测完原样写回。

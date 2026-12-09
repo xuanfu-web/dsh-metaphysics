@@ -201,6 +201,10 @@ for (const { name, args, natal } of charts) {
     // 白话导读（brief）是文案层，随「六爻未取用神」这类措辞修订漂移；冻结树锁的是判据字段，
     // 文案由 plain-summary / 卡面自己的断言守，这里不比。
     delete c.brief;
+    // 流派框（0.90.5 新增）只是输入回显，不是判据：框内的细开关仍在 schools 里逐项比，
+    // 这里删掉它，免得每加一个框就要重生成一次 49 组基线。
+    if (c.schools) delete c.schools.school;
+    if (c.input && c.input.schools) delete c.input.schools.school;
     // 「当日时分」随取盘时刻变（塔罗 castAt / 紫微流年 asOf），抹成日期后再比；日期本身保留
     const dateOnly = (s) => (typeof s === 'string' ? s.replace(/^(\d{4}-\d{2}-\d{2})[ T]\d{2}:\d{2}(:\d{2})?/, '$1') : s);
     if (c.castAt) c.castAt = dateOnly(c.castAt);

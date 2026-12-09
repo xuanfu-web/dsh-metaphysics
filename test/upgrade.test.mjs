@@ -16,7 +16,7 @@ const ok = (cond, msg) => {
 const STARS14 = ['紫微', '天机', '太阳', '武曲', '天同', '廉贞', '天府', '太阴', '贪狼', '巨门', '天相', '天梁', '七杀', '破军'];
 const LEVELS = ['庙', '旺', '得', '利', '平', '不', '陷'];
 
-eq(Object.keys(BRIGHTNESS).length, 14, '亮度表覆盖十四主星');
+eq(Object.keys(BRIGHTNESS).length, 61, '亮度表覆盖 61 星（含十四主星）');
 for (const s of STARS14) {
   ok(Array.isArray(BRIGHTNESS[s]), `${s} 有亮度行`);
   eq((BRIGHTNESS[s] || []).length, 12, `${s} 亮度覆盖十二地支`);
@@ -46,12 +46,14 @@ for (const args of cases) {
   eq(mains, 14, `${args.datetime} 十四主星全部上盘`);
 }
 
-// ── 三、辅星不标亮度（避免各派差异造假） ────────────────────────
+// ── 三、辅星按上游表标亮度（原表留白的格不写字段） ──────────────
+// 0.90.5 起不再只给主星标亮度：61 星四张表逐格照抄 Renhuai123/ziwei-doushu，
+// 主星之外的六吉/禄马六煞/杂曜有表值就带 brightness，表记 0 的宫位留白。
 {
   const r = compute(cases[0]);
   let auxWithBr = 0;
   for (const p of r.palaces) for (const s of p.stars) if (s.type !== '主星' && s.brightness) auxWithBr++;
-  eq(auxWithBr, 0, '辅星/吉星/煞星不带亮度字段');
+  ok(auxWithBr > 0, '辅星/吉星/煞星按表带亮度字段', String(auxWithBr));
 }
 
 // ── 四、塔罗牌阵张数 ───────────────────────────────────────────
@@ -82,9 +84,9 @@ for (const [n, label] of [[1, '当下指引'], [3, '过去'], [5, '现状']]) {
   const PP = globalThis.window.__PP;
   const r = compute(cases[0]);
   const html = PP.ziweiHTML(r);
-  // 三视图（本命/大限/流年）× 14 主星 = 42 处亮度标记
+  // 三视图（本命/大限/流年）× 47 颗有表值的星 = 141 处亮度标记
   // 只统计亮度 <em class="pp-b xxx">，避免误匹配 .pp-body 容器
-  eq((html.match(/<em class="pp-b (?:good|mid|bad)">[^<]*<\/em>/g) || []).length, 42, '盘面亮度标记数 = 14 主星 × 3 视图');
+  eq((html.match(/<em class="pp-b (?:good|mid|bad)">[^<]*<\/em>/g) || []).length, 141, '盘面亮度标记数 = 47 颗有表值星 × 3 视图');
   // 顺序断言：亮度在星名后、四化色块前（避免视觉叠压）
   const sample = html.match(/<span class="pp-st main">[^<]*<em class="pp-b[^>]*>[^<]*<\/em><i class="pp-m/g);
   ok(!!sample, '亮度灰字紧贴星名、位于四化色块之前');

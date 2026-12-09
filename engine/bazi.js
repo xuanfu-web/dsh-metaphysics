@@ -460,6 +460,10 @@ export function buildBazi(input) {
   // 但对外一律不承认这个钟点——时柱置空、文本不出现具体时刻、精度降为按日。
   const hourUnknown = bool(input.hourUnknown);
   if (hourUnknown) { hour = 12; minute = 0; }
+  // 只给了日期（没写时分）时，调用方会用 00:00 占位。占位时刻与「时辰未知」是同一类问题：
+  // 钟点不是用户给的，凡是要靠钟点分先后的判断都不能当定论（交节当天尤其）。
+  const timeMissing = bool(input.timeMissing);
+  const timeImprecise = hourUnknown || timeMissing;
   const lateZi = bool(input.lateZi, true);
   const useTrueSolar = bool(input.trueSolar, true);
   // 1986–1991 中国夏令时：出生证钟面时间普遍是「拨快 1 小时」的钟面时间，
@@ -892,6 +896,35 @@ export function buildBazi(input) {
   const renyuan = renyuanOf(BRANCHES[monthBranchIdx], jdnBase, prevJieTerm.jd);
   if (renyuan) renyuan.term = { name: prevJieTerm.name, time: formatJd(prevJieTerm.jd) };
 
+  // 交节当天 + 钟点不是用户给的：年月两柱会随出生钟点换，按占位时刻排出来的只是「其中一种」。
+  // 星盘在换宫那天标两种可能，八字这边同样不能装作确定——否则整篇解读（旺衰、格局、用神）
+  // 都建在一个可能不属于这个人的年月柱上。
+  let sameDayTerm = null;
+  if (timeImprecise) {
+    const hit = [prevJieTerm, nextJieTerm].find((t) => Math.floor(t.jd + 0.5) === jdnBase);
+    if (hit) {
+      // 交节前后各取一分钟，各自独立推一次年柱与月柱（不假设「占位时刻一定在节前」）
+      const sideOf = (jd) => {
+        const sy = lichun && jd < lichun.jd ? year - 1 : year;
+        const yIdx = (((sy - 4) % 60) + 60) % 60;
+        const yStem = STEMS[yIdx % 10];
+        const prev = previousJie(terms, jd) || hit;
+        const mb = JIE_TO_MONTH_BRANCH[prev.index];
+        const yinStem = ((STEMS.indexOf(yStem) % 5) * 2 + 2) % 10;
+        const mStem = (yinStem + (((mb - 2) % 12 + 12) % 12)) % 10;
+        return { year: ganzhiName(yIdx).name, month: ganzhiName(sexagenaryIndex(mStem, mb)).name };
+      };
+      sameDayTerm = {
+        name: hit.name,
+        time: formatJd(hit.jd),
+        before: sideOf(hit.jd - 1 / 1440),
+        after: sideOf(hit.jd + 1 / 1440),
+        placeholder: termJd < hit.jd ? 'before' : 'after',
+        note: `这一天交${hit.name}：生于交节前后，年柱与月柱会换。本盘按占位时刻（${hourUnknown ? '正午' : '零点'}）算的是「${termJd < hit.jd ? '交节前' : '交节后'}」那一侧`,
+      };
+    }
+  }
+
   const out = {
     system: 'bazi',
     // 时柱未知时不参与干支关系（否则「时干合日干」这类结论就建立在编造的钟点上）
@@ -925,6 +958,8 @@ export function buildBazi(input) {
       // 距「节」的分钟数（取两侧较小值）。是否提示复核由摘要层决定，阈值 20 分钟：
       // 与 NAOJ 历要项对拍实测节气最多偏 13.5 分钟，20 分钟留出余量。
       nearBoundaryMinutes: Math.round(Math.min(termJd - prevJieTerm.jd, nextJieTerm.jd - termJd) * 1440),
+      // 交节当天且钟点不明：年月柱有两种可能（见上方 sameDayTerm 的推导）
+      ...(sameDayTerm ? { sameDayTerm } : {}),
     },
     renyuan,
     pillars,

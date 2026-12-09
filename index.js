@@ -54,7 +54,7 @@ const SYSTEM_ENUM = ['bazi', 'ziwei', 'liuyao', 'tarot', 'qian', 'guanyin', 'mei
  */
 const CORE_KEYS = [
   'handle', 'revise', 'system', 'datetime', 'date', 'hour', 'minute', 'dst',
-  'gender', 'address', 'geocode', 'longitude', 'lateZi', 'trueSolar',
+  'gender', 'address', 'geocode', 'longitude', 'latitude', 'lateZi', 'trueSolar',
   'question', 'mode', 'direction', 'cross', 'hourUnknown', 'diff', 'shadow',
   'trace', 'verifyPast', 'rectify', 'events', 'ask', 'withInterpret', 'detail',
   'asOf', 'seed', 'partner',
@@ -65,7 +65,7 @@ const OPTION_KEYS = [
   'lunarYear', 'lunarMonth', 'lunarDay', 'isLeapMonth', 'num1', 'num2', 'num3',
   'juMethod', 'lateZiHourMode', 'partner2', 'chart', 'rectifyHours',
   'upper', 'lower', 'changing', 'count', 'spread',
-  'leapMonth', 'leapAsNext', 'brightnessSchool', 'gengYearSihua', 'tianmaSchool',
+  'leapMonth', 'leapAsNext', 'school', 'brightnessSchool', 'gengYearSihua', 'tianmaSchool',
   'tiankongSchool', 'jiekongSchool', 'kuiyueSchool', 'tianshiTianshang',
   'changshengSchool', 'lateZishi', 'shenzhuSchool', 'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua',
   'sihuaVariant', 'jieluSchool', 'suipoSchool',
@@ -104,6 +104,7 @@ const OPTION_HINTS = {
   spread: '仅 tarot：牌阵 one/three/five/celtic(10)/either(5)/relation(7)/timeflow(3)',
   leapMonth: '仅 ziwei：闰月口径 split / next / prev',
   leapAsNext: '仅 ziwei：旧写法，true 等同 leapMonth=next',
+  school: '仅 ziwei：流派框 deepseek（默认，全书派亮度）/ tongxing（旧通行表亮度）/ zhongzhou（中州派）。一次设满十六项，细开关可单独覆盖',
   brightnessSchool: '仅 ziwei：十四主星亮度流派 default/QS/XD1/ZZ/XD2',
   gengYearSihua: '仅 ziwei：庚干四化变体，默认 GYWYT',
   tianmaSchool: '仅 ziwei：天马安法 year-branch / month-branch',
@@ -159,7 +160,7 @@ const READ_KEYS = ['withInterpret', 'detail', 'ask', 'question', 'direction', 's
 /** 每个体系实际会读的参数：help 按这张表展开，避免「有这个键但该体系不看」 */
 const SYSTEM_PARAMS = {
   bazi: [...BIRTH_KEYS, 'hourUnknown', 'verifyPast', 'rectify', 'events', 'rectifyHours', 'cross', 'diff', 'trace', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin', 'baguaStudyUntil', 'baguaMode', ...READ_KEYS],
-  ziwei: [...BIRTH_KEYS, 'leapMonth', 'leapAsNext', 'brightnessSchool', 'gengYearSihua', 'tianmaSchool', 'tiankongSchool', 'jiekongSchool', 'kuiyueSchool', 'tianshiTianshang', 'changshengSchool', 'lateZishi', 'shenzhuSchool', 'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua', 'sihuaVariant', 'jieluSchool', 'suipoSchool', 'cross', 'diff', 'trace', ...READ_KEYS],
+  ziwei: [...BIRTH_KEYS, 'leapMonth', 'leapAsNext', 'school', 'brightnessSchool', 'gengYearSihua', 'tianmaSchool', 'tiankongSchool', 'jiekongSchool', 'kuiyueSchool', 'tianshiTianshang', 'changshengSchool', 'lateZishi', 'shenzhuSchool', 'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua', 'sihuaVariant', 'jieluSchool', 'suipoSchool', 'cross', 'diff', 'trace', ...READ_KEYS],
   liuyao: ['datetime', 'lines', 'seed', 'dst', 'trace', ...READ_KEYS],
   tarot: ['spread', 'count', 'seed', ...READ_KEYS],
   meihua: ['datetime', 'mode', 'upper', 'lower', 'changing', 'dst', ...READ_KEYS],
@@ -172,7 +173,7 @@ const SYSTEM_PARAMS = {
   xiaoliuren: ['datetime', 'date', 'hour', 'mode', 'num1', 'num2', 'num3', 'lateZi', 'dst', 'question', 'shadow'],
   qian: ['datetime', 'shadow'],
   guanyin: ['no', 'seed', 'except', 'question', 'shadow'],
-  star: ['datetime', 'shadow'],
+  star: ['datetime', 'address', 'longitude', 'latitude', 'shadow'],
   mbti: ['answers', 'shadow'],
   constitution: ['answers', 'shadow'],
   wuyunliuqi: ['datetime', 'dst', 'shadow'],
@@ -198,7 +199,7 @@ const SYSTEM_REQUIRED = {
   xiaoliuren: 'time 模式 datetime/date+hour；number 模式 num1–num3',
   qian: '无（省略补今天）',
   guanyin: '无（随机摇签；可给 no 1–100 指定签号、seed 复现）',
-  star: '无（省略补今天）',
+  star: '无（省略补今天）；要月亮星座带出生时刻，要上升星座再加出生地或 longitude + latitude',
   mbti: '无（先不带 answers 拿题）',
   constitution: '无（先不带 answers 拿 45 道题）',
   wuyunliuqi: '无（省略则用今天；要算别的年份就传那年的日期）',
@@ -891,6 +892,11 @@ export function apply(ctx) {
           description:
             '出生地经度（东经为正），如乌鲁木齐 87.6、北京 116.4。',
         },
+        latitude: {
+          type: 'number',
+          description:
+            '出生地纬度（北纬为正），如池州 30.66、北京 39.9。只用于 star 的上升星座与十二宫：与 longitude 一起给即可，不必再填 address。',
+        },
         lateZi: {
           type: 'boolean',
           description:
@@ -1076,10 +1082,15 @@ export function apply(ctx) {
           type: 'boolean',
           description: '紫微斗数：旧写法，true 等同 leapMonth: next。',
         },
+        school: {
+          type: 'string',
+          enum: ['deepseek', 'tongxing', 'zhongzhou'],
+          description: '紫微斗数：流派框，一次设满全部流派开关。deepseek＝本仓现行口径（亮度用全书派表，与 iztro 168 格逐格相同）；tongxing＝亮度换回旧通行表（六位对称倾向，与别家常见观感一致）；zhongzhou＝中州派（命主按年支、天马按月支、天使天伤中州、截空不排、大耗改岁破）。单项开关仍可覆盖。',
+        },
         brightnessSchool: {
           type: 'string',
-          enum: ['default', 'QS', 'XD1', 'ZZ', 'XD2'],
-          description: '紫微斗数：星曜亮度流派。default 用内置通行表；QS/XD1 为全书派/现代派七档，ZZ/XD2 为五档。只影响十四主星的庙旺得利平不陷。',
+          enum: ['default', 'QS', 'TX', 'XD1', 'ZZ', 'XD2'],
+          description: '紫微斗数：星曜亮度流派。default 与 QS 同为全书派七档表（default 是本仓默认，QS 是同一张表的具名档）；TX 为旧通行表（六位对称倾向）；XD1 现代派七档；ZZ/XD2 五档。只影响十四主星的庙旺得利平不陷。',
         },
         gengYearSihua: {
           type: 'string',

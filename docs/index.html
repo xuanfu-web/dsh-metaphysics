@@ -659,7 +659,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
          这两个留在台面上：出生地填错，整张盘就是别人的人生。 -->
     <div class="grp" id="for-solar" style="display:none">
       <label class="field">出生地<input id="addr" placeholder="如 河北石家庄 / 成都"></label>
-      <label class="field check" title="按时辰换算真太阳时：出生地经度差 + 均时差，必要时扣掉 1986–1991 的夏令时"><input id="ts" type="checkbox" checked> 真太阳时</label>
+      <label class="field check" id="for-ts" title="按时辰换算真太阳时：出生地经度差 + 均时差，必要时扣掉 1986–1991 的夏令时"><input id="ts" type="checkbox" checked> 真太阳时</label>
     </div>
     <!-- 晚子时换日与交叉验证是八字专属：紫微按自己的闰月/晚子时口径走，风水起名不看这两项 -->
     <div class="grp" id="for-bazi" style="display:none">
@@ -891,7 +891,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：260 个测试文件 / 23039 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：266 个测试文件 / 23368 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -1030,7 +1030,7 @@ function canonicalFlags(args) {
 
 /** schema 里 type 为 number / integer 的顶层键（options 由工具层摊平到顶层） */
 const NUMERIC_KEYS = [
-  'hour', 'minute', 'longitude', 'verifyPast', 'seed',
+  'hour', 'minute', 'longitude', 'latitude', 'verifyPast', 'seed',
   'days', 'lunarYear', 'lunarMonth', 'lunarDay',
   'num1', 'num2', 'num3', 'upper', 'lower', 'changing',
   'count', 'toAge', 'fortuneYear', 'period', 'limit',
@@ -1435,8 +1435,12 @@ const CALIBER_SWITCHES = {
       alt: (v) => !v,
       label: (v) => (v ? '修正' : '不修正'),
     },
-    ziweiSchoolSwitch('brightnessSchool', '亮度表：默认 / QS 七档', '亮度表', 'default', 'QS', {
-      default: '默认', QS: 'QS（七档）', XD1: 'XD1（七档）', ZZ: 'ZZ（五档）', XD2: 'XD2（五档）',
+    ziweiSchoolSwitch('school', '流派框：本仓口径 / 旧通行表 / 中州派', '流派框', 'deepseek', 'zhongzhou', {
+      deepseek: '本仓口径', tongxing: '旧通行表', zhongzhou: '中州派',
+    }),
+    // 默认与 QS 自 0.90.5 起是同一张表，对照拿它俩比等于没比；换成旧通行表 TX 才有差异可看
+    ziweiSchoolSwitch('brightnessSchool', '亮度表：全书派 / 旧通行表', '亮度表', 'default', 'TX', {
+      default: '默认（全书派）', QS: 'QS（七档）', TX: '通行表（七档）', XD1: 'XD1（七档）', ZZ: 'ZZ（五档）', XD2: 'XD2（五档）',
     }),
     ziweiSchoolSwitch('gengYearSihua', '庚干四化：阳武阴同 / 同科阴忌', '庚干四化', 'GYWYT', 'GYWTY', {
       GYWYT: '阳武阴同', GYWTY: '同科阴忌', GYWFT: '府科同忌', GYWFX: '府科相忌', GYWTX: '同科相忌',
@@ -7810,6 +7814,10 @@ function buildBazi(input) {
   // 但对外一律不承认这个钟点——时柱置空、文本不出现具体时刻、精度降为按日。
   const hourUnknown = bool(input.hourUnknown);
   if (hourUnknown) { hour = 12; minute = 0; }
+  // 只给了日期（没写时分）时，调用方会用 00:00 占位。占位时刻与「时辰未知」是同一类问题：
+  // 钟点不是用户给的，凡是要靠钟点分先后的判断都不能当定论（交节当天尤其）。
+  const timeMissing = bool(input.timeMissing);
+  const timeImprecise = hourUnknown || timeMissing;
   const lateZi = bool(input.lateZi, true);
   const useTrueSolar = bool(input.trueSolar, true);
   // 1986–1991 中国夏令时：出生证钟面时间普遍是「拨快 1 小时」的钟面时间，
@@ -8242,6 +8250,35 @@ function buildBazi(input) {
   const renyuan = renyuanOf(BRANCHES[monthBranchIdx], jdnBase, prevJieTerm.jd);
   if (renyuan) renyuan.term = { name: prevJieTerm.name, time: formatJd(prevJieTerm.jd) };
 
+  // 交节当天 + 钟点不是用户给的：年月两柱会随出生钟点换，按占位时刻排出来的只是「其中一种」。
+  // 星盘在换宫那天标两种可能，八字这边同样不能装作确定——否则整篇解读（旺衰、格局、用神）
+  // 都建在一个可能不属于这个人的年月柱上。
+  let sameDayTerm = null;
+  if (timeImprecise) {
+    const hit = [prevJieTerm, nextJieTerm].find((t) => Math.floor(t.jd + 0.5) === jdnBase);
+    if (hit) {
+      // 交节前后各取一分钟，各自独立推一次年柱与月柱（不假设「占位时刻一定在节前」）
+      const sideOf = (jd) => {
+        const sy = lichun && jd < lichun.jd ? year - 1 : year;
+        const yIdx = (((sy - 4) % 60) + 60) % 60;
+        const yStem = STEMS[yIdx % 10];
+        const prev = previousJie(terms, jd) || hit;
+        const mb = JIE_TO_MONTH_BRANCH[prev.index];
+        const yinStem = ((STEMS.indexOf(yStem) % 5) * 2 + 2) % 10;
+        const mStem = (yinStem + (((mb - 2) % 12 + 12) % 12)) % 10;
+        return { year: ganzhiName(yIdx).name, month: ganzhiName(sexagenaryIndex(mStem, mb)).name };
+      };
+      sameDayTerm = {
+        name: hit.name,
+        time: formatJd(hit.jd),
+        before: sideOf(hit.jd - 1 / 1440),
+        after: sideOf(hit.jd + 1 / 1440),
+        placeholder: termJd < hit.jd ? 'before' : 'after',
+        note: `这一天交${hit.name}：生于交节前后，年柱与月柱会换。本盘按占位时刻（${hourUnknown ? '正午' : '零点'}）算的是「${termJd < hit.jd ? '交节前' : '交节后'}」那一侧`,
+      };
+    }
+  }
+
   const out = {
     system: 'bazi',
     // 时柱未知时不参与干支关系（否则「时干合日干」这类结论就建立在编造的钟点上）
@@ -8275,6 +8312,8 @@ function buildBazi(input) {
       // 距「节」的分钟数（取两侧较小值）。是否提示复核由摘要层决定，阈值 20 分钟：
       // 与 NAOJ 历要项对拍实测节气最多偏 13.5 分钟，20 分钟留出余量。
       nearBoundaryMinutes: Math.round(Math.min(termJd - prevJieTerm.jd, nextJieTerm.jd - termJd) * 1440),
+      // 交节当天且钟点不明：年月柱有两种可能（见上方 sameDayTerm 的推导）
+      ...(sameDayTerm ? { sameDayTerm } : {}),
     },
     renyuan,
     pillars,
@@ -11859,6 +11898,7 @@ const { solarToLunar } = (__mods.lunar || {});
 const { applyTrueSolar } = (__mods.bazi || {});
 const { applyDst } = (__mods.dst || {});
 const { assertCivil, assertShifted } = (__mods.validate || {});
+const { fail } = (__mods.fail || {});
 const { nayinOf } = (__mods.nayin || {});
 const { resolveAddress } = (__mods.geo || {});
 const { placeZuoyao, zuoyaoVerseBlock, ZUOYAO_SKIPPED, nianjieOf } = (__mods['ziwei-zuoyao'] || {});
@@ -11897,12 +11937,14 @@ const TIANFU_GROUP = [
 ];
 
 /**
- * 十四主星庙旺得利平不陷（地支序：子丑寅卯辰巳午未申酉戌亥）
- * 采用通行表（《紫微斗数全书》系）。各家流派在少数宫位有出入（尤其太阳、太阴的庙旺界限），
- * 此处只标注十四主星——辅星亮度各派差异更大，不作硬标。
- * 等级从吉到凶：庙 > 旺 > 得 > 利 > 平 > 不 > 陷
+ * 十四主星庙旺得利平不陷（地支序：子丑寅卯辰巳午未申酉戌亥）——**旧通行表**。
+ *
+ * 0.90.5 之前这是默认表；现在退为 `brightnessSchool: 'TX'` 一档，默认改用全书派（见下方
+ * `BRIGHTNESS` 的推导）。保留这张表的原因：它的六位对称倾向明显（很多星隔六支同档），
+ * 与中文排盘软件里常见的观感一致，老用户想保持旧盘面时一个字就能切回去。
+ * 与全书派的差异共 24 格，清单钉在 test/brightness.test.mjs。
  */
-const BRIGHTNESS = {
+const TONGXING_BRIGHTNESS = {
   紫微: ['平', '庙', '庙', '旺', '得', '旺', '庙', '庙', '旺', '旺', '得', '旺'],
   天机: ['庙', '陷', '得', '旺', '庙', '平', '庙', '陷', '得', '旺', '庙', '平'],
   太阳: ['陷', '陷', '旺', '庙', '旺', '旺', '庙', '得', '得', '陷', '陷', '陷'],
@@ -11940,6 +11982,8 @@ const MUTAGEN = {
 // 所以 zuoyaoSchool 默认 minimal，要 61 颗的通行全表得显式打开。
 // 其余选项只在显式指定时改变盘面，不影响默认输出。
 const ZIWEI_SCHOOL_DEFAULTS = Object.freeze({
+  // 流派框的默认值：与下面各项的默认值合起来就是 `deepseek` 框
+  school: 'deepseek',
   brightnessSchool: 'default',
   gengYearSihua: 'GYWYT',
   tianmaSchool: 'year-branch',
@@ -11964,7 +12008,10 @@ const ZIWEI_SCHOOL_DEFAULTS = Object.freeze({
 });
 
 const ZIWEI_SCHOOL_OPTIONS = Object.freeze({
-  brightnessSchool: ['default', 'QS', 'XD1', 'ZZ', 'XD2'],
+  // 流派框：一次设满下面全部开关，用户回答「信哪一派」而不是回答十六个问题。
+  // 细开关仍可单独覆盖（显式给了就以显式为准），保留给要逐项对照的人。
+  school: ['deepseek', 'tongxing', 'zhongzhou'],
+  brightnessSchool: ['default', 'QS', 'TX', 'XD1', 'ZZ', 'XD2'],
   gengYearSihua: ['GYWYT', 'GYWTY', 'GYWFT', 'GYWFX', 'GYWTX'],
   tianmaSchool: ['year-branch', 'month-branch'],
   tiankongSchool: ['off', 'normal', 'shun-jia-shi'],
@@ -11993,12 +12040,51 @@ const ZIWEI_SCHOOL_OPTIONS = Object.freeze({
   suipoSchool: ['off', 'zhongzhou'],
 });
 
+/**
+ * 流派框：一个名字 = 一份完整赋值表。
+ *
+ * 为什么要有这一层：十六个开关全摆在用户面前，等于没有立场——「选哪一派」被拆成了
+ * 十六个没人答得上的问题，而断语又建立在它们的组合上。框只是把默认值打包，
+ * 细开关仍在，显式给了就覆盖（见 ziweiSchoolsOf）。
+ *
+ * `deepseek`：本仓现行口径（= ZIWEI_SCHOOL_DEFAULTS 的逐项拷贝）。放在这里的意义不是
+ *   多一层间接，而是把「默认值」显式写成一份可被文档引用、可被测试比对的表。
+ * `tongxing`：只把亮度换回**旧通行表**（`TX`），其余同 deepseek。0.90.5 把默认亮度改成全书派
+ *   之后，这张表退成一条逃生通道：老盘、旧截图、与别家软件对不上时，一个字就能切回旧观感。
+ * `zhongzhou`：只打包**文献里有明确归属**的那几项——命主按生年年支（王亭之整理）、
+ *   天马按月支、天伤天使中州、截路空亡整组不排、岁前十二神的大耗改岁破。
+ *   其余开关（亮度、魁钺、长生、晚子时、十干四化变体）的派别归属在文献里没有确证，
+ *   **不猜**，保持 deepseek 的值；要更纯的中州盘请自行叠加对应细开关。
+ */
+const ZIWEI_SCHOOL_PRESETS = Object.freeze({
+  deepseek: Object.freeze({ ...ZIWEI_SCHOOL_DEFAULTS }),
+  tongxing: Object.freeze({ ...ZIWEI_SCHOOL_DEFAULTS, brightnessSchool: 'TX' }),
+  zhongzhou: Object.freeze({
+    ...ZIWEI_SCHOOL_DEFAULTS,
+    mingzhuSchool: 'year-branch',
+    tianmaSchool: 'month-branch',
+    tianshiTianshang: 'zhongzhou',
+    jieluSchool: 'zhongzhou',
+    suipoSchool: 'zhongzhou',
+  }),
+});
+
 function ziweiSchoolsOf(input = {}) {
   const nested = input.schools && typeof input.schools === 'object' ? input.schools : {};
-  const out = {};
+  const raw = (k) => (input[k] !== undefined ? input[k] : nested[k]);
+  // 框名写错要当场报错：静默退回 deepseek 会让人以为看的是另一派的盘。
+  const asked = raw('school');
+  if (asked !== undefined && asked !== null && asked !== '' && !ZIWEI_SCHOOL_PRESETS[asked]) {
+    throw fail('E_INPUT', `school 只能是 deepseek / tongxing / zhongzhou（流派框），收到「${String(asked).slice(0, 20)}」；`
+      + '要逐项调请用各自的开关（brightnessSchool、mingzhuSchool 等）');
+  }
+  const presetName = ZIWEI_SCHOOL_PRESETS[asked] ? asked : 'deepseek';
+  const out = { ...ZIWEI_SCHOOL_PRESETS[presetName], school: presetName };
   for (const [key, allowed] of Object.entries(ZIWEI_SCHOOL_OPTIONS)) {
-    const raw = input[key] !== undefined ? input[key] : nested[key];
-    out[key] = allowed.includes(raw) ? raw : ZIWEI_SCHOOL_DEFAULTS[key];
+    if (key === 'school') continue;
+    const v = raw(key);
+    // 细开关显式给了就以它为准；非法值退回**本框**的值，而不是退回 deepseek 的值
+    if (v !== undefined) out[key] = allowed.includes(v) ? v : out[key];
   }
   return out;
 }
@@ -12007,6 +12093,9 @@ function ziweiSchoolsOf(input = {}) {
 // QS / XD1 为七档（1庙…7陷），ZZ / XD2 为五档（1庙 2旺 3平 4闲 5陷）。
 const BRIGHTNESS_LEVELS_7 = ['', '庙', '旺', '得', '利', '平', '不', '陷'];
 const BRIGHTNESS_LEVELS_5 = ['', '庙', '旺', '平', '闲', '陷'];
+// 旧通行表存的是中文档名，这里转成 1–7 的编号，与其余各派同构（只转一次，别在两处各存一份）
+const CN_TO_LEVEL = Object.fromEntries(BRIGHTNESS_LEVELS_7.map((n, i) => [n, i]).filter(([n]) => n));
+const TX_ROWS = Object.fromEntries(Object.entries(TONGXING_BRIGHTNESS).map(([k, row]) => [k, row.map((c) => CN_TO_LEVEL[c])]));
 const BRIGHTNESS_SCHOOLS = {
   QS: {
     levels: BRIGHTNESS_LEVELS_7,
@@ -12022,10 +12111,61 @@ const BRIGHTNESS_SCHOOLS = {
       贪狼: [2, 1, 5, 4, 1, 7, 2, 1, 5, 4, 1, 7],
       巨门: [2, 6, 1, 1, 7, 2, 2, 6, 1, 1, 7, 2],
       天相: [1, 1, 1, 7, 3, 3, 1, 3, 1, 7, 3, 3],
+      // 巳宫按源表记「得」：iztro 在此格作「陷」、通行诀也作「陷」，三者不一致。
+      // 本仓以出处（Renhuai123/ziwei-doushu SB_QS）为准照抄，差异记在 test/brightness.test.mjs。
       天梁: [1, 2, 1, 1, 1, 3, 1, 2, 7, 3, 1, 7],
       七杀: [2, 1, 1, 2, 1, 5, 2, 1, 1, 2, 1, 5],
       破军: [1, 2, 3, 7, 2, 5, 1, 2, 3, 7, 2, 5],
+      // ↓ 其余 47 颗（六吉/禄马六煞/杂曜）照抄上游 SB_QS 同表；0 = 默认留白。来源见 test/fixtures/ziwei-brightness-src.json。
+      文昌: [3, 1, 7, 4, 3, 1, 7, 4, 3, 1, 7, 4],
+      文曲: [3, 1, 5, 2, 3, 1, 7, 2, 3, 1, 7, 2],
+      左辅: [2, 1, 1, 7, 1, 5, 2, 1, 5, 7, 1, 6],
+      右弼: [1, 1, 2, 7, 1, 5, 2, 1, 6, 7, 1, 5],
+      天魁: [2, 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 2],
+      天钺: [0, 0, 2, 0, 0, 2, 0, 2, 1, 1, 0, 0],
+      禄存: [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1],
+      天马: [0, 0, 2, 0, 0, 5, 0, 0, 2, 0, 0, 5],
+      火星: [7, 3, 1, 4, 7, 3, 1, 4, 7, 3, 1, 4],
+      铃星: [7, 3, 1, 4, 7, 3, 1, 4, 7, 3, 1, 4],
+      擎羊: [7, 1, 0, 7, 1, 0, 7, 1, 0, 7, 1, 0],
+      陀罗: [0, 1, 7, 0, 1, 7, 0, 1, 7, 0, 1, 7],
+      地空: [5, 7, 7, 5, 7, 1, 1, 5, 1, 1, 7, 7],
+      地劫: [7, 7, 5, 5, 7, 6, 1, 5, 1, 5, 5, 7],
+      天福: [5, 0, 2, 5, 0, 2, 5, 0, 1, 1, 0, 1],
+      天官: [0, 0, 5, 2, 2, 2, 1, 1, 0, 5, 5, 2],
+      天刑: [5, 7, 1, 1, 5, 7, 5, 7, 7, 1, 1, 7],
+      八座: [7, 1, 1, 5, 2, 1, 2, 5, 1, 1, 5, 1],
+      三台: [5, 1, 5, 7, 1, 5, 2, 1, 2, 1, 2, 5],
+      天才: [2, 5, 1, 2, 7, 1, 2, 5, 1, 2, 7, 1],
+      天空: [7, 5, 7, 5, 1, 1, 1, 7, 2, 2, 7, 5],
+      天姚: [7, 5, 2, 1, 7, 5, 5, 2, 7, 1, 1, 7],
+      天哭: [5, 1, 5, 1, 5, 6, 7, 5, 1, 6, 5, 5],
+      天喜: [2, 7, 1, 2, 7, 1, 1, 7, 2, 1, 7, 2],
+      天虚: [7, 1, 2, 1, 7, 2, 5, 7, 1, 2, 7, 5],
+      天贵: [1, 2, 5, 2, 2, 5, 1, 2, 7, 1, 2, 5],
+      天寿: [5, 1, 2, 7, 1, 5, 5, 2, 2, 5, 1, 2],
+      天德: [1, 1, 5, 5, 1, 2, 2, 1, 5, 6, 1, 5],
+      孤辰: [0, 0, 5, 0, 0, 7, 0, 0, 5, 0, 0, 7],
+      红鸾: [1, 7, 2, 1, 1, 2, 2, 7, 1, 2, 7, 1],
+      恩光: [5, 1, 5, 1, 1, 5, 1, 2, 5, 7, 1, 6],
+      破碎: [0, 7, 0, 0, 0, 7, 0, 0, 0, 5, 0, 0],
+      华盖: [0, 7, 0, 0, 1, 0, 0, 7, 0, 0, 5, 0],
+      解神: [1, 5, 1, 1, 1, 2, 1, 5, 6, 2, 1, 5],
+      寡宿: [0, 5, 0, 0, 7, 0, 0, 6, 0, 0, 7, 0],
+      凤阁: [1, 5, 1, 2, 7, 1, 5, 7, 6, 1, 1, 2],
+      蜚廉: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙池: [2, 5, 5, 1, 1, 7, 6, 1, 5, 1, 7, 2],
+      大耗: [2, 5, 7, 6, 5, 7, 2, 5, 7, 6, 5, 7],
+      天使: [7, 7, 5, 5, 7, 5, 5, 5, 5, 7, 7, 2],
+      天伤: [7, 5, 5, 7, 5, 5, 7, 7, 5, 5, 5, 2],
+      截空: [7, 6, 7, 5, 7, 1, 1, 1, 1, 1, 0, 0],
+      副旬: [7, 5, 7, 5, 7, 1, 1, 7, 1, 1, 7, 5],
+      年解: [1, 3, 1, 1, 1, 2, 1, 3, 4, 2, 1, 3],
+      阴煞: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙德: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      咸池: [7, 0, 0, 5, 0, 0, 7, 0, 0, 5, 0, 0],
     },
+
   },
   XD1: {
     levels: BRIGHTNESS_LEVELS_7,
@@ -12044,17 +12184,69 @@ const BRIGHTNESS_SCHOOLS = {
       天梁: [1, 2, 1, 2, 1, 7, 1, 2, 7, 3, 1, 7],
       七杀: [2, 1, 1, 2, 3, 5, 2, 1, 1, 2, 1, 5],
       破军: [1, 2, 3, 7, 2, 5, 1, 2, 3, 7, 2, 5],
+      // ↓ 其余 47 颗（六吉/禄马六煞/杂曜）照抄上游 SB_XD1 同表；0 = 默认留白。来源见 test/fixtures/ziwei-brightness-src.json。
+      文昌: [3, 1, 7, 2, 3, 1, 7, 4, 3, 1, 7, 4],
+      文曲: [3, 1, 5, 2, 3, 1, 7, 2, 3, 1, 7, 2],
+      左辅: [2, 1, 1, 7, 1, 5, 2, 1, 5, 7, 1, 6],
+      右弼: [1, 1, 2, 7, 1, 5, 2, 1, 6, 7, 1, 5],
+      天魁: [2, 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 2],
+      天钺: [0, 0, 2, 0, 0, 2, 0, 2, 1, 1, 0, 0],
+      禄存: [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1],
+      天马: [0, 0, 2, 0, 0, 5, 0, 0, 2, 0, 0, 5],
+      火星: [7, 3, 1, 4, 7, 3, 1, 4, 7, 3, 1, 4],
+      铃星: [7, 3, 1, 4, 7, 3, 1, 4, 7, 3, 1, 4],
+      擎羊: [2, 1, 4, 7, 1, 4, 7, 1, 4, 2, 1, 4],
+      陀罗: [4, 1, 7, 4, 1, 7, 4, 1, 7, 4, 1, 7],
+      地空: [5, 7, 7, 5, 7, 1, 1, 5, 1, 1, 7, 7],
+      地劫: [7, 7, 5, 5, 7, 6, 1, 5, 1, 5, 5, 7],
+      天福: [5, 0, 2, 5, 0, 2, 5, 0, 1, 1, 0, 1],
+      天官: [0, 0, 5, 2, 2, 2, 1, 1, 0, 5, 5, 2],
+      天刑: [5, 7, 1, 1, 5, 7, 5, 7, 7, 1, 1, 7],
+      八座: [7, 1, 1, 5, 2, 1, 2, 5, 1, 1, 5, 1],
+      三台: [5, 1, 5, 7, 1, 5, 2, 1, 2, 1, 2, 5],
+      天才: [2, 5, 1, 2, 7, 1, 2, 5, 1, 2, 7, 1],
+      天空: [7, 5, 7, 5, 1, 1, 1, 7, 2, 2, 7, 5],
+      天姚: [7, 5, 2, 1, 7, 5, 5, 2, 7, 1, 1, 7],
+      天哭: [5, 1, 5, 1, 5, 6, 7, 5, 1, 6, 5, 5],
+      天喜: [2, 7, 1, 2, 7, 1, 1, 7, 2, 1, 7, 2],
+      天虚: [7, 1, 2, 1, 7, 2, 5, 7, 1, 2, 7, 5],
+      天贵: [1, 2, 5, 2, 2, 5, 1, 2, 7, 1, 2, 5],
+      天寿: [5, 1, 2, 7, 1, 5, 5, 2, 2, 5, 1, 2],
+      天德: [1, 1, 5, 5, 1, 2, 2, 1, 5, 6, 1, 5],
+      孤辰: [0, 0, 5, 0, 0, 7, 0, 0, 5, 0, 0, 7],
+      红鸾: [1, 7, 2, 1, 1, 2, 2, 7, 1, 2, 7, 1],
+      恩光: [5, 1, 5, 1, 1, 5, 1, 2, 5, 7, 1, 6],
+      破碎: [0, 7, 0, 0, 0, 7, 0, 0, 0, 5, 0, 0],
+      华盖: [0, 7, 0, 0, 1, 0, 0, 7, 0, 0, 5, 0],
+      解神: [1, 5, 1, 1, 1, 2, 1, 5, 6, 2, 1, 5],
+      寡宿: [0, 5, 0, 0, 7, 0, 0, 6, 0, 0, 7, 0],
+      凤阁: [1, 5, 1, 2, 7, 1, 5, 7, 6, 1, 1, 2],
+      蜚廉: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙池: [2, 5, 5, 1, 1, 7, 6, 1, 5, 1, 7, 2],
+      大耗: [2, 5, 7, 6, 5, 7, 2, 5, 7, 6, 5, 7],
+      天使: [7, 7, 5, 5, 7, 5, 5, 5, 5, 7, 7, 2],
+      天伤: [7, 5, 5, 7, 5, 5, 7, 7, 5, 5, 5, 2],
+      截空: [7, 6, 7, 5, 7, 1, 1, 1, 1, 1, 0, 0],
+      副旬: [7, 5, 7, 5, 7, 1, 1, 7, 1, 1, 7, 5],
+      年解: [1, 3, 1, 1, 1, 2, 1, 3, 4, 2, 1, 3],
+      阴煞: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙德: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      咸池: [7, 0, 0, 5, 0, 0, 7, 0, 0, 5, 0, 0],
     },
+
   },
   ZZ: {
     levels: BRIGHTNESS_LEVELS_5,
     rows: {
+      // 中州派表（Renhuai123/ziwei-doushu `SB_ZZ`）：紫微辰记「陷」、戌记「闲」——
+      // 与通行诀（得地于辰戌）不同，是这一派自己的取值。曾按诀「修」成旺，已撤回。
       紫微: [3, 1, 1, 2, 5, 2, 1, 1, 2, 3, 4, 2],
       天机: [1, 5, 2, 2, 1, 3, 1, 5, 3, 2, 1, 3],
       太阳: [5, 5, 2, 1, 2, 2, 1, 3, 4, 4, 5, 5],
       武曲: [2, 1, 4, 5, 1, 3, 2, 1, 3, 2, 1, 3],
       天同: [2, 5, 4, 1, 3, 1, 5, 5, 2, 3, 3, 1],
       廉贞: [3, 2, 1, 4, 2, 5, 3, 1, 1, 3, 2, 5],
+      // 同上：源表 SB_ZZ 天府酉即「陷」。曾按诀「修」成旺，已撤回。
       天府: [1, 1, 1, 3, 1, 3, 2, 1, 3, 5, 1, 2],
       太阴: [1, 1, 4, 5, 4, 5, 5, 3, 3, 2, 2, 1],
       贪狼: [2, 1, 3, 4, 1, 5, 2, 1, 3, 3, 1, 5],
@@ -12063,11 +12255,61 @@ const BRIGHTNESS_SCHOOLS = {
       天梁: [1, 2, 1, 1, 2, 5, 1, 2, 5, 4, 2, 5],
       七杀: [2, 1, 1, 5, 2, 3, 2, 2, 1, 4, 1, 3],
       破军: [1, 2, 5, 2, 2, 4, 1, 1, 5, 5, 2, 3],
+      // ↓ 其余 47 颗（六吉/禄马六煞/杂曜）照抄上游 SB_ZZ 同表；0 = 默认留白。来源见 test/fixtures/ziwei-brightness-src.json。
+      文昌: [2, 1, 5, 3, 2, 1, 5, 3, 2, 1, 5, 2],
+      文曲: [1, 1, 3, 2, 1, 1, 5, 2, 3, 1, 5, 2],
+      左辅: [2, 1, 1, 5, 1, 3, 2, 1, 3, 5, 1, 4],
+      右弼: [1, 1, 2, 5, 1, 3, 2, 1, 4, 5, 1, 3],
+      天魁: [2, 2, 0, 1, 0, 0, 1, 0, 0, 0, 0, 2],
+      天钺: [0, 0, 2, 0, 0, 2, 0, 2, 1, 1, 0, 0],
+      禄存: [2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1],
+      天马: [0, 0, 2, 0, 0, 3, 0, 0, 2, 0, 0, 3],
+      火星: [3, 2, 1, 3, 4, 2, 1, 4, 5, 5, 1, 3],
+      铃星: [5, 5, 1, 1, 2, 2, 1, 2, 2, 5, 1, 1],
+      擎羊: [5, 1, 0, 5, 1, 0, 3, 1, 0, 5, 1, 0],
+      陀罗: [0, 1, 5, 0, 1, 5, 0, 1, 5, 0, 1, 5],
+      地空: [3, 5, 5, 3, 5, 1, 1, 3, 1, 1, 5, 5],
+      地劫: [5, 5, 3, 3, 5, 4, 1, 3, 1, 3, 3, 2],
+      天福: [3, 0, 2, 3, 0, 2, 3, 0, 1, 1, 0, 1],
+      天官: [0, 0, 3, 2, 2, 2, 1, 1, 0, 3, 3, 2],
+      天刑: [3, 5, 1, 1, 3, 5, 3, 5, 5, 1, 1, 5],
+      八座: [5, 1, 1, 3, 2, 1, 2, 3, 1, 1, 3, 1],
+      三台: [3, 1, 3, 5, 1, 3, 2, 1, 2, 1, 2, 3],
+      天才: [2, 3, 1, 2, 5, 1, 2, 3, 1, 2, 5, 1],
+      天空: [5, 3, 5, 3, 1, 1, 1, 5, 2, 2, 5, 3],
+      天姚: [5, 3, 2, 1, 5, 3, 3, 2, 5, 1, 1, 5],
+      天哭: [3, 1, 3, 1, 3, 4, 5, 3, 1, 4, 3, 3],
+      天喜: [2, 5, 1, 2, 5, 1, 1, 5, 2, 1, 5, 2],
+      天虚: [5, 1, 2, 1, 5, 2, 3, 5, 1, 2, 5, 3],
+      天贵: [1, 2, 3, 2, 2, 3, 1, 2, 5, 1, 2, 3],
+      天寿: [3, 1, 2, 5, 1, 3, 3, 2, 2, 3, 1, 2],
+      天德: [1, 1, 3, 3, 1, 2, 2, 1, 3, 4, 1, 3],
+      孤辰: [0, 0, 3, 0, 0, 5, 0, 0, 3, 0, 0, 5],
+      红鸾: [1, 5, 2, 1, 1, 2, 2, 5, 1, 2, 5, 1],
+      恩光: [3, 1, 3, 1, 1, 3, 1, 2, 3, 5, 1, 4],
+      破碎: [0, 5, 0, 0, 0, 5, 0, 0, 0, 3, 0, 0],
+      华盖: [0, 5, 0, 0, 1, 0, 0, 5, 0, 0, 3, 0],
+      解神: [1, 3, 1, 1, 1, 2, 1, 3, 4, 2, 1, 3],
+      寡宿: [0, 3, 0, 0, 5, 0, 0, 4, 0, 0, 5, 0],
+      凤阁: [1, 3, 1, 2, 5, 1, 3, 5, 4, 1, 1, 2],
+      蜚廉: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙池: [2, 3, 3, 1, 1, 5, 4, 1, 3, 1, 5, 2],
+      大耗: [2, 3, 5, 4, 3, 5, 2, 3, 5, 4, 3, 5],
+      天使: [5, 5, 3, 3, 5, 3, 3, 3, 3, 5, 5, 2],
+      天伤: [5, 3, 3, 5, 3, 3, 5, 5, 3, 3, 3, 2],
+      截空: [5, 4, 5, 3, 5, 1, 1, 1, 1, 1, 0, 0],
+      副旬: [5, 3, 5, 3, 5, 1, 1, 5, 1, 1, 5, 3],
+      年解: [1, 3, 1, 1, 1, 2, 1, 3, 4, 2, 1, 3],
+      阴煞: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙德: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      咸池: [5, 0, 0, 3, 0, 0, 5, 0, 0, 3, 0, 0],
     },
+
   },
   XD2: {
     levels: BRIGHTNESS_LEVELS_5,
     rows: {
+      // 源表 SB_XD2 紫微戌即「陷」（辰记「闲」）。曾按「帝星不落陷」改旺，已撤回。
       紫微: [4, 1, 1, 2, 4, 2, 1, 1, 2, 3, 5, 2],
       天机: [1, 5, 2, 2, 2, 3, 1, 5, 2, 2, 2, 3],
       太阳: [5, 5, 2, 1, 2, 2, 1, 2, 3, 3, 5, 5],
@@ -12082,14 +12324,89 @@ const BRIGHTNESS_SCHOOLS = {
       天梁: [1, 2, 1, 1, 2, 5, 1, 2, 5, 3, 2, 5],
       七杀: [2, 2, 1, 5, 1, 3, 2, 2, 1, 3, 1, 3],
       破军: [1, 1, 5, 2, 2, 3, 1, 1, 5, 5, 2, 3],
+      // ↓ 其余 47 颗（六吉/禄马六煞/杂曜）照抄上游 SB_XD2 同表；0 = 默认留白。来源见 test/fixtures/ziwei-brightness-src.json。
+      文昌: [2, 1, 5, 3, 2, 1, 4, 3, 2, 1, 5, 3],
+      文曲: [1, 2, 5, 3, 2, 1, 3, 2, 2, 1, 5, 3],
+      左辅: [2, 1, 2, 1, 1, 2, 2, 1, 2, 2, 1, 2],
+      右弼: [2, 1, 2, 1, 1, 2, 2, 1, 2, 2, 1, 2],
+      天魁: [1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1],
+      天钺: [1, 2, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1],
+      禄存: [2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1],
+      天马: [0, 0, 2, 0, 0, 3, 0, 0, 2, 0, 0, 3],
+      火星: [5, 3, 1, 2, 5, 3, 1, 2, 5, 3, 1, 2],
+      铃星: [5, 3, 1, 2, 5, 3, 1, 2, 5, 3, 1, 2],
+      擎羊: [5, 1, 0, 5, 1, 0, 5, 1, 0, 5, 1, 0],
+      陀罗: [0, 1, 5, 0, 1, 5, 0, 1, 5, 0, 1, 5],
+      地空: [3, 5, 5, 3, 5, 1, 1, 3, 1, 1, 5, 5],
+      地劫: [5, 5, 3, 3, 5, 4, 1, 3, 1, 3, 3, 2],
+      天福: [3, 0, 2, 3, 0, 2, 3, 0, 1, 1, 0, 1],
+      天官: [0, 0, 3, 2, 2, 2, 1, 1, 0, 3, 3, 2],
+      天刑: [3, 5, 1, 1, 3, 5, 3, 5, 5, 1, 1, 5],
+      八座: [5, 1, 1, 3, 2, 1, 2, 3, 1, 1, 3, 1],
+      三台: [3, 1, 3, 5, 1, 3, 2, 1, 2, 1, 2, 3],
+      天才: [2, 3, 1, 2, 5, 1, 2, 3, 1, 2, 5, 1],
+      天空: [5, 3, 5, 3, 1, 1, 1, 5, 2, 2, 5, 3],
+      天姚: [5, 3, 2, 1, 5, 3, 3, 2, 5, 1, 1, 5],
+      天哭: [3, 1, 3, 1, 3, 4, 5, 3, 1, 4, 3, 3],
+      天喜: [2, 5, 1, 2, 5, 1, 1, 5, 2, 1, 5, 2],
+      天虚: [5, 1, 2, 1, 5, 2, 3, 5, 1, 2, 5, 3],
+      天贵: [1, 2, 3, 2, 2, 3, 1, 2, 5, 1, 2, 3],
+      天寿: [3, 1, 2, 5, 1, 3, 3, 2, 2, 3, 1, 2],
+      天德: [1, 1, 3, 3, 1, 2, 2, 1, 3, 4, 1, 3],
+      孤辰: [0, 0, 3, 0, 0, 5, 0, 0, 3, 0, 0, 5],
+      红鸾: [1, 5, 2, 1, 1, 2, 2, 5, 1, 2, 5, 1],
+      恩光: [3, 1, 3, 1, 1, 3, 1, 2, 3, 5, 1, 4],
+      破碎: [0, 5, 0, 0, 0, 5, 0, 0, 0, 3, 0, 0],
+      华盖: [0, 5, 0, 0, 1, 0, 0, 5, 0, 0, 3, 0],
+      解神: [1, 3, 1, 1, 1, 2, 1, 3, 4, 2, 1, 3],
+      寡宿: [0, 3, 0, 0, 5, 0, 0, 4, 0, 0, 5, 0],
+      凤阁: [1, 3, 1, 2, 5, 1, 3, 5, 4, 1, 1, 2],
+      蜚廉: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙池: [2, 3, 3, 1, 1, 5, 4, 1, 3, 1, 5, 2],
+      大耗: [2, 3, 5, 4, 3, 5, 2, 3, 5, 4, 3, 5],
+      天使: [5, 5, 3, 3, 5, 3, 3, 3, 3, 5, 5, 2],
+      天伤: [5, 3, 3, 5, 3, 3, 5, 5, 3, 3, 3, 2],
+      截空: [5, 4, 5, 3, 5, 1, 1, 1, 1, 1, 0, 0],
+      副旬: [5, 3, 5, 3, 5, 1, 1, 5, 1, 1, 5, 3],
+      年解: [1, 3, 1, 1, 1, 2, 1, 3, 4, 2, 1, 3],
+      阴煞: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      龙德: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      咸池: [5, 0, 0, 3, 0, 0, 5, 0, 0, 3, 0, 0],
     },
+
+  },
+  // 旧通行表（0.90.5 之前的默认）：六位对称倾向明显，留作对照与老盘复现
+  TX: {
+    levels: BRIGHTNESS_LEVELS_7,
+    rows: TX_ROWS,
   },
 };
 
+/**
+ * 默认亮度表 = **全书派**（QS）那一张。
+ *
+ * 0.90.5 起本仓默认改用全书派：它是唯一能对外部实现（iztro 2.6.5）逐格复算的一版，
+ * 168 格全同；旧通行表退为 `TX` 一档（要旧观感用 `school: "tongxing"` 或
+ * `brightnessSchool: "TX"`）。从 QS 推导而不是再抄一份 168 格，是为了让「默认等于哪一派」
+ * 这件事只在一个地方成立——改默认就改这一行，不会出现两张表各说各话。
+ * 等级从吉到凶：庙 > 旺 > 得 > 利 > 平 > 不 > 陷
+ */
+const BRIGHTNESS = Object.freeze(Object.fromEntries(
+  Object.entries(BRIGHTNESS_SCHOOLS.QS.rows).map(([star, row]) => [star, Object.freeze(row.map((v) => BRIGHTNESS_LEVELS_7[v]))]),
+));
+
+// 成对的两颗小星借同一行亮度（上游 school-data.ts 的 SCHOOL_NAME_ALIAS）：
+// 副截借「截空」77 行、旬空借「副旬」78 行；上游那两颗星自己的行是全零。
+const BRIGHTNESS_ALIAS = Object.freeze({ 副截: '截空', 旬空: '副旬' });
+
 function schoolBrightness(name, branchIndex, school = 'default') {
   const table = BRIGHTNESS_SCHOOLS[school];
-  if (!table || !table.rows[name]) return BRIGHTNESS[name] ? BRIGHTNESS[name][fix(branchIndex)] : undefined;
-  const level = table.rows[name][fix(branchIndex)];
+  if (!table) {
+    const cn = BRIGHTNESS[name]?.[fix(branchIndex)];
+    return cn || undefined;
+  }
+  const level = table.rows[BRIGHTNESS_ALIAS[name] || name]?.[fix(branchIndex)];
+  // 0 = 该宫留白，缺星也留白：TX 只有十四主星，不能拿 QS 的辅星值顶上
   return level ? table.levels[level] : undefined;
 }
 
@@ -12400,14 +12717,13 @@ function buildZiwei(input) {
 
   // 星曜落宫
   const starsByBranch = Array.from({ length: 12 }, () => []);
-  // 安星：主星顺带记下所在宫的庙旺得利平不陷（亮度可按流派切换，默认用内置通行表）
+  // 安星：每颗星都查它在本宫的亮度（主星/辅星/煞星/杂曜都有表；0 留白则不写字段）。
+  // 亮度可按流派切换，默认全书派；TX 旧表只有十四主星，其余星留白。
   const put = (branch, name, type) => {
     const idx = fix(branch);
     const star = { name, type };
-    if (type === '主星' && BRIGHTNESS[name]) {
-      const b = schoolBrightness(name, idx, schools.brightnessSchool);
-      if (b) star.brightness = b;
-    }
+    const b = schoolBrightness(name, idx, schools.brightnessSchool);
+    if (b) star.brightness = b;
     starsByBranch[idx].push(star);
     return star;
   };
@@ -12553,9 +12869,14 @@ function buildZiwei(input) {
     const dxStart = startAge + stepIndex * 10;
     const gz = STEMS[stem] + BRANCHES[branch];
     const pal = sihuaTableOf(STEMS[stem], schools);
+    // 按「禄 → 权 → 科 → 忌」排，与生年四化、大限四化的写法一致：
+    // 原先按星在宫内的排布顺序出，同一张盘里迁宫写「忌、权」而福德写「禄」，
+    // 十二宫横着扫一遍看不出谁带几化。
+    const HUA_ORDER = { 禄: 0, 权: 1, 科: 2, 忌: 3 };
     const selfHua = starsByBranch[branch]
       .filter((s) => pal[s.name])
-      .map((s) => ({ star: s.name, type: pal[s.name] }));
+      .map((s) => ({ star: s.name, type: pal[s.name] }))
+      .sort((a, b) => HUA_ORDER[a.type] - HUA_ORDER[b.type]);
     palaces.push({
       palace: palaceNames[branch],
       branch: BRANCHES[branch],
@@ -13512,7 +13833,7 @@ function flowOf(chart, asOf) {
   };
 }
 
-return { PALACE_NAMES, BRIGHTNESS, MUTAGEN, ZIWEI_SCHOOL_DEFAULTS, ZIWEI_SCHOOL_OPTIONS, ziweiSchoolsOf, BRIGHTNESS_SCHOOLS, schoolBrightness, SIHUA_VARIANTS, sihuaTableOf, natalSihuaTableOf, KUI_YUE_SCHOOLS, LUCUN, KUI_YUE, kuiyueTableOf, MING_ZHU, SHEN_ZHU, triadOf, HUO_START, LING_START, TIANMA, XIANCHI, HUAGAI, JIANGXING, GUCHEN, GUASU, posuIndex, XIAOXIAN_START, CHANGSHENG_NAMES, BOSHI_NAMES, JIANGQIAN_NAMES, SUIQI_NAMES, CHANGSHENG_START, hourBranchIndex, ziweiTianfuIndex, xiaoxianAge, LEAP_POLICIES, leapPolicyOf, effectiveLunarMonth, buildZiwei, detectPatterns, PATTERN_BREAK_RULES, PATTERN_TONE, suiqiByBranch, jiangqianByBranch, daxianList, FLY_TYPES, flyStarOf, flyStars, flyChain, flyChains, flyComposite, horoscopeStarsOf, horoscopeStarsByBranch, enrichLiunian, asOfParts, flowOf };
+return { PALACE_NAMES, TONGXING_BRIGHTNESS, MUTAGEN, ZIWEI_SCHOOL_DEFAULTS, ZIWEI_SCHOOL_OPTIONS, ZIWEI_SCHOOL_PRESETS, ziweiSchoolsOf, BRIGHTNESS_SCHOOLS, BRIGHTNESS, schoolBrightness, SIHUA_VARIANTS, sihuaTableOf, natalSihuaTableOf, KUI_YUE_SCHOOLS, LUCUN, KUI_YUE, kuiyueTableOf, MING_ZHU, SHEN_ZHU, triadOf, HUO_START, LING_START, TIANMA, XIANCHI, HUAGAI, JIANGXING, GUCHEN, GUASU, posuIndex, XIAOXIAN_START, CHANGSHENG_NAMES, BOSHI_NAMES, JIANGQIAN_NAMES, SUIQI_NAMES, CHANGSHENG_START, hourBranchIndex, ziweiTianfuIndex, xiaoxianAge, LEAP_POLICIES, leapPolicyOf, effectiveLunarMonth, buildZiwei, detectPatterns, PATTERN_BREAK_RULES, PATTERN_TONE, suiqiByBranch, jiangqianByBranch, daxianList, FLY_TYPES, flyStarOf, flyStars, flyChain, flyChains, flyComposite, horoscopeStarsOf, horoscopeStarsByBranch, enrichLiunian, asOfParts, flowOf };
 })();
 
 __mods['tarot-cards'] = (function () {
@@ -14296,6 +14617,11 @@ function buildMeihua(input = {}) {
     // 「bitsOf is not a function」——参数错却报成内部错误。数字起卦只认整数。
     if (typeof a !== 'number' || typeof b !== 'number' || !Number.isInteger(a) || !Number.isInteger(b)) {
       throw fail('E_INPUT', '数字起卦需要两个整数（upper / lower），例如 upper=3、lower=5');
+    }
+    // 负数不是「数到第几个」：mod8(-1) 会折成 7（艮）、mod8(-7) 折成 1（乾），
+    // 排出一张看着正常、其实与用户所给毫无关系的卦。0 保留（整除作 8，传统口径）。
+    if (a < 0 || b < 0) {
+      throw fail('E_INPUT', `数字起卦的两个数要是非负整数（0 视作整除，取 8 坤），收到 upper=${a}、lower=${b}`);
     }
     upperNum = mod8(a);
     lowerNum = mod8(b);
@@ -15506,6 +15832,8 @@ function buildTrend(input) {
     // 时辰未知必须一路传到 buildBazi：它在内部统一按正午占位并收回时柱。
     // 少了这一个键，摘要写着「按正午暂算」，旺衰却按 00:00 算成了另一档。
     hourUnknown: bool(input.hourUnknown),
+    // 只给日期时 00:00 是占位：与 hourUnknown 同一类，交节当天年月柱会换
+    timeMissing: bool(input.timeMissing),
     gender,
     lateZi: bool(input.lateZi, true),
     trueSolar: bool(input.trueSolar, true),
@@ -20863,6 +21191,574 @@ function buildStar(input) {
 }
 
 return { SIGNS, sunLongitudeAt, signIndexOf, buildStar };
+})();
+
+__mods.moon = (function () {
+// 月球位置与月相：纯本地确定性计算。
+//
+// 月球黄经取 Meeus《Astronomical Algorithms》第 47 章的周期项表（表 47.A 的前 60 项）。
+// 这套级数在 20 世纪与 21 世纪初的精度约 10″（0.003°），比「月亮每天走 13°」这类
+// 平均速度近似准三个数量级——月亮 2 小时走 1°，凡是按日期查表算月亮星座的做法，
+// 在同一天内就会差出整座。
+//
+// 为什么不直接用太阳那套 VSOP87B：那是地球的日心黄经，月球是地球的卫星，
+// 不在地心 VSOP 级数里。月球有自己的 ELP2000 级数，Meeus 47 是它的实用截断。
+//
+// 章动未加：主项约 ±17″（0.005°），对「月亮在哪个星座」（30° 一宫）无影响，
+// 对月相时刻的影响约 1 分钟（日月黄经差里章动同号相减，本就会互相抵消）。
+// 这一点写在 sources 里，不当成没说。
+const { sunLongitude, deltaTSeconds, localOffsetFor, jdToParts } = (__mods.calendar || {});
+
+const R = Math.PI / 180;
+
+/**
+ * 表 47.A 的 Σl 项：[D, M, M', F, 系数]。
+ * 系数单位是 1e-6 度；D/M/M'/F 是月亮平距角、太阳平近点角、月亮平近点角、月亮升交点平角距。
+ * 前 60 项已覆盖 Σl 的绝大部分（Meeus 给到 60 项即约 10″）。
+ */
+const LR = [
+  [0, 0, 1, 0, 6288774], [2, 0, -1, 0, 1274027], [2, 0, 0, 0, 658314],
+  [0, 0, 2, 0, 213618], [0, 1, 0, 0, -185116], [0, 0, 0, 2, -114332],
+  [2, 0, -2, 0, 58793], [2, -1, -1, 0, 57066], [2, 0, 1, 0, 53322],
+  [2, -1, 0, 0, 45758], [0, 1, -1, 0, -40923], [1, 0, 0, 0, -34720],
+  [0, 1, 1, 0, -30383], [2, 0, 0, -2, 15327], [0, 0, 1, 2, -12528],
+  [0, 0, 1, -2, 10980], [4, 0, -1, 0, 10675], [0, 0, 3, 0, 10034],
+  [4, 0, -2, 0, 8548], [2, 1, -1, 0, -7888], [2, 1, 0, 0, -6766],
+  [1, 0, -1, 0, -5163], [1, 1, 0, 0, 4987], [2, -1, 1, 0, 4036],
+  [2, 0, 2, 0, 3994], [4, 0, 0, 0, 3861], [2, 0, -3, 0, 3665],
+  [0, 1, -2, 0, -2689], [2, 0, -1, 2, -2602], [2, -1, -2, 0, 2390],
+  [1, 0, 1, 0, -2348], [2, -2, 0, 0, 2236], [0, 1, 2, 0, -2120],
+  [0, 2, 0, 0, -2069], [2, -2, -1, 0, 2048], [2, 0, 1, -2, -1773],
+  [2, 0, 0, 2, -1595], [4, -1, -1, 0, 1215], [0, 0, 2, 2, -1110],
+  [3, 0, -1, 0, -892], [2, 1, 1, 0, -810], [4, -1, -2, 0, 759],
+  [0, 2, -1, 0, -713], [2, 2, -1, 0, -700], [2, 1, -2, 0, 691],
+  [2, -1, 0, -2, 596], [4, 0, 1, 0, 549], [0, 0, 4, 0, 537],
+  [4, -1, 0, 0, 520], [1, 0, -2, 0, -487], [2, 1, 0, -2, -399],
+  [0, 0, 2, -2, -381], [1, 1, 1, 0, 351], [3, 0, -2, 0, -340],
+  [4, 0, -3, 0, 330], [2, -1, 2, 0, 327], [0, 2, 1, 0, -323],
+  [1, 1, -1, 0, 299], [2, 0, 3, 0, 294],
+];
+
+/** 本地时间轴儒略日 → 力学时（TT）儒略日。与节气、星座边界同一套 ΔT 口径。 */
+function ttFromLocalJd(jdLocal) {
+  const year = jdToParts(jdLocal).year;
+  const jdUt = jdLocal - localOffsetFor(jdLocal);
+  return jdUt + deltaTSeconds(year) / 86400;
+}
+
+/**
+ * 月球视黄经（度，0–360）。
+ * @param {number} jdLocal 本地时间轴儒略日（与 calendar.partsToJd 同一口径）
+ */
+function moonLongitudeAt(jdLocal) {
+  return moonLongitudeTt(ttFromLocalJd(jdLocal));
+}
+
+/** 月球视黄经，入参是力学时儒略日（单独导出，便于与外部星历按 TT 对拍） */
+function moonLongitudeTt(jde) {
+  const T = (jde - 2451545.0) / 36525;
+  const T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T2 + T3 / 538841 - T4 / 65194000;
+  const D = 297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868 - T4 / 113065000;
+  const M = 357.5291092 + 35999.0502909 * T - 0.0001536 * T2 + T3 / 24490000;
+  const Mp = 134.9633964 + 477198.8675055 * T + 0.0087414 * T2 + T3 / 69699 - T4 / 14712000;
+  const F = 93.2720950 + 483202.0175233 * T - 0.0036539 * T2 - T3 / 3526000 + T4 / 863310000;
+  const A1 = (119.75 + 131.849 * T) * R;
+  const A2 = (53.09 + 479264.290 * T) * R;
+  // 地球轨道偏心率随时间的衰减：M 的系数绝对值为 1 时乘 E，为 2 时乘 E²
+  const E = 1 - 0.002516 * T - 0.0000074 * T2;
+  let sum = 0;
+  for (let i = 0; i < LR.length; i++) {
+    const t = LR[i];
+    const arg = (t[0] * D + t[1] * M + t[2] * Mp + t[3] * F) * R;
+    const m = t[1] < 0 ? -t[1] : t[1];
+    const ec = m === 1 ? E : m === 2 ? E * E : 1;
+    sum += t[4] * ec * Math.sin(arg);
+  }
+  // 金星与木星对月球黄经的摄动（Meeus 的三个附加项）
+  sum += 3958 * Math.sin(A1) + 1962 * Math.sin((Lp - F) * R) + 318 * Math.sin(A2);
+  return (((Lp + sum / 1e6) % 360) + 360) % 360;
+}
+
+/** 太阳视黄经（本地时间轴）。与 star.js 的 sunLongitudeAt 同口径，这里自带一份免得跨模块耦合。 */
+function sunLongitudeLocal(jdLocal) {
+  const jdUt = jdLocal - localOffsetFor(jdLocal);
+  return sunLongitude(jdUt + deltaTSeconds(jdToParts(jdLocal).year) / 86400);
+}
+
+/** 八相：按日月黄经差每 45° 一档。名字用通行译名。 */
+const PHASE_NAMES = ['新月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'];
+
+/**
+ * 月相：日月黄经差、照亮比例、八相名、月龄。
+ * 照亮比例 k = (1 − cos 黄经差) / 2 —— 这是几何定义，不是查表近似。
+ */
+function phaseAt(jdLocal) {
+  const moon = moonLongitudeAt(jdLocal);
+  const sun = sunLongitudeLocal(jdLocal);
+  const elongation = (((moon - sun) % 360) + 360) % 360;
+  const index = Math.min(7, Math.floor(elongation / 45));
+  const illumination = (1 - Math.cos(elongation * R)) / 2;
+  return {
+    moonLongitude: moon,
+    sunLongitude: sun,
+    elongation,
+    index,
+    name: PHASE_NAMES[index],
+    illumination,
+    // 上半月（黄经差 0–180）为盈，下半月为亏
+    waxing: elongation < 180,
+    age: elongation / 360 * 29.530588853,
+  };
+}
+
+/**
+ * 求「日月黄经差 = target」的时刻（本地轴儒略日），从 fromJd 起向最近的一次收敛。
+ * 黄经差每天走 12.19°（360 / 29.53），牛顿步长用它；归一化到 (−180, 180] 保证不会
+ * 一下跳到半个月之外——不归一的话跨 360° 会朝反方向跑一整圈。
+ */
+function phaseInstant(target, fromJd) {
+  const RATE = 360 / 29.530588853;
+  let jd = fromJd;
+  for (let i = 0; i < 24; i++) {
+    let diff = (((moonLongitudeAt(jd) - sunLongitudeLocal(jd) - target) % 360) + 360) % 360;
+    if (diff > 180) diff -= 360;
+    jd -= diff / RATE;
+    if (Math.abs(diff) < 1e-6) break;
+  }
+  return jd;
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** 本地轴儒略日 → 「2026-12-09 04:52」 */
+function fmtJd(jd) {
+  const p = jdToParts(jd);
+  return `${p.year}-${pad2(p.month)}-${pad2(p.day)} ${pad2(p.hour)}:${pad2(p.minute)}`;
+}
+
+/**
+ * 月相周期：上一个/下一个新月与满月，以及月龄。
+ * 全部由 phaseInstant 解出来，不是「查农历初一十五」——农历的朔望是定朔，
+ * 与天文朔望可能差一天，这里给的是天文值。
+ */
+function phaseCycle(jdLocal) {
+  // 「上一次」必须真的在当前时刻之前：phaseInstant 收敛到**最近**的一次朔望，
+  // 刚过朔时它会落在过去、临近朔时又会落在几小时后。所以解完要按方向校正一次，
+  // 校正的步长用一个朔望月（29.53 天），不要用「往前 15 天」——那是半个周期，
+  // 半步长会让它落到再上一次或下一次上（曾因此把月龄算成 30 天、周期算成 59.6 天）。
+  const SYNODIC = 29.530588853;
+  const backFrom = (target, startJd) => {
+    let jd = phaseInstant(target, startJd);
+    if (jd > jdLocal) jd = phaseInstant(target, jd - SYNODIC * 1.02);
+    return jd;
+  };
+  const forwardFrom = (target, startJd) => {
+    let jd = phaseInstant(target, startJd);
+    if (jd <= jdLocal) jd = phaseInstant(target, jd + SYNODIC * 1.02);
+    return jd;
+  };
+  const prevNew = backFrom(0, jdLocal);
+  const prevFull = backFrom(180, jdLocal);
+  const nextNew = forwardFrom(0, prevNew + SYNODIC);
+  const nextFull = forwardFrom(180, prevFull + SYNODIC);
+  return {
+    prevNew: fmtJd(prevNew),
+    nextNew: fmtJd(nextNew),
+    prevFull: fmtJd(prevFull),
+    nextFull: fmtJd(nextFull),
+    ageDays: Math.round((jdLocal - prevNew) * 10) / 10,
+    cycleDays: Math.round((nextNew - prevNew) * 100) / 100,
+  };
+}
+
+return { ttFromLocalJd, moonLongitudeAt, moonLongitudeTt, sunLongitudeLocal, PHASE_NAMES, phaseAt, phaseInstant, fmtJd, phaseCycle };
+})();
+
+__mods.ascendant = (function () {
+// 上升点、天顶与十二宫：纯球面三角，无查表。
+//
+// 上升点是「黄道与东方地平线的交点」，天顶是「子午线与黄道的交点」。
+// 两者都只由本地恒星时、地理纬度、黄赤交角决定——给不出出生时刻与地点就没有上升点，
+// 这不是精度问题，是定义问题（同一时刻不同地点，上升点可以差一整宫）。
+// 所以本模块的所有出口都要求时刻 + 经纬度，缺一个就返回 null，绝不拿默认值顶替。
+//
+// 宫位用**等宫制**（Equal House）：以上升点为第一宫宫头，每 30° 一宫。
+// 选它而不选 Placidus 的理由：Placidus 要解迭代且各派口径有分歧，等宫制定义明确、
+// 可当场验算（第 n 宫宫头 = 上升点 + 30(n−1)），与本项目「每一步都能核对」的取向一致。
+// 口径写在结果里，不假装是 Placidus。
+const { deltaTSeconds, localOffsetFor, jdToParts } = (__mods.calendar || {});
+
+const R = Math.PI / 180;
+const D = 180 / Math.PI;
+const norm = (x) => ((x % 360) + 360) % 360;
+
+/**
+ * 格林尼治平恒星时（度）。Meeus 12.4 式。
+ * 只用到 UT1（这里以 UT 代替，差值 < 0.9s，恒星时上是 0.004° 量级，不影响宫头到度）。
+ */
+function gmst(jdUt) {
+  const T = (jdUt - 2451545.0) / 36525;
+  return norm(280.46061837 + 360.98564736629 * (jdUt - 2451545.0)
+    + 0.000387933 * T * T - T * T * T / 38710000);
+}
+
+/** 黄赤交角（度），Meeus 22.2 的平交角（不含章动，差 9″）。 */
+function obliquity(jdUt) {
+  return 23.4392911 - 0.0130042 * ((jdUt - 2451545.0) / 36525);
+}
+
+/** 本地恒星时（度）：格林尼治恒星时 + 东经。 */
+function localSiderealTime(jdUt, longitude) {
+  return norm(gmst(jdUt) + longitude);
+}
+
+/**
+ * 由恒星时与纬度求上升点、天顶的黄经。
+ * MC = atan2(sin θ, cos θ cos ε) —— 子午线与黄道的交点；
+ * Asc = atan2(cos θ, −(sin θ cos ε + tan φ sin ε)) —— 东方地平线与黄道的交点。
+ * 两个式子都是标准解，本模块的测试用「上升点高度角必须为 0 且在东方」独立验算，
+ * 不靠第二个公式互证（那样同一个符号错误会被两边一起复制）。
+ */
+function ascMc(lst, latitude, eps) {
+  const e = eps * R, th = lst * R, ph = latitude * R;
+  return {
+    mc: norm(Math.atan2(Math.sin(th), Math.cos(th) * Math.cos(e)) * D),
+    asc: norm(Math.atan2(Math.cos(th), -(Math.sin(th) * Math.cos(e) + Math.tan(ph) * Math.sin(e))) * D),
+  };
+}
+
+/** 黄道黄经 → 赤经/赤纬（度）。 */
+function eclToEquatorial(lonEcl, eps) {
+  const l = lonEcl * R, e = eps * R;
+  return {
+    ra: norm(Math.atan2(Math.sin(l) * Math.cos(e), Math.cos(l)) * D),
+    dec: Math.asin(Math.sin(l) * Math.sin(e)) * D,
+  };
+}
+
+/**
+ * 黄道点在地平坐标下的高度角与方位角（度）。方位角自正北起顺时针。
+ * 只用于验算与「这个星座现在升起了吗」这类判断，不参与取宫。
+ */
+function altAz(lonEcl, lst, latitude, eps) {
+  const { ra, dec } = eclToEquatorial(lonEcl, eps);
+  const H = (lst - ra) * R, ph = latitude * R, dd = dec * R;
+  return {
+    alt: Math.asin(Math.sin(ph) * Math.sin(dd) + Math.cos(ph) * Math.cos(dd) * Math.cos(H)) * D,
+    az: norm(Math.atan2(-Math.cos(dd) * Math.sin(H),
+      Math.sin(dd) * Math.cos(ph) - Math.cos(dd) * Math.sin(ph) * Math.cos(H)) * D),
+  };
+}
+
+/** 十二宫宫头（等宫制）：第 i 宫（0 起）= 上升点 + 30i。 */
+function equalHouses(asc) {
+  const out = [];
+  for (let i = 0; i < 12; i++) {
+    const cusp = norm(asc + i * 30);
+    out.push({ house: i + 1, cusp: Math.round(cusp * 100) / 100, signIndex: Math.min(11, Math.floor(cusp / 30)) });
+  }
+  return out;
+}
+
+/** 某黄经落在第几宫（等宫制，1–12）。 */
+function houseOf(lon, asc) {
+  return Math.floor(norm(lon - asc) / 30) + 1;
+}
+
+/**
+ * 出生时刻 + 经纬度 → 恒星时、上升点、天顶、十二宫。
+ * @param {number} jdLocal 本地时间轴儒略日（必须真的给到时刻）
+ * @param {{lon:number, lat:number}} geo 东经为正、北纬为正
+ */
+function birthAngles(jdLocal, geo) {
+  const lon = geo && Number.isFinite(geo.lon) ? geo.lon : null;
+  const lat = geo && Number.isFinite(geo.lat) ? geo.lat : null;
+  // 纬度未知就没有上升点：纬度的作用不是「修正几度」，它决定哪一段黄道会升起
+  if (lon === null || lat === null) return null;
+  if (Math.abs(lat) > 66.5) {
+    // 极圈内会出现「整圈黄道都在地平线上或下」的时段，上升点不连续，
+    // 给一个数只会误导。如实说明不适用。
+    return { unsupported: 'polar', note: '纬度 ±66.5° 以上，黄道与地平线的交点在某些时段不存在，上升点不适用' };
+  }
+  const year = jdToParts(jdLocal).year;
+  const jdUt = jdLocal - localOffsetFor(jdLocal);
+  // 恒星时用 UT；黄赤交角放在 TT 轴上算（差 0.0001°）
+  const lst = localSiderealTime(jdUt, lon);
+  const eps = obliquity(jdUt + deltaTSeconds(year) / 86400);
+  const { asc, mc } = ascMc(lst, lat, eps);
+  return {
+    lst: Math.round(lst * 10000) / 10000,
+    obliquity: Math.round(eps * 10000) / 10000,
+    asc: Math.round(asc * 100) / 100,
+    mc: Math.round(mc * 100) / 100,
+    ascSignIndex: Math.min(11, Math.floor(asc / 30)),
+    mcSignIndex: Math.min(11, Math.floor(mc / 30)),
+    houses: equalHouses(asc),
+    system: 'equal',
+  };
+}
+
+return { gmst, obliquity, localSiderealTime, ascMc, eclToEquatorial, altAz, equalHouses, houseOf, birthAngles };
+})();
+
+__mods['astro-text'] = (function () {
+// 月亮星座与上升星座的文案：12 × 2 条，外加十二宫的一句话含义。
+//
+// 数组顺序即黄经顺序（白羊 → 双鱼），与 star.js 的 SIGNS 一一对齐；
+// 星座名、元素、守护星一律从 SIGNS 取，这里不重复写一遍——
+// 两处各写一份名字，改一处就会漂，这是本项目已经踩过的坑（考运块曾因此整块不渲染）。
+//
+// 只写「这个位置通常被怎么描述」，不写吉凶、不写应期、不给建议——
+// 项目里凡是带判断的地方都要能摊开依据，而占星这一层给不出可核对的依据，
+// 所以它只做「命名与描述」，把可核对的部分（黄经、宫头、月相）留给数字。
+const MOON_TEXT = [
+  { moon: '情绪来得快去得也快，要的是「现在就做」；不舒服时直接发作，事后不记仇。', asc: '第一印象是利落有冲劲、走路带风，不太习惯慢热。' },
+  { moon: '靠稳定的作息、合口的饭、熟悉的气味安顿自己；变动一大就闷着不动。', asc: '看起来温和可靠、语速偏慢，不熟的人容易以为你很好说话。' },
+  { moon: '情绪要靠说出来才落地，一个人待太久会闷坏；心事讲三遍也就散了。', asc: '显得机敏健谈、反应快，第一次见面的话比平时多。' },
+  { moon: '对安全感极敏感，记得住谁在什么时候说过什么；被冷落会先缩回壳里。', asc: '初见温和有礼、有照顾人的气场，但界限感很强。' },
+  { moon: '需要被看见、被肯定，被忽视比被批评更难受。', asc: '气场外放、笑得大方，进房间就会被注意到。' },
+  { moon: '用「把事情做对」来安顿情绪，心乱的时候先收拾屋子。', asc: '显得干净克制、说话有条理，第一面偏谨慎。' },
+  { moon: '怕冲突，宁愿自己先让步；关系一失衡就睡不好。', asc: '礼貌、体面、会接话，容易被当成「脾气很好」。' },
+  { moon: '情绪深而不说，但记得很牢；信任一旦破了很难补回。', asc: '眼神有分量，初见有距离感，熟了反差很大。' },
+  { moon: '要空间，被管住就烦；难受时最想出门走走。', asc: '显得爽朗爱笑，话里常带点夸张。' },
+  { moon: '不轻易示弱，习惯自己扛；安全感来自「有把握」。', asc: '显成熟稳重，常比实际年龄看着大一截。' },
+  { moon: '情绪要先想明白才敢感觉，再亲近也需要独处的余地。', asc: '看起来随和但有层「隔」，不太按常理出牌。' },
+  { moon: '共情强，容易被别人的情绪带走；需要独处回血。', asc: '气质柔和、有点飘，初见显得好说话、难拒绝。' },
+];
+
+/** 十二宫的一句话含义（等宫制，第一宫起于上升点）。 */
+const HOUSE_TEXT = [
+  '自我与给人的样子', '钱与拥有的东西', '说话、学习与短途走动', '家与根',
+  '创造、玩与孩子', '日常、健康与手上的活', '一对一的关系', '共有的资源与深处的变化',
+  '远方、信念与求学', '事业与在外名声', '朋友与圈子', '独处与说不清的部分',
+];
+
+return { MOON_TEXT, HOUSE_TEXT };
+})();
+
+__mods.astro = (function () {
+// 星盘（占星）：太阳星座之外再加月亮星座、上升点与十二宫、月相。
+//
+// 分工：
+//   star.js       —— 太阳视黄经 → 太阳星座（只要日期就成立，一直在跑）
+//   moon.js       —— 月球视黄经（Meeus 47 的 60 项）与月相（日月黄经差）
+//   ascendant.js  —— 恒星时 → 上升点 / 天顶 / 十二宫（要时刻 + 经纬度）
+//   本模块        —— 把三者与输入精度串起来，缺什么就明说缺什么
+//
+// 设计原则：**能不能出、出到什么程度，由输入精度决定，不由默认值决定**。
+// 月亮一天走 13°，只给日期时它几乎必然跨宫——那就给两种可能并写出换宫时刻；
+// 上升点要精确到分钟才有意义（一小时能走三四十度），只知小时就不给。
+// 这些缺项写进 missing，让界面能说清「为什么这里没有」。
+const { SIGNS, signIndexOf, sunLongitudeAt, buildStar } = (__mods.star || {});
+const { moonLongitudeAt, phaseAt, phaseCycle, fmtJd } = (__mods.moon || {});
+const { birthAngles, houseOf, altAz } = (__mods.ascendant || {});
+const { MOON_TEXT, HOUSE_TEXT } = (__mods['astro-text'] || {});
+const { partsToJd, jdToParts } = (__mods.calendar || {});
+const { fail } = (__mods.fail || {});
+
+const DEG_TOL = 1e-5;
+/** 月亮平均每天走 13.176°：解「月亮恰好到某黄经」的牛顿步长。 */
+const MOON_RATE = 13.176358;
+
+/** 月亮视黄经恰好等于 targetLon 的时刻（本地时间轴），从 guess 起收敛。 */
+function moonCrossing(targetLon, guessLocalJd) {
+  let jd = guessLocalJd;
+  for (let i = 0; i < 20; i++) {
+    let diff = targetLon - moonLongitudeAt(jd);
+    diff = ((((diff + 180) % 360) + 360) % 360) - 180;
+    jd += diff / MOON_RATE;
+    if (Math.abs(diff) < DEG_TOL) break;
+  }
+  return jd;
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/** 同一体系里「这一刻可能落在哪两座」的夹逼窗口，与 star.js 的三档精度完全一致。 */
+function windowOf(precision, hour, minute) {
+  if (precision === 'minute') return [{ hour, minute }, { hour, minute }];
+  if (precision === 'hour') return [{ hour, minute: 0 }, { hour, minute: 59 }];
+  return [{ hour: 0, minute: 0 }, { hour: 23, minute: 59 }];
+}
+
+/**
+ * 某个黄经在给定精度下是否唯一落在同一宫。
+ * 返回 { index, provisional, alternatives, crossAt }。
+ */
+function resolveSign(lonAt, day, precision, hour, minute) {
+  const w = windowOf(precision, hour, minute);
+  const at = (h, mi) => lonAt(partsToJd({ year: day.year, month: day.month, day: day.day, hour: h, minute: mi }));
+  const idxA = signIndexOf(at(w[0].hour, w[0].minute));
+  const idxB = signIndexOf(at(w[1].hour, w[1].minute));
+  // 中间时刻的那次判定就是「更可能属于哪一座」：窗口两端一致时它就是答案，
+  // 不一致时它是倾向值（并且必须带 provisional，不许当成定论）
+  const idxMid = signIndexOf(at(hour, minute));
+  if (idxA === idxB) return { index: idxMid, provisional: false, alternatives: null, crossAt: null };
+  // 跨宫：换宫点 = 前一座的结束。跨 360° 时（双鱼→白羊）必须按 (idxA+1)*30 取模，
+  // 直接取 max 会拿到两个月前的那个换宫点。
+  const cutJd = moonCrossing(((idxA + 1) * 30) % 360, partsToJd({ year: day.year, month: day.month, day: day.day, hour, minute }));
+  return {
+    index: idxMid,
+    provisional: true,
+    crossAt: fmtJd(cutJd),
+    alternatives: [SIGNS[idxA].name, SIGNS[idxB].name],
+  };
+}
+
+/**
+ * 星盘。
+ * @param {{year:number,month:number,day:number,hour?:number|null,minute?:number,geo?:{lon:number,lat:number}|null}} input
+ */
+function buildAstro(input) {
+  // 越界不等于「没给」：hour: 25 以前会和「未给时刻」走同一条路，悄悄按当日 12:00
+  // 取宫，用户拿到的是一张看着正常、其实不知道生在哪一刻的盘。非整点/越界当场报错。
+  if (input.hour !== undefined && input.hour !== null
+    && !(Number.isInteger(input.hour) && input.hour >= 0 && input.hour <= 23)) {
+    throw fail('E_INPUT', `hour 要是 0–23 的整数：收到「${input.hour}」`);
+  }
+  if (input.minute !== undefined && input.minute !== null
+    && !(Number.isInteger(input.minute) && input.minute >= 0 && input.minute <= 59)) {
+    throw fail('E_INPUT', `minute 要是 0–59 的整数：收到「${input.minute}」`);
+  }
+  const base = buildStar(input);
+  const { year, month, day } = input;
+  const hourIn = input.hour;
+  const minuteIn = input.minute;
+  const hourKnown = Number.isInteger(hourIn) && hourIn >= 0 && hourIn <= 23;
+  const minuteKnown = hourKnown && Number.isInteger(minuteIn) && minuteIn >= 0 && minuteIn <= 59;
+  const precision = base.meta.precision;
+  const hour = minuteKnown ? hourIn : hourKnown ? hourIn : 12;
+  const minute = minuteKnown ? minuteIn : hourKnown ? 30 : 0;
+  const dayParts = { year, month, day };
+
+  const missing = [];
+
+  // ── 月亮星座 ──────────────────────────────────────────────
+  const moonR = resolveSign(moonLongitudeAt, dayParts, precision, hour, minute);
+  const moonLon = moonLongitudeAt(partsToJd({ ...dayParts, hour, minute }));
+  const moonSign = SIGNS[moonR.index];
+  const moonText = MOON_TEXT[moonR.index];
+  const moon = {
+    name: moonSign.name,
+    element: moonSign.element,
+    longitude: round2(moonLon),
+    degree: round2(moonLon - moonR.index * 30),
+    house: null,
+    text: moonText.moon,
+    provisional: moonR.provisional,
+    crossAt: moonR.crossAt,
+    alternatives: moonR.alternatives,
+  };
+
+  // ── 月相 ──────────────────────────────────────────────────
+  const jd = partsToJd({ ...dayParts, hour, minute });
+  const ph = phaseAt(jd);
+  const cycle = phaseCycle(jd);
+  const phase = {
+    name: ph.name,
+    index: ph.index,
+    elongation: round2(ph.elongation),
+    // 照亮比例保留到千分位：新月前后它确实是 0.0x%，写成 0% 会掩盖「已经过了朔」
+    illumination: Math.round(ph.illumination * 1000) / 10,
+    waxing: ph.waxing,
+    ageDays: cycle.ageDays,
+    cycleDays: cycle.cycleDays,
+    prevNew: cycle.prevNew,
+    nextNew: cycle.nextNew,
+    prevFull: cycle.prevFull,
+    nextFull: cycle.nextFull,
+  };
+
+  // ── 上升点与十二宫 ─────────────────────────────────────────
+  let angles = null;
+  const geo = input.geo || null;
+  const hasGeo = !!(geo && Number.isFinite(geo.lon) && Number.isFinite(geo.lat));
+  if (precision !== 'minute') {
+    missing.push({ what: '上升星座与十二宫', why: '要准确的出生时刻（到分钟）——上升点每小时走 15–40°，只知到小时定不下来' });
+  } else if (!hasGeo) {
+    // 填了地址但没查到时，geoHint 会带上解析器自己的话（「没查到「火星基地」…」）——
+    // 只写「要出生地」会让人以为没填，其实填了、是没认出来。
+    missing.push({
+      what: '上升星座与十二宫',
+      why: `要出生地（经纬度）——同一时刻不同地点，上升点可以差一整宫${input.geoHint ? `。${input.geoHint}` : ''}`,
+    });
+  } else {
+    const ba = birthAngles(partsToJd({ ...dayParts, hour, minute }), geo);
+    if (ba && ba.unsupported) {
+      missing.push({ what: '上升星座与十二宫', why: ba.note });
+    } else if (ba) {
+      const ascSign = SIGNS[ba.ascSignIndex];
+      const mcSign = SIGNS[ba.mcSignIndex];
+      angles = {
+        ascendant: {
+          name: ascSign.name,
+          element: ascSign.element,
+          longitude: ba.asc,
+          degree: round2(ba.asc - ba.ascSignIndex * 30),
+          text: MOON_TEXT[ba.ascSignIndex].asc,
+        },
+        mc: { name: mcSign.name, longitude: ba.mc, degree: round2(ba.mc - ba.mcSignIndex * 30) },
+        lst: ba.lst,
+        obliquity: ba.obliquity,
+        system: ba.system,
+        houses: ba.houses.map((h) => ({
+          house: h.house,
+          cusp: h.cusp,
+          sign: SIGNS[h.signIndex].name,
+          // 宫头落在某座的第几度：0 度附近的宫头常被误读成「上一座」
+          degree: round2(h.cusp - h.signIndex * 30),
+          means: HOUSE_TEXT[h.house - 1],
+        })),
+        note: '十二宫用等宫制：第一宫起于上升点，每 30° 一宫（不是 Placidus）',
+      };
+      moon.house = houseOf(moonLon, ba.asc);
+    }
+  }
+
+  // 太阳落宫：太阳黄经与上升点之差＝「日出后多久」，也是它落第几宫
+  const sunLon = sunLongitudeAt(partsToJd({ ...dayParts, hour, minute }));
+  const sun = {
+    name: base.sign.name,
+    longitude: round2(sunLon),
+    degree: round2(sunLon - signIndexOf(sunLon) * 30),
+    house: angles ? houseOf(sunLon, angles.ascendant.longitude) : null,
+  };
+
+  // 有经纬度时顺带给出「当下哪座正在升起」的校验值：与上升点同宫的天体此刻在地平线上方
+  if (angles && hasGeo) {
+    angles.ascendantAltitude = Math.round(altAz(angles.ascendant.longitude, angles.lst, geo.lat, angles.obliquity).alt * 1000) / 1000;
+  }
+
+  // 只在真的跨宫时才报缺：窗口两端同宫就说明这个精度足以定下来，
+  // 把它也写成「缺项」会让人以为月亮星座没算出来（其实算出来了，且唯一）。
+  if (moon.provisional) {
+    missing.push({
+      what: '唯一的月亮星座',
+      why: `这段时刻里月亮正好换宫：${moon.alternatives[0]} 与 ${moon.alternatives[1]} 之间，`
+        + `换宫点在 ${moon.crossAt}，需要更准确的出生时刻才能定`,
+    });
+  }
+
+  return {
+    ...base,
+    astro: {
+      precision,
+      sun,
+      moon,
+      phase,
+      angles,
+      missing,
+      caliber: '太阳与月亮按视黄经取宫；月亮用 Meeus 第 47 章主周期项（60 项）；'
+        + '上升点与十二宫由本地恒星时 + 经纬度解出，十二宫为等宫制；月相按日月黄经差计算',
+      disclaimer: '月亮星座与上升星座是占星体系的位置标记，不是可验证的预测；'
+        + '可核对的部分是黄经、宫头与月相时刻——这些随时能用一份星历复核。',
+    },
+  };
+}
+
+return { buildAstro };
 })();
 
 __mods.mbti = (function () {
@@ -36730,6 +37626,36 @@ function starHead(r) {
     daily.luckyColor ? `幸运色${clean(daily.luckyColor)}` : '',
     daily.luckyNumber ? `数字 ${clean(daily.luckyNumber)}` : '',
   ].filter(Boolean).join(' · ');
+  // 有星盘（给了时刻或地点）时，卡面换成三项都能核对的位置：太阳 / 月亮 / 上升。
+  // 星级的「今日」一行退到正文——它不是这张卡里唯一不值得占位的东西，而是唯一不可核对的。
+  const a = r.astro;
+  if (a) {
+    const m = a.moon || {};
+    const ang = a.angles;
+    const ph = a.phase || {};
+    const moonRow = clean(m.name)
+      ? `${clean(m.name)} ${Number(m.longitude).toFixed(2)}°${m.house ? `（第 ${m.house} 宫）` : ''}`
+      : '';
+    const third = ang && ang.ascendant
+      ? [`${clean(ang.ascendant.name)} ${Number(ang.ascendant.longitude).toFixed(2)}°`,
+        `天顶 ${clean(ang.mc.name)}`].filter(Boolean).join(' · ')
+      : `${clean(ph.name)} · 照亮 ${Number(ph.illumination) < 0.1 ? '不足 0.1' : ph.illumination}%`;
+    return {
+      kicker: '星盘一览',
+      headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
+      facts: facts([
+        ['太阳', sign.provisional && alt.length === 2
+          ? `${clean(alt[0].name)} / ${clean(alt[1].name)} 之间（当天换宫）`
+          : sun],
+        ['月亮', m.provisional ? `${(m.alternatives || []).map(clean).join('/')} 之间（跨宫）` : moonRow],
+        [ang && ang.ascendant ? '上升' : '月相', third],
+      ]),
+      note: ang && ang.ascendant
+        ? '太阳与月亮按真实黄经取宫、上升按本地恒星时解出——这三项拿一份星历就能复核；四维星级是日期哈希的娱乐项。'
+        : '太阳与月亮按真实黄经取宫，能核对；上升星座要准确的出生时刻与出生地，这次没给全。',
+    };
+  }
+
   return {
     kicker: '本日一览',
     headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
@@ -42881,6 +43807,7 @@ const { buildXiaoliuren } = (__mods.xiaoliuren || {});
 const { buildQian } = (__mods.qian || {});
 const { buildGuanyin } = (__mods.guanyin || {});
 const { buildStar } = (__mods.star || {});
+const { buildAstro } = (__mods.astro || {});
 const { buildMbti, mbtiPaper } = (__mods.mbti || {});
 const { buildConstitution, constitutionPaper } = (__mods.constitution || {});
 const { buildWuyunliuqi } = (__mods.wuyunliuqi || {});
@@ -42944,6 +43871,8 @@ function requireGender(value, who = '') {
 }
 
 const ZIWEI_SCHOOL_KEYS = [
+  // 流派框：一次设满下面十六项（deepseek / zhongzhou），细开关仍可单独覆盖
+  'school',
   'brightnessSchool', 'gengYearSihua', 'tianmaSchool', 'tiankongSchool', 'jiekongSchool',
   'kuiyueSchool', 'tianshiTianshang', 'changshengSchool', 'lateZishi', 'shenzhuSchool',
   'mingzhuSchool', 'zuoyaoSchool', 'liunianSihua', 'sihuaVariant',
@@ -43723,6 +44652,9 @@ function compute(input = {}) {
   }
   // 经度整形 + 守卫（非有限 / 超范围 → E_RANGE；数字串 → 数字）
   args = normalizeLongitudes(args);
+  // 纬度与 geo 同一把尺：lon=200 会照样解出一个「上升星座」，lat=95 会被当成
+  // 「极圈内不适用」而不是输入错误——两种都是静默错值，必须在入口拦下。
+  args = normalizeGeo(args);
   // verifyPast 必须在「用它摊开过去流年」之前整形：这段逻辑在 compute() 里，
   // 校验却留在 computeRaw()，数字串 "6" 会先被当成没传、再也没机会排。
   if (args.verifyPast !== undefined && args.verifyPast !== null && args.verifyPast !== '') {
@@ -44143,6 +45075,60 @@ function normalizeLongitudes(args) {
   return out;
 }
 
+/** 纬度：与经度同一把尺，范围换成 −90…90（北纬为正）。
+ *  没有这把尺时，lat:95 会被 birthAngles 当成「极圈内不适用」——把输入错误伪装成物理限制。 */
+function checkLatitude(value, who = '') {
+  if (value === undefined || value === null || value === '') return undefined;
+  const tag = who ? `${who}的` : '';
+  let n;
+  if (typeof value === 'number') n = value;
+  else if (typeof value === 'string') {
+    const s = value.trim();
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) {
+      throw fail('E_RANGE', `${tag}纬度不是十进制数字：收到「${value}」。纬度写数字即可，例如池州 30.66`);
+    }
+    n = Number(s);
+  } else {
+    throw fail('E_RANGE', `${tag}纬度必须是数字或数字字符串，收到 ${Array.isArray(value) ? 'array' : typeof value}`);
+  }
+  if (!Number.isFinite(n)) throw fail('E_RANGE', `${tag}纬度不是有限数值：收到「${value}」。纬度写十进制数字即可，例如池州 30.66`);
+  if (n < -90 || n > 90) throw fail('E_RANGE', `${tag}纬度要在 −90 到 90 之间（北纬为正），收到 ${n}`);
+  return n;
+}
+
+/**
+ * 纬度与 geo 对象整形：数字串转数字，越界报 E_RANGE。
+ * geo 只认 { lon, lat }——以前它既不校验也不文档化，lon:200 照样解出一个「上升星座」，
+ * 而 lon/lat 写成带引号的数会被 Number.isFinite 判掉、静默没有上升点。
+ * 只给了其中一个时保留那一个：单经度还能算真太阳时，只是没有上升点（下游按缺项说明）。
+ */
+function normalizeGeo(args) {
+  const lat = checkLatitude(args.latitude);
+  const geoIn = args.geo;
+  let geo;
+  if (geoIn !== undefined && geoIn !== null) {
+    if (typeof geoIn !== 'object' || Array.isArray(geoIn)) {
+      throw fail('E_INPUT', `geo 要是 { lon, lat } 对象（东经为正、北纬为正），收到 ${Array.isArray(geoIn) ? 'array' : typeof geoIn}`);
+    }
+    const lon = checkLongitude(geoIn.lon, 'geo');
+    const la = checkLatitude(geoIn.lat, 'geo');
+    // 只在原对象上改 lon/lat，其余字段（level / note / matched / source）原样留着：
+    // 它们是「这个坐标从哪来」的凭据，界面上要显示「在线解析」还是「按 XX 估算」全靠它。
+    const out = { ...geoIn };
+    if (lon !== undefined) out.lon = lon; else delete out.lon;
+    if (la !== undefined) out.lat = la; else delete out.lat;
+    geo = out.lon !== undefined || out.lat !== undefined ? out : undefined;
+  }
+  const sameGeo = geo === geoIn
+    || (geo && geoIn && geo.lon === geoIn.lon && geo.lat === geoIn.lat
+      && Object.keys(geo).length === Object.keys(geoIn).length);
+  if (lat === args.latitude && sameGeo) return args;
+  const out = { ...args };
+  if (lat !== undefined) out.latitude = lat;
+  if (geo) out.geo = geo; else delete out.geo;
+  return out;
+}
+
 /** 输出档位：缺省 'full'（面板与直接调用保持历史全文）；'lean' 去掉长论述与规则出处原文
  *  （表行给全、名词解释照给）；'brief' 在 lean 上再把表限到 8 行、不给名词解释（不设体积上限）。
  *  工具层在 withInterpret 且未指定时传 brief。 */
@@ -44250,8 +45236,21 @@ function computeRaw(args = {}) {
       nowYear: asOf ? asOf.year : undefined,
       // 时辰未知：三柱模式（时柱不排、精度降到日、摘要首行固定提示）
       hourUnknown: bool(args.hourUnknown),
+      // 只给日期时 parseDateTime 会补 00:00，钟点不是用户给的。把这点传进引擎，
+      // 交节当天才能标出「年月柱有两种可能」——否则整篇解读都建在可能错位的年月柱上。
+      timeMissing: !/[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime || '')),
     });
-    return { ...result, ...(asOf ? { asOf } : {}), precision: dt.precision, summary: baziText(result) };
+    // 交节当天 + 时刻不明：年月柱有两种可能，必须放在盘面最前面。
+    // 后面的旺衰、格局、用神全建立在年月柱上，读者先知道「这是按哪一侧算的」，
+    // 才知道哪些结论需要复核——只写在字段里（jieqi.sameDayTerm）没人看得到。
+    let summary = baziText(result);
+    const sdt = result.jieqi && result.jieqi.sameDayTerm;
+    if (sdt) {
+      summary = `⚠ 出生当天交「${sdt.name}」（${sdt.time}）：时刻不明，年柱与月柱有两种可能——`
+        + `交节前 ${sdt.before.year}年 ${sdt.before.month}月，交节后 ${sdt.after.year}年 ${sdt.after.month}月；`
+        + `本盘按占位时刻算的是「${sdt.placeholder === 'before' ? '交节前' : '交节后'}」那一侧，补上出生时刻才能定。\n${summary}`;
+    }
+    return { ...result, ...(asOf ? { asOf } : {}), precision: dt.precision, summary };
   }
   if (system === 'ziwei') {
     // 命宫由「生月 + 生时支」定：时支未知则整盘无处落脚，没有「大概的紫微盘」这种东西
@@ -44596,13 +45595,36 @@ function computeRaw(args = {}) {
     // 这里必须自己判断「有没有真给时刻」：parseDateTime 会把纯日期补成 00:00，
     // 直接传 dt.hour 等于宣称用户生在中夜，边界日会给出一个假确定答案。
     const hasTime = /[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime));
-    const result = buildStar({
+    // 出生地优先级：显式 longitude/latitude > geo 对象 > 地址查表。
+    // 经度定真太阳时、纬度定哪段黄道升起；两个都手填、不给地址时也必须出上升点——
+    // 以前只认 geo.lon 且要求 Number.isFinite，带引号的「117.5」会静默没有上升星座。
+    const fromAddress = typeof args.address === 'string' && args.address.trim() ? resolveAddress(args.address) : null;
+    const pickNum = (...vals) => vals.find((v) => typeof v === 'number' && Number.isFinite(v));
+    const lonIn = pickNum(args.longitude, args.geo && args.geo.lon, fromAddress && fromAddress.lon);
+    const latIn = pickNum(args.latitude, args.geo && args.geo.lat, fromAddress && fromAddress.lat);
+    const geo = lonIn !== undefined && latIn !== undefined ? { lon: lonIn, lat: latIn } : null;
+    // 填了地址却没解析出经纬度时，把解析器自己的话带给星盘：只说「要出生地」
+    // 会让人以为没填（面板上明明填了），其实是这个地名不在本地城市表里。
+    const geoHint = !geo && fromAddress && !Number.isFinite(fromAddress.lon)
+      ? `${fromAddress.note || '这个地址没查到经纬度'}；也可直接给 longitude + latitude 手填`
+      : null;
+    const input = {
       year: dt.year,
       month: dt.month,
       day: dt.day,
       hour: hasTime ? dt.hour : null,
       minute: hasTime ? dt.minute : null,
-    });
+      geo,
+      ...(geoHint ? { geoHint } : {}),
+    };
+    // buildAstro 只存在于 astro 分块（client.astro.js）。star 分块里它是 undefined，
+    // 于是纯日期查询走的仍是轻量的太阳星座——不能因为「功能加了」就让所有查星座的人
+    // 多下一个月球与上升点的块。
+    if (buildAstro && (hasTime || geo)) {
+      const result = buildAstro(input);
+      return { ...result, summary: starText(result) };
+    }
+    const result = buildStar(input);
     return { ...result, summary: starText(result) };
   }
   if (system === 'wuyunliuqi') {
@@ -44656,6 +45678,8 @@ function computeRaw(args = {}) {
       address: typeof args.address === 'string' ? args.address : undefined,
       geo: args.geo && typeof args.geo === 'object' ? args.geo : undefined,
       hourUnknown: bool(args.hourUnknown),
+      // 与 bazi 同一口径：只给日期时 00:00 是占位，交节当天年月柱会换（见 trend.js 的透传）
+      timeMissing: !/[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime || '')),
     });
     // 趋势没有独立的 dayun 字段（大运在 buildTrend 内部用），所以精度标记挂在结果顶层
     return {
@@ -44874,21 +45898,52 @@ function guanyinText(r) {
 /** 星座文本 */
 function starText(r) {
   const s = r.sign;
+  const a = r.astro;
   const at = r.meta.time
     ? `${r.meta.date} ${r.meta.time}${r.meta.precision === 'hour' ? '（只给到小时）' : ''}`
     : `${r.meta.date}（未给时刻）`;
-  return [
+  const lines = [
     `【星座】${at}　${s.name}（${s.element}·守护星${s.planet}）`,
     `太阳黄经 ${s.longitude}°（${s.name}内 ${s.degree}°）　本次换宫：${s.range}`,
     s.provisional
       ? `※ 这一${r.meta.precision === 'hour' ? '小时' : '天'}里太阳在 ${s.alternatives[0].at} 换宫：此前是${s.alternatives[0].name}，此后是${s.alternatives[1].name}；补到分钟才能定。`
       : '',
     `关键词：${s.keywords}　契合：${s.compatible}`,
+  ];
+  if (a) {
+    const m = a.moon;
+    // 月亮与太阳用同一种写法：黄经 + 座内度数（+ 落宫）。以前月亮只印黄经，
+    // 读的人得自己减 30 的倍数才知道它在这座的第几度。
+    lines.push(`月亮：${m.name} ${m.longitude}°（座内 ${m.degree}°${m.house ? `｜第 ${m.house} 宫` : ''}）`);
+    if (m.text) lines.push(`　月亮基调：${m.text}`);
+    if (m.provisional) {
+      lines.push(`※ 这段时刻里月亮正在换宫（${m.alternatives[0]} → ${m.alternatives[1]}，换宫点 ${m.crossAt}），更准的时刻才能定。`);
+    }
+    const p = a.phase;
+    lines.push(`月相：${p.name}　日月黄经差 ${p.elongation}°　照亮 ${p.illumination < 0.1 ? '不足 0.1' : p.illumination}%　月龄 ${p.ageDays} 天（周期 ${p.cycleDays} 天）`);
+    lines.push(`朔望：上次朔 ${p.prevNew}　下次朔 ${p.nextNew}　下次望 ${p.nextFull}`);
+    if (a.angles) {
+      const g = a.angles;
+      lines.push(`上升：${g.ascendant.name} ${g.ascendant.longitude}°（座内 ${g.ascendant.degree}°）　天顶：${g.mc.name} ${g.mc.longitude}°（座内 ${g.mc.degree}°）`);
+      if (g.ascendant.text) lines.push(`　上升印象：${g.ascendant.text}`);
+      // 四角在等宫制里恒为「上升点 + 0/90/180/270」，印四个相同度数只会让人以为算错了；
+      // 改成印月亮所在宫的含义——那才是这张卡上真正多出来的信息。
+      const mh = g.houses.find((h) => h.house === m.house);
+      lines.push(`太阳落第 ${a.sun.house} 宫　月亮落第 ${m.house} 宫（${mh ? mh.means : ''}）`);
+    }
+    for (const miss of a.missing) lines.push(`※ 未出「${miss.what}」：${miss.why}`);
+  }
+  lines.push(
     r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}`).join('\n'),
     `幸运色：${r.daily.luckyColor}　幸运数字：${r.daily.luckyNumber}`,
-    `口径：${r.meta.caliber}`,
-    '星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
-  ].filter(Boolean).join('\n');
+    `口径：${a ? a.caliber : r.meta.caliber}`,
+    // 两种路径的免责句写同一句：只给日期时说「四维星级」会让人回头找「哪四维」（确实有，
+    // 但盘上没印），不如统一口径，星级那四行自己就在上面。
+    a
+      ? '月亮与上升是占星体系的位置标记；可核对的是黄经、宫头与月相时刻——拿一份星历就能复核。四维星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。'
+      : '星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
+  );
+  return lines.filter(Boolean).join('\n');
 }
 
 /** 公农历互转文本 */
@@ -45305,7 +46360,7 @@ const { factHeadline } = (__mods.headline || {});
 
 
 
-return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
+return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, normalizeGeo, renderText };
 })();
 
 window.Engine = __mods.index;
@@ -47332,17 +48387,58 @@ h3.mp-env-adv-h{display:block}
   const pp = (window.__PP = window.__PP || {});
   pp.CSS = CSS;
 
+  /** 两次排盘是不是同一张盘——历史记录与卦例库共用这一把尺。
+   *
+   * 判等必须覆盖**所有换盘输入**：漏比一个字段，就会把两条不同的盘并成一条，
+   * 用户存第二张时第一张被静默顶掉。2026-12-09 修的正是这件事：卦例库的
+   * 一分钟内去重原先只比 kind/date/time/question/lines，换性别、换地点、
+   * 切真太阳时、切流派、换牌阵动爻、换合盘对方，全被误判成重复。
+   * 旧存档缺字段按对应默认值处理，兼容老条目。
+   */
+  pp.sameEntry = function sameEntry(a, b) {
+    if (!a || !b) return false;
+    return a.kind === b.kind && a.date === b.date && a.time === b.time && a.gender === b.gender
+      && !!a.hourUnknown === !!b.hourUnknown
+      // 真太阳时 / 晚子时也换一张盘：缺字段的旧条目按默认（都开）处理
+      && (a.trueSolar !== false) === (b.trueSolar !== false)
+      && (a.lateZi !== false) === (b.lateZi !== false)
+      && a.address === b.address && a.lines === b.lines && a.question === b.question
+      && a.mhMode === b.mhMode && a.upper === b.upper && a.lower === b.lower
+      // 方向 / 牌阵 / 动爻也换一张结果：漏比就会把两条不同的盘当成重复条目顶掉
+      && a.direction === b.direction && a.spread === b.spread && a.changing === b.changing
+      // 各体系自己的参数（流派、事项、起卦方式等）各比各的；旧条目缺字段时两边都是 undefined
+      && (a.kind !== 'qimen' || (a.qimenRule === b.qimenRule && a.qLateZi === b.qLateZi))
+      && (a.kind !== 'zeri' || (a.task === b.task && a.days === b.days
+        && a.shengXiao === b.shengXiao && a.zCand === b.zCand))
+      && (a.kind !== 'xiaoliuren' || (a.xlrMode === b.xlrMode
+        && a.num1 === b.num1 && a.num2 === b.num2 && a.num3 === b.num3))
+      && (a.kind !== 'trend' || a.toAge === b.toAge)
+      && (a.kind !== 'fengshui' || (a.fsMode === b.fsMode && a.fsPeriod === b.fsPeriod
+        && a.sitting === b.sitting && a.facing === b.facing))
+      && (a.kind !== 'name' || (a.nnMode === b.nnMode && a.surname === b.surname
+        && a.givenName === b.givenName && a.limitN === b.limitN))
+      && (a.kind !== 'convert' || (a.convMode === b.convMode
+        && a.lunarDate === b.lunarDate && !!a.leapMonth === !!b.leapMonth))
+      // 合盘换了对方的生日就是另一张盘，不能被当成重复条目顶掉
+      && (a.kind !== 'hepan' || (a.hpChart === b.hpChart
+        && a.partnerDate === b.partnerDate && a.partnerTime === b.partnerTime
+        && a.partnerGender === b.partnerGender && a.partnerAddress === b.partnerAddress
+        && !!a.thirdOn === !!b.thirdOn
+        && a.p2Date === b.p2Date && a.p2Time === b.p2Time
+        && a.p2Gender === b.p2Gender && a.p2Address === b.p2Address));
+  };
+
   /* 落款二维码：腾讯频道「烛微命盘」pd48189034。
    * 从频道海报里裁二维码本体、补白边、二值化后缩到 144×144，无损 WebP（1.4KB），内嵌成 data URI：
    * 面板与独立页都不联网取图，打到纸上也不出（@media print 已隐藏）。占位串由构建时替换。 */
   const MP_SIG_QR = 'data:image/webp;base64,UklGRloFAABXRUJQVlA4TE0FAAAvj8AjAA8w//M///MfeLDs/p/bRlKpKQx7wi5Hm3O55RfY3smJNUEYHucdoq+b3YFwqTECxI287k3PsMe8bItozoFovsAakilA3ihRmKC/4FL9AFaRPekBIvoPwXHbSFIZEOCemT086fYf8MUpmUDIY8jVeg0FRwMe09zva3GaZZIkqwCXkSWZ1jibAx1WCdHXcpllUB4bAozPsd3KpVxhDZcYZCITLBbiVKYIlKMdLSvcwbnNpTvwtCC8Z6KsZeouuOIKLlpqDkE8TFyhceiHaaAwd3zi/tDjLapOSN4PmOdrvOWH9wIlK3aj8jjjumW2xMj4ga9FiWAwSOWNhh9oMcdr3cFI3miPo/ZouWwxH9PC9988GSiE5mNmDhD+i1fCrpJk5sDDxPBfrUOqysxKnbuQUmqsNPR8LMjMXHwgyqOTVCqYmYsKd/hcJE5o3IGnZIKEl6J8zeLA0WB8Lrdye6xX0HCJNc6AOKlLKfsMOIy47/t+GIYhcZZYZ6mFfZZkgtZyNABA/Ox4eQGsCwCw8H6/nALZuM1Bq0/WXO6e+Jn42RaA/l+eT9QOm03nmt8vARl2R8OYKlSbTsfvzy1Dy27zxBPizSUgdZ7nMe3+8SdcPiOBoyXW+n9n+xl4D5trvoaTIAhHEcXwejjvNA2H5GHSwwdPCI237uENlecU4xNVD5z7fnkYpgjotwTgccvcqbnEyAohfHMq7iFQdXyi4uAb3ve1CFWQFjEieOBzfuArYzQe46oV4ke+licqyE18wjlsek9gAQBSFRFFO7BNp6MbxoxYZeJaizoIf7nEJbYAAD3D/mzPwQFReoxVWaFAIA9c11zG5plLklB5djiMJVlAIDQnaqClrj+BhRU54sLS6WhLMMI4tqf11dq3fmjEcdsJfvbHLZcFxxPiA+fFG7Uin8Q7cK47fvkeMAXGURxXNdSmtmEcE/4h8ITcOt971mpmkx34HwUAo1Bqtp/twXu8IQhpTHHVMOXfamo0U/G9utGFaf4BPAE4Wt0F1GyGHTjQ0bX9XUiKY1DTfRjjGFWz+TJPAFWYBgCMH7RMmPd63NfOQ48lmaTIutwzjzDru5M3huby5KtPCAELVF5g98m+8R56diPD94liqumOr83JkeHwBnmViSeENqdLqlzRhPCXf6BZa2B2BvR4b9GQjaM4Ahhn5w3j8TBmVnzQjMLEJ723IHx/iSx7Q/0WsaEh/BdPa+6NCF5LlLWAIsSf7PUNvy76i7eW8l6WFopAXsUZPygPT2UajMY3CJUd5WFZSwsi0Ce7Q3sfAOLduvKsQBwBj/fOAdG/8vIgHY8RXzWxaWPFX/5yCcjjo3dXq2KN2RkmuC4gSnmyRKDyXBE89LgWpfAbTzAbmkbGBH8SEB+YplD3871qPHW38kjLVaGgJo0ncymuKJm6JMlrPL0NkQZGS/Oulv+zmgduAQXsrU3RLzGdZnJw4wahsrbJga1rkLVxnvgAFxcXuK8UYWdvf7ndAqsVsMe+ubkWkIMBgVA1t9u01iVZa27Ai1quoLCztyS2wFqj+CfO9vYm1QupAyVHEUXE/aFFKFfJ4ZCYvZEbgfx9inYP2NoAgMZm7y8vsmCg4hjU2P4Hp9Ms6Fp3ejPKrA5qBH/AZVgfW2AB+Xoa5Ihgz+Hc6KbuUEaoeJi4tkEzFFw8oKyZLxZYyEGY5oijnaxwl88XmMpu2B0iZpVMZCJKYxAORnWQtf2xBbDSusDsbG/OAJ7w9dG7r6eFytUfAJcRrvnaebmbujcYXQU8pnHo69deHaQBRRTZ5+1Y4ni1XK1Vvj/DF6YAAA==';
 
-  /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-12-09 前有效）。
+  /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-12-16 前有效）。
    * 到点后落款只留一句过期说明，不摆一张扫不进群的码；换码时改这两个常量随版本发出。
    * 228×228 二值图、无损 WebP（1.6KB，比 PNG 小 20%），CSS 按 240px 显示；zxing-cpp 实测缩到 176px 仍可解码。
    * 两张码都用 WebP 是为了守住 client.js gzip 的 10KB 余量红线。 */
-  const MP_SIG_WX_QR = 'data:image/webp;base64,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';
-  const MP_SIG_WX_UNTIL = '2026-12-09';
+  const MP_SIG_WX_QR = 'data:image/webp;base64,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';
+  const MP_SIG_WX_UNTIL = '2026-12-16';
 
   /* ── 共用小工具：只此一份 ────────────────────────────────────────
    *
@@ -50260,10 +51356,9 @@ h3.mp-env-adv-h{display:block}
     // 取已排好序的列表：FIFO 淘汰靠这个顺序，直接用原始数组会淘汰错那一头
     const list = pp.casesLoad();
     const at = Number(entry.at) || Date.now();
-    const dup = list.some((x) => x.at > at - 60000 && x.entry.kind === entry.kind
-      && x.entry.date === entry.date && x.entry.time === entry.time
-      && (x.entry.question || '') === (entry.question || '')
-      && (x.entry.lines || '') === (entry.lines || ''));
+    // 一分钟内同参数才算重复。判等走共用层 pp.sameEntry：历史记录也用它，
+    // 一处补了新参数另一处不会再漏；漏比的代价是两张不同的盘被吞掉一张。
+    const dup = list.some((x) => x.at > at - 60000 && pp.sameEntry(x.entry, entry));
     if (dup) return { ok: true, dup: true, list: pp.casesLoad() };
 
     const item = caseClean({
@@ -56036,7 +57131,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     almanac: '黄历按公历日期查农历、干支、建除、宜忌与冲煞；只做本地计算。',
     zeri: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。',
     xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',
-    star: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。星级由日期哈希生成，是娱乐项。',
+    star: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。填了出生时刻才出月亮星座与月相，再填出生地才有上升星座。星级由日期哈希生成，是娱乐项。',
         trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
     fengshui: '风水看八宅命卦、大游年四吉四凶与流年九宫飞星；也可按坐向看门主灶倾向，或按运与坐向排玄空下卦盘。',
     name: '起名按八字喜用匹配字库五行，可评估现有名字或生成候选名。',
@@ -56074,6 +57169,9 @@ if (window.__MP_FULL) window.__MP_FULL.install();
 
   /** 某类时间的自动默认值：起卦类 = 当前时刻；命盘类 = 示例默认 */
   function defaultFor(k) {
+    // 星座默认**不带**时刻：它只查太阳星座时不需要时刻，而「现在几点」会被引擎当成出生钟点
+    // （填了出生地时还会算出一个不属于你的上升星座）。要算星盘的自己填。
+    if (tab === 'star') return { date: nowParts().date, time: '' };
     if (k === 'date') return nowParts();
     return k === 'cast' ? nowParts() : { date: SAMPLE.date, time: SAMPLE.time };
   }
@@ -57017,7 +58115,22 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     // 推导链只覆盖六爻 / 八字 / 紫微
     args.trace = tab === 'liuyao' || tab === 'bazi' || tab === 'ziwei' || tab === 'qimen' || tab === 'daliuren';
     // 星座只收日期：这个页面上没有它的出生时刻输入框，送默认时刻进去会被当成真的
-    if (tab !== 'tarot' && tab !== 'guanyin') args.datetime = tab === 'star' ? date : `${date}T${time}`;
+    // 0.90.6 起星座多了可选时刻与出生地：填了才送（引擎据此决定出不出月亮 / 上升）
+    if (tab !== 'tarot' && tab !== 'guanyin') {
+      args.datetime = tab === 'star'
+        ? (String(time || '').trim() ? `${date}T${time}` : date)
+        : `${date}T${time}`;
+    }
+    if (tab === 'star') {
+      const addr = el('addr') ? el('addr').value.trim() : '';
+      if (addr) {
+        args.address = addr;
+        try {
+          const g = window.Engine.resolveAddress(addr);
+          if (g && typeof g.lon === 'number') args.geo = { lon: g.lon, lat: g.lat };
+        } catch (e) { /* 解析不了就当没填出生地：只出太阳星座，不猜一个经纬度 */ }
+      }
+    }
     // 人生K线也是出生盘：出生地决定真太阳时，落进时柱后会改变整条运程
     if (tab === 'bazi' || tab === 'ziwei' || tab === 'hepan' || tab === 'trend') {
       // 合盘主方同样要性别与出生地：引擎里合盘的性别是必填，地址决定真太阳时
@@ -57377,8 +58490,12 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     scrollTabIntoView(document.querySelector('.tab.on'));
     // 出生信息块拆成两层：出生地/真太阳时/联网所有 birth 类都要；
     // 晚子时换日与八字×紫微交叉验证只对八字有意义，别让选风水、起名的人也看到它们。
+    // 星座也要「出生地」——上升点由经纬度与恒星时决定，但它不要真太阳时（那是八字的时柱修正），
+    // 所以整块露出来之后再把真太阳时那一项单独藏掉，而不是整块不给。
     const solar = el('for-solar');
-    if (solar) solar.style.display = birth ? '' : 'none';
+    if (solar) solar.style.display = (birth || tab === 'star') ? '' : 'none';
+    const tsField = el('for-ts');
+    if (tsField) tsField.style.display = birth ? '' : 'none';
     // 出生信息共用这件事要写在看得见的地方：它不只是一个字段，是六个体系读的同一份值
     const share = el('for-share');
     if (share) share.style.display = birth ? '' : 'none';
@@ -57414,8 +58531,8 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     const castLabel = tab === 'qimen';
     // 与 TIME_KIND 的 date 类共用一处口径：农历（convert）原先漏在名单外，标签错写成「起卦日期」
     const dateLabel = kindOf(tab) === 'date';
-    el('lbl-date').textContent = birth ? '出生日期（公历）' : dateLabel ? '日期（公历）' : (castLabel ? '起局日期（公历）' : '起卦日期（公历）');
-    el('lbl-time').textContent = birth ? '出生时刻' : (castLabel ? '起局时刻' : '起卦时刻');
+    el('lbl-date').textContent = (birth || tab === 'star') ? '出生日期（公历）' : dateLabel ? '日期（公历）' : (castLabel ? '起局日期（公历）' : '起卦日期（公历）');
+    el('lbl-time').textContent = tab === 'star' ? '出生时刻（可选）' : birth ? '出生时刻' : (castLabel ? '起局时刻' : '起卦时刻');
     const qk = el('for-quick');
     if (qk) {
       show('qk-zeri', tab === 'zeri');
@@ -57475,7 +58592,7 @@ if (window.__MP_FULL) window.__MP_FULL.install();
       if (box) box.style.display = showDT && canUnknown ? '' : 'none';
       if (!canUnknown && hu.checked) hu.checked = false;
     }
-    const hideTime = showDT && kindOf(tab) !== 'date' && !(canUnknown && hu && hu.checked);
+    const hideTime = showDT && (kindOf(tab) !== 'date' || tab === 'star') && !(canUnknown && hu && hu.checked);
     show('for-time', hideTime);
   }
 

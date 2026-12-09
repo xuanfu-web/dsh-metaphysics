@@ -31,6 +31,39 @@ export const TARGETS = [
 
 export const REQUIRED_ATTRS = ['*.html', '*.svg', '*.js', '*.mjs', '*.json', '*.md', '*.yml'];
 
+// 源码也要查：产物是生成器写的，源码是编辑器/脚本写的。
+// 2026-12-09 一次手工改写把 src/app.js 与 src/web-ui.js 落成 CRLF，三条按 `\n` 锚定的
+// 源码守卫（constitution / render-guard / panel-cache）当场变红，而报错只字不提行尾——
+// 排查方向被带到「文案改坏了」，真因是 \r。源码行尾坏了要在这一层就挡住。
+export const SOURCE_DIRS = ['engine', 'src', 'test', 'tools'];
+const SOURCE_EXT = /\.(js|mjs|json|md|yml)$/;
+
+export function scanSourceEol(root) {
+  const problems = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) { walk(full); continue; }
+      if (!SOURCE_EXT.test(ent.name)) continue;
+      const rel = path.relative(root, full).split(path.sep).join('/');
+      if (fs.readFileSync(full, 'utf8').includes('\r\n')) {
+        problems.push(`${rel} 含 CRLF（源码统一 LF）——按 \\n 锚定的源码守卫会因此变红，且报错不会提行尾。修法：把该文件另存为 LF`);
+      }
+    }
+  };
+  for (const d of SOURCE_DIRS) {
+    const full = path.join(root, d);
+    if (fs.existsSync(full)) walk(full);
+  }
+  for (const f of ['index.js', 'package.json', 'CHANGELOG.md', 'README.md']) {
+    const full = path.join(root, f);
+    if (fs.existsSync(full) && fs.readFileSync(full, 'utf8').includes('\r\n')) {
+      problems.push(`${f} 含 CRLF（源码统一 LF）——同样会让按 \\n 锚定的守卫变红`);
+    }
+  }
+  return problems;
+}
+
 // 兜底规则 `* text=auto eol=lf` 必须在。没有它就只能靠逐个扩展名补，
 // 而 2026-11-15 一天里就漏了三次（html/svg、yml、webmanifest）。
 export function hasGlobalRule(attrText) {
@@ -72,6 +105,7 @@ export function missingAttrs(attrText) {
 
 export function checkAll(root) {
   const problems = [];
+  problems.push(...scanSourceEol(root));
   for (const rel of TARGETS) {
     const full = path.join(root, rel);
     if (!fs.existsSync(full)) { problems.push(`${rel} 不存在——请先跑 npm run build:all`); continue; }
@@ -102,5 +136,5 @@ if (isMain) {
     for (const p of problems) console.error(`  - ${p}`);
     process.exit(1);
   }
-  console.log(`✓ 行尾自检通过：${TARGETS.length} 个产物纯 LF、无 BOM、无不可见分隔符；.gitattributes 已钉住 ${REQUIRED_ATTRS.join('/').replace(/\*\./g, '')}`);
+  console.log(`✓ 行尾自检通过：${TARGETS.length} 个产物纯 LF、无 BOM、无不可见分隔符；源码目录 ${SOURCE_DIRS.join('/')} 亦为纯 LF；.gitattributes 已钉住 ${REQUIRED_ATTRS.join('/').replace(/\*\./g, '')}`);
 }

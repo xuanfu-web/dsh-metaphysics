@@ -84,7 +84,7 @@ ok('独立页新盘清空验前事与候选时辰', /pastMarks = \{\}; pastFit =
 ok('历史条目用本次生效的日期', /date: dt\.date/.test(APP));
 ok('历史条目用本次生效的性别与出生地', /gender: genderV, address: addressV/.test(APP));
 ok('时辰未知记进历史而不是 12:00 占位', /hourUnknown: huV2/.test(APP) && /time: huV2 \? '' : dt\.time/.test(APP));
-ok('历史去重认得时辰未知', /!!a\.hourUnknown === !!b\.hourUnknown/.test(APP));
+ok('历史去重认得时辰未知', /!!a\.hourUnknown === !!b\.hourUnknown/.test(KIT));
 ok('重放历史会恢复时辰未知', /setHourUnknown\(!!x\.hourUnknown\)/.test(APP));
 ok('生时校正按这张盘自己的输入反推', /const at = result\.at \|\| \{ date, time \};/.test(APP));
 ok('独立页生时校正也按这张盘自己的输入', /gender: last\.gender/.test(UI) && /trueSolar: last\.trueSolar !== false/.test(UI));

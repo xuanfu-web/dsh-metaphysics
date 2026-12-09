@@ -151,6 +151,36 @@ function starHead(r) {
     daily.luckyColor ? `幸运色${clean(daily.luckyColor)}` : '',
     daily.luckyNumber ? `数字 ${clean(daily.luckyNumber)}` : '',
   ].filter(Boolean).join(' · ');
+  // 有星盘（给了时刻或地点）时，卡面换成三项都能核对的位置：太阳 / 月亮 / 上升。
+  // 星级的「今日」一行退到正文——它不是这张卡里唯一不值得占位的东西，而是唯一不可核对的。
+  const a = r.astro;
+  if (a) {
+    const m = a.moon || {};
+    const ang = a.angles;
+    const ph = a.phase || {};
+    const moonRow = clean(m.name)
+      ? `${clean(m.name)} ${Number(m.longitude).toFixed(2)}°${m.house ? `（第 ${m.house} 宫）` : ''}`
+      : '';
+    const third = ang && ang.ascendant
+      ? [`${clean(ang.ascendant.name)} ${Number(ang.ascendant.longitude).toFixed(2)}°`,
+        `天顶 ${clean(ang.mc.name)}`].filter(Boolean).join(' · ')
+      : `${clean(ph.name)} · 照亮 ${Number(ph.illumination) < 0.1 ? '不足 0.1' : ph.illumination}%`;
+    return {
+      kicker: '星盘一览',
+      headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
+      facts: facts([
+        ['太阳', sign.provisional && alt.length === 2
+          ? `${clean(alt[0].name)} / ${clean(alt[1].name)} 之间（当天换宫）`
+          : sun],
+        ['月亮', m.provisional ? `${(m.alternatives || []).map(clean).join('/')} 之间（跨宫）` : moonRow],
+        [ang && ang.ascendant ? '上升' : '月相', third],
+      ]),
+      note: ang && ang.ascendant
+        ? '太阳与月亮按真实黄经取宫、上升按本地恒星时解出——这三项拿一份星历就能复核；四维星级是日期哈希的娱乐项。'
+        : '太阳与月亮按真实黄经取宫，能核对；上升星座要准确的出生时刻与出生地，这次没给全。',
+    };
+  }
+
   return {
     kicker: '本日一览',
     headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,

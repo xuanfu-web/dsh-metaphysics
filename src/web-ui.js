@@ -613,7 +613,7 @@
     almanac: '黄历按公历日期查农历、干支、建除、宜忌与冲煞；只做本地计算。',
     zeri: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。',
     xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',
-    star: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。星级由日期哈希生成，是娱乐项。',
+    star: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。填了出生时刻才出月亮星座与月相，再填出生地才有上升星座。星级由日期哈希生成，是娱乐项。',
         trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
     fengshui: '风水看八宅命卦、大游年四吉四凶与流年九宫飞星；也可按坐向看门主灶倾向，或按运与坐向排玄空下卦盘。',
     name: '起名按八字喜用匹配字库五行，可评估现有名字或生成候选名。',
@@ -651,6 +651,9 @@
 
   /** 某类时间的自动默认值：起卦类 = 当前时刻；命盘类 = 示例默认 */
   function defaultFor(k) {
+    // 星座默认**不带**时刻：它只查太阳星座时不需要时刻，而「现在几点」会被引擎当成出生钟点
+    // （填了出生地时还会算出一个不属于你的上升星座）。要算星盘的自己填。
+    if (tab === 'star') return { date: nowParts().date, time: '' };
     if (k === 'date') return nowParts();
     return k === 'cast' ? nowParts() : { date: SAMPLE.date, time: SAMPLE.time };
   }
@@ -1594,7 +1597,22 @@
     // 推导链只覆盖六爻 / 八字 / 紫微
     args.trace = tab === 'liuyao' || tab === 'bazi' || tab === 'ziwei' || tab === 'qimen' || tab === 'daliuren';
     // 星座只收日期：这个页面上没有它的出生时刻输入框，送默认时刻进去会被当成真的
-    if (tab !== 'tarot' && tab !== 'guanyin') args.datetime = tab === 'star' ? date : `${date}T${time}`;
+    // 0.90.6 起星座多了可选时刻与出生地：填了才送（引擎据此决定出不出月亮 / 上升）
+    if (tab !== 'tarot' && tab !== 'guanyin') {
+      args.datetime = tab === 'star'
+        ? (String(time || '').trim() ? `${date}T${time}` : date)
+        : `${date}T${time}`;
+    }
+    if (tab === 'star') {
+      const addr = el('addr') ? el('addr').value.trim() : '';
+      if (addr) {
+        args.address = addr;
+        try {
+          const g = window.Engine.resolveAddress(addr);
+          if (g && typeof g.lon === 'number') args.geo = { lon: g.lon, lat: g.lat };
+        } catch (e) { /* 解析不了就当没填出生地：只出太阳星座，不猜一个经纬度 */ }
+      }
+    }
     // 人生K线也是出生盘：出生地决定真太阳时，落进时柱后会改变整条运程
     if (tab === 'bazi' || tab === 'ziwei' || tab === 'hepan' || tab === 'trend') {
       // 合盘主方同样要性别与出生地：引擎里合盘的性别是必填，地址决定真太阳时
@@ -1954,8 +1972,12 @@
     scrollTabIntoView(document.querySelector('.tab.on'));
     // 出生信息块拆成两层：出生地/真太阳时/联网所有 birth 类都要；
     // 晚子时换日与八字×紫微交叉验证只对八字有意义，别让选风水、起名的人也看到它们。
+    // 星座也要「出生地」——上升点由经纬度与恒星时决定，但它不要真太阳时（那是八字的时柱修正），
+    // 所以整块露出来之后再把真太阳时那一项单独藏掉，而不是整块不给。
     const solar = el('for-solar');
-    if (solar) solar.style.display = birth ? '' : 'none';
+    if (solar) solar.style.display = (birth || tab === 'star') ? '' : 'none';
+    const tsField = el('for-ts');
+    if (tsField) tsField.style.display = birth ? '' : 'none';
     // 出生信息共用这件事要写在看得见的地方：它不只是一个字段，是六个体系读的同一份值
     const share = el('for-share');
     if (share) share.style.display = birth ? '' : 'none';
@@ -1991,8 +2013,8 @@
     const castLabel = tab === 'qimen';
     // 与 TIME_KIND 的 date 类共用一处口径：农历（convert）原先漏在名单外，标签错写成「起卦日期」
     const dateLabel = kindOf(tab) === 'date';
-    el('lbl-date').textContent = birth ? '出生日期（公历）' : dateLabel ? '日期（公历）' : (castLabel ? '起局日期（公历）' : '起卦日期（公历）');
-    el('lbl-time').textContent = birth ? '出生时刻' : (castLabel ? '起局时刻' : '起卦时刻');
+    el('lbl-date').textContent = (birth || tab === 'star') ? '出生日期（公历）' : dateLabel ? '日期（公历）' : (castLabel ? '起局日期（公历）' : '起卦日期（公历）');
+    el('lbl-time').textContent = tab === 'star' ? '出生时刻（可选）' : birth ? '出生时刻' : (castLabel ? '起局时刻' : '起卦时刻');
     const qk = el('for-quick');
     if (qk) {
       show('qk-zeri', tab === 'zeri');
@@ -2052,7 +2074,7 @@
       if (box) box.style.display = showDT && canUnknown ? '' : 'none';
       if (!canUnknown && hu.checked) hu.checked = false;
     }
-    const hideTime = showDT && kindOf(tab) !== 'date' && !(canUnknown && hu && hu.checked);
+    const hideTime = showDT && (kindOf(tab) !== 'date' || tab === 'star') && !(canUnknown && hu && hu.checked);
     show('for-time', hideTime);
   }
 

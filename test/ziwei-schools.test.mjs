@@ -13,6 +13,7 @@ const BASE = {
   year: 1990, month: 6, day: 15, hour: 10, minute: 0,
   gender: 'male', trueSolar: false, dst: false, asOf: '2026-10-30T12:00',
 };
+const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 const starBranch = (r, name) => r.palaces.find((p) => p.stars.some((s) => s.name === name))?.branch ?? null;
 const starNames = (r) => r.palaces.flatMap((p) => p.stars.map((s) => s.name));
 const starCount = (r) => starNames(r).length;
@@ -24,8 +25,8 @@ const mutagens = (r) => r.palaces.flatMap((p) => p.stars)
 
 // ── 一、开关表与默认值 ─────────────────────────────────────
 // 键名一起钉住：加一类要写理由，删一类会动到旧盘与存档，谁都不能顺手改
-eq('十六类开关', Object.keys(ZIWEI_SCHOOL_OPTIONS).sort().join(','),
-  ['brightnessSchool', 'changshengSchool', 'gengYearSihua', 'jiekongSchool', 'jieluSchool', 'kuiyueSchool',
+eq('十七类开关（十六项 + 流派框 school）', Object.keys(ZIWEI_SCHOOL_OPTIONS).sort().join(','),
+  ['school', 'brightnessSchool', 'changshengSchool', 'gengYearSihua', 'jiekongSchool', 'jieluSchool', 'kuiyueSchool',
     'lateZishi', 'liunianSihua', 'mingzhuSchool', 'shenzhuSchool', 'sihuaVariant', 'suipoSchool',
     'tiankongSchool', 'tianmaSchool', 'tianshiTianshang', 'zuoyaoSchool'].sort().join(','));
 ok('默认值都在可选范围内', Object.entries(ZIWEI_SCHOOL_DEFAULTS)
@@ -51,18 +52,22 @@ eq('显式写默认值 = 不写', JSON.stringify(EXPLICIT_DEFAULT.palaces), JSON
 ok('默认摘要不插流派行', !/【流派】/.test(compute({ system: 'ziwei', datetime: '1990-06-15T10:00', gender: 'male' }).summary));
 
 // ── 三、亮度流派 ───────────────────────────────────────────
-eq('亮度表覆盖十四主星', Object.keys(BRIGHTNESS_SCHOOLS.QS.rows).length, 14);
-eq('默认亮度取内置表', schoolBrightness('紫微', 2), '庙');
+eq('亮度表覆盖全星 61 颗（十四主星只是其中一组）', Object.keys(BRIGHTNESS_SCHOOLS.QS.rows).length, 61);
+eq('默认亮度取全书派表（紫微在寅为旺）', schoolBrightness('紫微', 2), '旺');
 eq('QS 紫微在寅为旺', schoolBrightness('紫微', 2, 'QS'), '旺');
 eq('ZZ 太阴在寅为闲', schoolBrightness('太阴', 2, 'ZZ'), '闲');
 eq('XD2 太阴在寅为陷', schoolBrightness('太阴', 2, 'XD2'), '陷');
-eq('未收录的星不硬标', schoolBrightness('文昌', 0, 'QS'), undefined);
+eq('未收录的星不硬标（月德不在上游 61 星内）', schoolBrightness('月德', 0, 'QS'), undefined);
 const QS = buildZiwei({ ...BASE, brightnessSchool: 'QS' });
 eq('换亮度不改星位', starNames(QS), starNames(DEF));
 eq('QS 太阳丑由陷转不', mainBrightness(QS).includes('太阳@丑:不'), true);
-eq('QS 天梁巳由陷转得', mainBrightness(QS).includes('天梁@巳:得'), true);
-eq('默认太阳丑仍是陷', mainBrightness(DEF).includes('太阳@丑:陷'), true);
-eq('辅星不带亮度', QS.palaces.flatMap((p) => p.stars).find((s) => s.name === '文昌').brightness, undefined);
+// 天梁巳这一格三方不一致：出处（Renhuai123/ziwei-doushu 的 全书派表 SB_QS）作「得」，
+// iztro 与通行诀作「陷」。2026-12-09 先按 iztro 改成「陷」，后来拿到出处又改回「得」——
+// 有出处就照抄出处，别拿别家的值去改它；这条差异已点名记在 test/brightness.test.mjs。
+eq('QS 天梁巳按出处记「得」（与 iztro 的唯一分歧）', mainBrightness(QS).includes('天梁@巳:得'), true);
+eq('默认太阳丑为不（全书派；旧通行表才是陷）', mainBrightness(DEF).includes('太阳@丑:不'), true);
+eq('辅星也按表带亮度（文昌）', QS.palaces.flatMap((p) => p.stars).find((s) => s.name === '文昌').brightness,
+  schoolBrightness('文昌', BRANCHES.indexOf(starBranch(QS, '文昌')), 'QS'));
 eq('十四主星都带亮度', QS.palaces.flatMap((p) => p.stars).filter((s) => s.type === '主星' && s.brightness).length, 14);
 
 // ── 四、庚干四化 ───────────────────────────────────────────
@@ -304,4 +309,43 @@ for (const key of Object.keys(ZIWEI_SCHOOL_OPTIONS)) {
   ok(`${key}：compute 平铺透传认这个参数`, FLAT.includes(`'${key}'`) || FLAT.includes(`${key}:`));
   ok(`${key}：口径并排给了这一档开关`, CALIBER.includes(`'${key}'`) || CALIBER.includes(`"${key}"`));
   ok(`${key}：默认值与可选值都对得上`, ZIWEI_SCHOOL_OPTIONS[key].includes(ZIWEI_SCHOOL_DEFAULTS[key]));
+}
+
+// ── 十六、流派框：三选一，不是十六选十六 ────────────────────
+// 框是把默认值打成一包，不许顺手改盘；细开关仍可覆盖。
+{
+  const digestOf = (r) => JSON.stringify(r.palaces.map((p) => [
+    p.palace, p.branch, p.ganzhi,
+    p.stars.map((s) => `${s.name}${s.brightness || ''}${s.mutagen || ''}`).sort().join('+'),
+    Object.values(p.shensha || {}).join(''),
+  ]));
+  const mk = (extra) => buildZiwei({ ...BASE, ...extra });
+  const def = mk({});
+
+  eq('默认盘与 deepseek 框逐字节相同', digestOf(def), digestOf(mk({ school: 'deepseek' })));
+  eq('默认 schools.school 回显 deepseek', def.schools.school, 'deepseek');
+  eq('命主默认按命宫地支（《全书》卷二「安命主」）', def.schools.mingzhuSchool, 'soul-branch');
+
+  // tongxing 框：把亮度换回旧通行表（0.90.5 之前那套观感），其余不动
+  const tx = mk({ school: 'tongxing' });
+  eq('tongxing 框把亮度换回旧通行表 TX', tx.schools.brightnessSchool, 'TX');
+  ok('tongxing 框其余各项与默认相同',
+    Object.keys(ZIWEI_SCHOOL_DEFAULTS)
+      .every((k) => k === 'brightnessSchool' || k === 'school' || tx.schools[k] === def.schools[k]), '其余项有变');
+  ok('tongxing 框确实改了盘（亮度变）', digestOf(tx) !== digestOf(def));
+
+  const zz = mk({ school: 'zhongzhou' });
+  const changed = Object.keys(ZIWEI_SCHOOL_DEFAULTS)
+    .filter((k) => k !== 'school' && zz.schools[k] !== def.schools[k]).sort();
+  eq('中州框只动文献里有明确归属的五项', changed.join(','),
+    ['jieluSchool', 'mingzhuSchool', 'suipoSchool', 'tianmaSchool', 'tianshiTianshang'].join(','));
+  ok('中州框改了盘', digestOf(zz) !== digestOf(def));
+  eq('细开关可覆盖框（中州 + 命主按命宫 → 回到默认）',
+    mk({ school: 'zhongzhou', mingzhuSchool: 'soul-branch' }).lifeMaster, def.lifeMaster);
+
+  let msg = '';
+  try { mk({ school: 'zhongzou' }); } catch (e) { msg = String(e.message); }
+  ok('框名写错报错并列出可选值', /只能是/.test(msg) && /tongxing/.test(msg), msg);
+
+  ok('三框产出的盘两两不同', new Set([digestOf(def), digestOf(tx), digestOf(zz)]).size === 3, '有两框同盘');
 }
