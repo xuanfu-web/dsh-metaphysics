@@ -1,6 +1,6 @@
 # 烛微命盘 · 团队同步说明
 
-更新：2026-12-09。对应 HEAD `1e4a06b`；npm `dsh-metaphysics@0.90.4` 为 `latest`（shasum `36a132f2edc3979a2df51b54f2154fc7cb4279f5`，138 个文件，解包 7.24 MB）。仓库里目前只有 `v0.90.3`（指向 `8c972b7`）及更早的 tag，尚未见 `v0.90.4` tag / Release。
+更新：2026-12-09。对应 HEAD `11480a7`；npm `dsh-metaphysics@0.90.4` 为 `latest`（shasum `36a132f2edc3979a2df51b54f2154fc7cb4279f5`，138 个文件，解包 7.24 MB）。tag `v0.90.4` → `11480a7`、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.4 均已于 2026-12-09 建立；CI `test` run #187 全绿。
 
 ## 本轮起点：提交 `9d39439` 的三项改动
 
@@ -28,6 +28,5 @@
 
 ## 待办与已知边界
 
-- 0.90.4 尚未打 git tag / 建 Release；如确认要留版本标记，需要补上。
 - 0.90.4 的 compatibility 对 `dsh 0.2.2-rc.5` 是 `unknown`，未在干净环境复测。
 - 紫微的星曜亮度、杂曜、格局判定没有第三方对拍，只有本仓自洽测试。
