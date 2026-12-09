@@ -1739,7 +1739,17 @@ function computeRaw(args = {}) {
   }
   if (system === 'star') {
     const dt = parseDateTime(args.datetime);
-    const result = buildStar({ year: dt.year, month: dt.month, day: dt.day });
+    // 星座只用日期也能出（按当日 12:00 取宫），给了时刻才判得准边界那天。
+    // 这里必须自己判断「有没有真给时刻」：parseDateTime 会把纯日期补成 00:00，
+    // 直接传 dt.hour 等于宣称用户生在中夜，边界日会给出一个假确定答案。
+    const hasTime = /[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime));
+    const result = buildStar({
+      year: dt.year,
+      month: dt.month,
+      day: dt.day,
+      hour: hasTime ? dt.hour : null,
+      minute: hasTime ? dt.minute : null,
+    });
     return { ...result, summary: starText(result) };
   }
   if (system === 'wuyunliuqi') {
@@ -2010,13 +2020,22 @@ function guanyinText(r) {
 
 /** 星座文本 */
 function starText(r) {
+  const s = r.sign;
+  const at = r.meta.time
+    ? `${r.meta.date} ${r.meta.time}${r.meta.precision === 'hour' ? '（只给到小时）' : ''}`
+    : `${r.meta.date}（未给时刻）`;
   return [
-    `【星座】${r.meta.date}　${r.sign.name}（${r.sign.element}·守护星${r.sign.planet}）`,
-    `区间：${r.sign.range}　关键词：${r.sign.keywords}　契合：${r.sign.compatible}`,
+    `【星座】${at}　${s.name}（${s.element}·守护星${s.planet}）`,
+    `太阳黄经 ${s.longitude}°（${s.name}内 ${s.degree}°）　本次换宫：${s.range}`,
+    s.provisional
+      ? `※ 这一${r.meta.precision === 'hour' ? '小时' : '天'}里太阳在 ${s.alternatives[0].at} 换宫：此前是${s.alternatives[0].name}，此后是${s.alternatives[1].name}；补到分钟才能定。`
+      : '',
+    `关键词：${s.keywords}　契合：${s.compatible}`,
     r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}`).join('\n'),
     `幸运色：${r.daily.luckyColor}　幸运数字：${r.daily.luckyNumber}`,
-    '口径：星级由日期哈希确定性生成（同日同结果），纯娱乐向。',
-  ].join('\n');
+    `口径：${r.meta.caliber}`,
+    '星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
+  ].filter(Boolean).join('\n');
 }
 
 /** 公农历互转文本 */

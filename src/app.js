@@ -664,7 +664,7 @@ const TABS = [
   { k: 'convert', label: '农历', timeLabel: '', hint: '公农历互转：公历生日可反查农历；只知道农历生日时，可转成公历再排盘。' },
   { k: 'zeri', label: '择日', timeLabel: '', hint: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。' },
   { k: 'xiaoliuren', label: '小六壬', timeLabel: '起课时刻', hint: '小六壬用农历月/日/时掐指，也可用三个随机数起课。' },
-  { k: 'star', label: '星座', timeLabel: '', hint: '星座按公历日期给出太阳星座与四维星级；同日同星座结果固定。' },
+  { k: 'star', label: '星座', timeLabel: '', hint: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。星级由日期哈希生成，是娱乐项。' },
   { k: 'mbti', label: '人格', timeLabel: '', hint: '十六型人格是 24 道自我报告题的 MBTI 风格测算：4 题一页，按 1–5 打分，答满 12 题即可看结果；只作自我参照，不是官方量表。' },
   { k: 'constitution', label: '体质', timeLabel: '', hint: '中医体质是九种体质各 5 题的自评问卷（共 45 题，1 没有 / 5 总是），按转化分判主次体质并给调养方向；不是医学诊断。' },
     { k: 'wuyunliuqi', label: '运气', timeLabel: '', hint: '五运六气按大寒分年：中运、司天在泉、六步。' },
@@ -1281,7 +1281,10 @@ function App() {
       args.shadow = k !== 'mbti' && k !== 'constitution' && k !== 'guanyin';
       // 推导链只覆盖六爻 / 八字 / 紫微；其余体系没有中间层可摊
       args.trace = k === 'liuyao' || k === 'bazi' || k === 'ziwei' || k === 'qimen' || k === 'daliuren';
-      if (k !== 'tarot' && k !== 'guanyin') args.datetime = datetime;
+      // 星座只收日期：界面上没有出生时刻这个输入框，把默认的 14:30 一起送进去
+      // 等于宣称用户生在那个钟点，正好落在换宫那天就会给出一个假的确定答案。
+      // 引擎那边「没时刻」是合法的（按当日 12:00 取宫并在跨宫日标两种可能）。
+      if (k !== 'tarot' && k !== 'guanyin') args.datetime = k === 'star' ? dt.date : datetime;
       // 人生K线也是出生盘：出生地决定真太阳时，落进时柱后会改变整条运程
       if (k === 'bazi' || k === 'ziwei' || k === 'hepan' || k === 'trend') {
         // 合盘的主方同样需要性别与出生地：漏掉这两个字段会让合盘拿不到性别（引擎已改为必填），

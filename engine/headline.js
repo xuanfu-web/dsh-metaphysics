@@ -138,16 +138,33 @@ function starHead(r) {
   if (!clean(sign.name)) return null;
   const dims = Array.isArray(daily.dims) ? daily.dims.filter((d) => d && clean(d.name)) : [];
   const top = dims.slice().sort((a, b) => (Number(b.stars) || 0) - (Number(a.stars) || 0))[0];
+  // 太阳黄经与座内度数是这颗盘的「可核对」那一半：卡上一印出来，用户能拿去任何星历比。
+  const sun = Number.isFinite(Number(sign.longitude))
+    ? `黄经 ${Number(sign.longitude).toFixed(2)}°（座内 ${Number(sign.degree).toFixed(2)}°）`
+    : '';
+  const alt = Array.isArray(sign.alternatives) ? sign.alternatives : [];
+  // facts 只留前三行（facts() 里 slice(0,3)），所以这里必须取舍而不是堆：
+  // 太阳黄经与换宫是这张卡唯一能拿去核对的两项，排前；星级是每日娱乐项，
+  // 「最强项」与「顺势」并成一行；「合得来」是同一星座所有人共有的，退到正文里。
+  const topRow = [
+    top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : '',
+    daily.luckyColor ? `幸运色${clean(daily.luckyColor)}` : '',
+    daily.luckyNumber ? `数字 ${clean(daily.luckyNumber)}` : '',
+  ].filter(Boolean).join(' · ');
   return {
     kicker: '本日一览',
     headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
     facts: facts([
-      // 0.90.2 起星座只出星级，五档话术留给下一版扩写
-      ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : ''],
-      ['顺势', [daily.luckyColor && `幸运色${clean(daily.luckyColor)}`, daily.luckyNumber && `数字 ${clean(daily.luckyNumber)}`].filter(Boolean).join(' · ')],
-      ['合得来', clean(sign.compatible)],
+      ['太阳', sun],
+      // 未给时刻又正好跨宫：不给确定答案，直接写两种可能各在哪个时刻之后
+      ['换宫', sign.provisional && alt.length === 2
+        ? `当天 ${clean(alt[0].at)} 换座：此前${clean(alt[0].name)}、此后${clean(alt[1].name)}`
+        : clean(sign.range)],
+      ['今日', topRow],
     ]),
-    note: '星级同日同结果，不随人变；当个提醒看就好。',
+    note: sign.provisional
+      ? '星座按真实太阳黄经判。这个时刻区间里正好跨宫，没精确到分钟就只能给两种可能——补上准确时刻即可定一座。'
+      : '星座按真实太阳黄经判（不是查日期表）；下面星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
   };
 }
 

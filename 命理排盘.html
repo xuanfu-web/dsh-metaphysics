@@ -891,7 +891,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：259 个测试文件 / 22964 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：260 个测试文件 / 23039 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -20652,34 +20652,93 @@ return { GUANYIN_TOTAL, GUANYIN_RULES, GUANYIN_SCOPE, GUANYIN_SOURCES, GUANYIN_A
 
 __mods.star = (function () {
 // 星座档案 + 当日娱乐向星级：纯本地确定性（同一天同一星座结果永远一致）。
-// 星座按太阳过宫的通行日期区间（公历）；四维星级由日期哈希生成，不是随机数。
-// 0.90.2：按用户口径撤掉五档「顺风缓行」话术，卡面只出星级；内容留待下一版扩充。
+//
+// 0.90.6：太阳星座改为按真实视黄经判，不再用固定日期区间表。
+// 旧表把 12 个边界写成常数日期（3/21、4/20……10/24、11/23），但太阳过宫的时刻每年都在漂：
+// 2026 年按真实视黄经，12 条边界没有一条落在旧表上，误差窗口从 12 分钟（双鱼）
+// 到 10.4 小时（处女），合计约 78 小时/年——落在窗口里的生日会被判成相邻的星座。
+// 边界是「黄经每 30° 换宫」，与二十四节气的中气同刻，所以这里直接用 calendar.js
+// 那套已与 NAOJ 历要项对拍过的 sunLongitude / ΔT，不另写星历。
 const { MAX_YEAR, MIN_YEAR, daysInMonth } = (__mods.validate || {});
 const { fail } = (__mods.fail || {});
+const { sunLongitude, deltaTSeconds, localOffsetFor, partsToJd, jdToParts } = (__mods.calendar || {});
 
-/** 12 星座（区间含起止日；摩羯跨年由两端分别匹配）。 */
+/**
+ * 12 星座。数组顺序即黄经顺序：下标 i 对应黄经 [i*30, i*30+30)，白羊起于春分 0°。
+ * 这里**不存日期区间**——区间由真实过宫时刻算出（见 buildStar 的 sign.range）。
+ */
 const SIGNS = [
-  { name: '白羊座', element: '火象', planet: '火星', range: [3, 21, 4, 19], keywords: '热血、开拓、直来直往', compatible: '狮子、射手、天秤' },
-  { name: '金牛座', element: '土象', planet: '金星', range: [4, 20, 5, 20], keywords: '沉稳、务实、惜物恋旧', compatible: '处女、摩羯、巨蟹' },
-  { name: '双子座', element: '风象', planet: '水星', range: [5, 21, 6, 21], keywords: '灵动、好奇、能言善变', compatible: '天秤、水瓶、白羊' },
-  { name: '巨蟹座', element: '水象', planet: '月亮', range: [6, 22, 7, 22], keywords: '顾家、念旧、外柔内韧', compatible: '天蝎、双鱼、金牛' },
-  { name: '狮子座', element: '火象', planet: '太阳', range: [7, 23, 8, 22], keywords: '大方、自信、天生舞台感', compatible: '白羊、射手、天秤' },
-  { name: '处女座', element: '土象', planet: '水星', range: [8, 23, 9, 22], keywords: '细致、挑剔、完美主义', compatible: '金牛、摩羯、巨蟹' },
-  { name: '天秤座', element: '风象', planet: '金星', range: [9, 23, 10, 23], keywords: '优雅、权衡、社交高手', compatible: '双子、水瓶、狮子' },
-  { name: '天蝎座', element: '水象', planet: '冥王星', range: [10, 24, 11, 22], keywords: '深挚、洞察、爱憎分明', compatible: '巨蟹、双鱼、处女' },
-  { name: '射手座', element: '火象', planet: '木星', range: [11, 23, 12, 21], keywords: '乐观、自由、远方体质', compatible: '白羊、狮子、水瓶' },
-  { name: '摩羯座', element: '土象', planet: '土星', range: [12, 22, 1, 19], keywords: '自律、坚忍、大器晚成', compatible: '金牛、处女、天蝎' },
-  { name: '水瓶座', element: '风象', planet: '天王星', range: [1, 20, 2, 18], keywords: '独立、前卫、脑洞担当', compatible: '双子、天秤、射手' },
-  { name: '双鱼座', element: '水象', planet: '海王星', range: [2, 19, 3, 20], keywords: '温柔、共情、浪漫滤镜', compatible: '巨蟹、天蝎、金牛' },
+  { name: '白羊座', element: '火象', planet: '火星', keywords: '热血、开拓、直来直往', compatible: '狮子、射手、天秤' },
+  { name: '金牛座', element: '土象', planet: '金星', keywords: '沉稳、务实、惜物恋旧', compatible: '处女、摩羯、巨蟹' },
+  { name: '双子座', element: '风象', planet: '水星', keywords: '灵动、好奇、能言善变', compatible: '天秤、水瓶、白羊' },
+  { name: '巨蟹座', element: '水象', planet: '月亮', keywords: '顾家、念旧、外柔内韧', compatible: '天蝎、双鱼、金牛' },
+  { name: '狮子座', element: '火象', planet: '太阳', keywords: '大方、自信、天生舞台感', compatible: '白羊、射手、天秤' },
+  { name: '处女座', element: '土象', planet: '水星', keywords: '细致、挑剔、完美主义', compatible: '金牛、摩羯、巨蟹' },
+  { name: '天秤座', element: '风象', planet: '金星', keywords: '优雅、权衡、社交高手', compatible: '双子、水瓶、狮子' },
+  { name: '天蝎座', element: '水象', planet: '冥王星', keywords: '深挚、洞察、爱憎分明', compatible: '巨蟹、双鱼、处女' },
+  { name: '射手座', element: '火象', planet: '木星', keywords: '乐观、自由、远方体质', compatible: '白羊、狮子、水瓶' },
+  { name: '摩羯座', element: '土象', planet: '土星', keywords: '自律、坚忍、大器晚成', compatible: '金牛、处女、天蝎' },
+  { name: '水瓶座', element: '风象', planet: '天王星', keywords: '独立、前卫、脑洞担当', compatible: '双子、天秤、射手' },
+  { name: '双鱼座', element: '水象', planet: '海王星', keywords: '温柔、共情、浪漫滤镜', compatible: '巨蟹、天蝎、金牛' },
 ];
 
-/** 日期 → 星座条目；非法日期返回 null。 */
-function signOfDate(month, day) {
-  for (const s of SIGNS) {
-    const [m1, d1, m2, d2] = s.range;
-    if ((month === m1 && day >= d1) || (month === m2 && day <= d2)) return s;
+/** 太阳每天平均走 0.9856°：牛顿迭代的步长用它，与节气求解同一套迭代。 */
+const SUN_RATE = 0.98564736;
+const DEG_TOL = 1e-5; // 1e-5° ≈ 0.02 秒
+
+/**
+ * 本地时间轴儒略日 → 太阳视黄经（度）。
+ * 换算链与 calendar.js 的节气求解保持一致：本地 → UT → TT → 视黄经。
+ * 少这一步（直接拿本地轴当 TT）在 2026 年会差 8 小时，边界日整段判错。
+ */
+function sunLongitudeAt(jdLocal) {
+  const year = jdToParts(jdLocal).year;
+  const jdUt = jdLocal - localOffsetFor(jdLocal);
+  return sunLongitude(jdUt + deltaTSeconds(year) / 86400);
+}
+
+/** 视黄经 → 星座下标（白羊 0 … 双鱼 11）。 */
+function signIndexOf(lon) {
+  const v = ((lon % 360) + 360) % 360;
+  return Math.min(SIGNS.length - 1, Math.floor(v / 30));
+}
+
+/**
+ * 求太阳视黄经恰好等于 targetLon 的时刻（本地时间轴儒略日）。
+ * 在本地轴上迭代、每步都做一次完整换算，避免「先在 TT 轴解、再换成 UT」
+ * 那样两处口径各写一遍——节气那边就是这么解中气的，两者同刻可互相对拍。
+ */
+function crossingJd(targetLon, guessLocalJd) {
+  let jd = guessLocalJd;
+  for (let i = 0; i < 20; i++) {
+    let diff = targetLon - sunLongitudeAt(jd);
+    // 归一到 (-180, 180]：跨 360° 时不归一，牛顿会往错误的方向跑一整年
+    diff = ((((diff + 180) % 360) + 360) % 360) - 180;
+    jd += diff / SUN_RATE;
+    if (Math.abs(diff) < DEG_TOL) break;
   }
-  return null;
+  return jd;
+}
+
+/** 该星座这一次的起始时刻（本地轴）：从出生时刻往前 15 天起步，收回最近的换宫点。 */
+function signStartJd(signIndex, jdLocal) {
+  return crossingJd(signIndex * 30, jdLocal - 15);
+}
+
+/** 该星座这一次的结束时刻（本地轴）：即下一宫起点，往后 15 天起步。 */
+function signEndJd(signIndex, jdLocal) {
+  return crossingJd(((signIndex + 1) * 30) % 360, jdLocal + 15);
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** 本地轴儒略日 → 「10月23日 17:41」+ ISO 两形。 */
+function fmtInstant(jdLocal) {
+  const p = jdToParts(jdLocal);
+  return {
+    text: `${p.month}月${p.day}日 ${pad2(p.hour)}:${pad2(p.minute)}`,
+    iso: `${p.year}-${pad2(p.month)}-${pad2(p.day)} ${pad2(p.hour)}:${pad2(p.minute)}`,
+  };
 }
 
 /** 日期哈希（同日同结果；Math.imul 保证 32 位乘法不丢精度）。 */
@@ -20690,44 +20749,120 @@ function daySeed(y, m, d, salt) {
 }
 
 const COLORS = ['晨雾白', '海盐蓝', '苔原绿', '落日橘', '琥珀黄', '黛蓝', '藕荷粉', '石墨灰', '橄榄绿', '雾紫'];
+
 /**
  * 星座 + 四维星级。
- * @param {{year:number, month:number, day:number}} input 公历日期
+ * @param {{year:number, month:number, day:number, hour?:number|null, minute?:number}} input 公历日期（可带时刻）
+ *   小时缺省（null）表示「不知道出生时刻」：按当日 12:00 取星座，若这一天正好跨宫，
+ *   则标 provisional 并把前后两座都写出来——不给时刻就绝不硬给一个确定答案。
  */
 function buildStar(input) {
   const { year, month, day } = input || {};
+  const hourIn = input && input.hour;
+  const minuteIn = input && input.minute;
+  const hourKnown = Number.isInteger(hourIn) && hourIn >= 0 && hourIn <= 23;
   if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)
     || year < MIN_YEAR || year > MAX_YEAR || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) {
     throw fail('E_INPUT', `星座需要真实存在的公历日期（year ${MIN_YEAR}–${MAX_YEAR}、month、day）——请向用户询问`);
   }
-  const sign = signOfDate(month, day);
-  if (!sign) throw fail('E_INPUT', `无法识别星座：${year}-${month}-${day}`);
+  if (hourIn !== undefined && hourIn !== null && !hourKnown) throw fail('E_INPUT', `星座的 hour 必须是 0–23 的整数，收到「${hourIn}」`);
+  if (minuteIn !== undefined && minuteIn !== null && (!Number.isInteger(minuteIn) || minuteIn < 0 || minuteIn > 59)) {
+    throw fail('E_INPUT', `星座的 minute 必须是 0–59 的整数，收到「${minuteIn}」`);
+  }
+  const minuteKnown = hourKnown && Number.isInteger(minuteIn);
+
+  // 取宫用的时刻：知道分钟用分钟，只知小时用该小时的中点，都不知道用当日 12:00。
+  // 三者都要能出结果，但**判定的确定性必须跟着确定性走**（见下面的窗口夹逼）。
+  const hour = hourKnown ? hourIn : 12;
+  const minute = minuteKnown ? minuteIn : hourKnown ? 30 : 0;
+  const precision = minuteKnown ? 'minute' : hourKnown ? 'hour' : 'day';
+
+  const jd = partsToJd({ year, month, day, hour, minute });
+  const lon = sunLongitudeAt(jd);
+  const idx = signIndexOf(lon);
+  const sign = SIGNS[idx];
+
+  // 不确定窗口的两端各判一次：两端不同即说明这种精度下判不了唯一一座。
+  // 「离边界 12 小时内就提示」太粗（没跨宫的日子会被无谓标成不确定），
+  // 「按 00 分静默代入」又太细（只知小时的人在换宫那一小时里会被给出假确定答案）。
+  const WIN = {
+    day: [{ hour: 0, minute: 0 }, { hour: 23, minute: 59 }],
+    hour: [{ hour, minute: 0 }, { hour, minute: 59 }],
+    minute: [{ hour, minute }, { hour, minute }],
+  }[precision];
+  let provisional = false;
+  let alternatives = null;
+  let crossAt = null;
+  {
+    const [a, b] = WIN;
+    const idxA = signIndexOf(sunLongitudeAt(partsToJd({ year, month, day, ...a })));
+    const idxB = signIndexOf(sunLongitudeAt(partsToJd({ year, month, day, ...b })));
+    if (idxA !== idxB) {
+      provisional = true;
+      // 跨的是「前一座的结束」＝「后一座的起始」：双鱼(11)→白羊(0) 这种跨 360° 的情形，
+      // 取 Math.max 会得到 330°（上一个换宫点，两个月前），必须按 (idxA+1)*30 再取模。
+      const cut = fmtInstant(crossingJd(((idxA + 1) * 30) % 360, jd));
+      crossAt = cut.iso;
+      alternatives = [
+        { name: SIGNS[idxA].name, side: 'before', at: cut.text },
+        { name: SIGNS[idxB].name, side: 'after', at: cut.text },
+      ];
+    }
+  }
+
+  const start = fmtInstant(signStartJd(idx, jd));
+  const end = fmtInstant(signEndJd(idx, jd));
+
   const dims = ['事业', '感情', '财运', '健康'].map((k, i) => {
     const stars = (daySeed(year, month, day, i + 1) % 5) + 1;
     return { name: k, stars };
   });
+
   return {
     system: 'star',
-    meta: { date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` },
+    meta: {
+      date: `${year}-${pad2(month)}-${pad2(day)}`,
+      time: precision === 'day' ? null : `${pad2(hour)}:${pad2(minuteKnown ? minute : 0)}`,
+      // 精度：minute＝知道到分钟；hour＝只知道几点（取宫用该小时中点，换宫那一小时会标两种可能）；day＝只知道日期
+      precision,
+      timeKnown: precision === 'minute',
+      caliber: '按太阳视黄经取宫（真黄经，非日期查表）；宫界与十二中气同刻',
+    },
     sign: {
       name: sign.name,
       element: sign.element,
       planet: sign.planet,
       keywords: sign.keywords,
       compatible: sign.compatible,
-      range: `${sign.range[0]}月${sign.range[1]}日–${sign.range[2]}月${sign.range[3]}日`,
+      longitude: Math.round(lon * 100) / 100,
+      degree: Math.round((lon - idx * 30) * 100) / 100,
+      range: `${start.text}–${end.text}`,
+      ingress: {
+        start: start.iso,
+        end: end.iso,
+        from: SIGNS[(idx + 11) % 12].name,
+        to: SIGNS[(idx + 1) % 12].name,
+      },
+      provisional,
+      alternatives,
+      crossAt,
     },
     daily: {
       dims,
       luckyColor: COLORS[daySeed(year, month, day, 10) % COLORS.length],
       luckyNumber: (daySeed(year, month, day, 11) % 9) + 1,
     },
-    sources: ['星座区间：太阳过宫通行日期', '四维星级：日期哈希确定性生成（同日同结果）'],
-    disclaimer: '星座档案为通行天文口径；星级纯娱乐向，同日同结果，不构成任何现实预测。',
+    sources: [
+      '太阳视黄经：VSOP87B 截断级数（105 项）+ 岁差 + 章动主项 + 光行差，与二十四节气同一套算法',
+      '宫界：黄经每 30° 换一宫，与十二中气同刻；换宫时刻按当地时区（1929 年前为北京地方平时）折算',
+      '四维星级：日期哈希确定性生成（同日同结果）',
+    ],
+    disclaimer: '星座按真实黄经判宫，不用固定日期表；未给出生时刻时，跨宫那天会如实标出两种可能。'
+      + '四维星级由日期哈希生成，纯娱乐向，不构成任何现实预测。',
   };
 }
 
-return { SIGNS, signOfDate, buildStar };
+return { SIGNS, sunLongitudeAt, signIndexOf, buildStar };
 })();
 
 __mods.mbti = (function () {
@@ -36582,16 +36717,33 @@ function starHead(r) {
   if (!clean(sign.name)) return null;
   const dims = Array.isArray(daily.dims) ? daily.dims.filter((d) => d && clean(d.name)) : [];
   const top = dims.slice().sort((a, b) => (Number(b.stars) || 0) - (Number(a.stars) || 0))[0];
+  // 太阳黄经与座内度数是这颗盘的「可核对」那一半：卡上一印出来，用户能拿去任何星历比。
+  const sun = Number.isFinite(Number(sign.longitude))
+    ? `黄经 ${Number(sign.longitude).toFixed(2)}°（座内 ${Number(sign.degree).toFixed(2)}°）`
+    : '';
+  const alt = Array.isArray(sign.alternatives) ? sign.alternatives : [];
+  // facts 只留前三行（facts() 里 slice(0,3)），所以这里必须取舍而不是堆：
+  // 太阳黄经与换宫是这张卡唯一能拿去核对的两项，排前；星级是每日娱乐项，
+  // 「最强项」与「顺势」并成一行；「合得来」是同一星座所有人共有的，退到正文里。
+  const topRow = [
+    top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : '',
+    daily.luckyColor ? `幸运色${clean(daily.luckyColor)}` : '',
+    daily.luckyNumber ? `数字 ${clean(daily.luckyNumber)}` : '',
+  ].filter(Boolean).join(' · ');
   return {
     kicker: '本日一览',
     headline: `${clean(sign.name)}${clean(sign.element) ? `（${clean(sign.element)}）` : ''}`,
     facts: facts([
-      // 0.90.2 起星座只出星级，五档话术留给下一版扩写
-      ['最强项', top ? `${clean(top.name)} ${'★'.repeat(Math.max(0, Math.min(5, Number(top.stars) || 0)))}` : ''],
-      ['顺势', [daily.luckyColor && `幸运色${clean(daily.luckyColor)}`, daily.luckyNumber && `数字 ${clean(daily.luckyNumber)}`].filter(Boolean).join(' · ')],
-      ['合得来', clean(sign.compatible)],
+      ['太阳', sun],
+      // 未给时刻又正好跨宫：不给确定答案，直接写两种可能各在哪个时刻之后
+      ['换宫', sign.provisional && alt.length === 2
+        ? `当天 ${clean(alt[0].at)} 换座：此前${clean(alt[0].name)}、此后${clean(alt[1].name)}`
+        : clean(sign.range)],
+      ['今日', topRow],
     ]),
-    note: '星级同日同结果，不随人变；当个提醒看就好。',
+    note: sign.provisional
+      ? '星座按真实太阳黄经判。这个时刻区间里正好跨宫，没精确到分钟就只能给两种可能——补上准确时刻即可定一座。'
+      : '星座按真实太阳黄经判（不是查日期表）；下面星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
   };
 }
 
@@ -44440,7 +44592,17 @@ function computeRaw(args = {}) {
   }
   if (system === 'star') {
     const dt = parseDateTime(args.datetime);
-    const result = buildStar({ year: dt.year, month: dt.month, day: dt.day });
+    // 星座只用日期也能出（按当日 12:00 取宫），给了时刻才判得准边界那天。
+    // 这里必须自己判断「有没有真给时刻」：parseDateTime 会把纯日期补成 00:00，
+    // 直接传 dt.hour 等于宣称用户生在中夜，边界日会给出一个假确定答案。
+    const hasTime = /[T\s]\d{1,2}:\d{1,2}/.test(String(args.datetime));
+    const result = buildStar({
+      year: dt.year,
+      month: dt.month,
+      day: dt.day,
+      hour: hasTime ? dt.hour : null,
+      minute: hasTime ? dt.minute : null,
+    });
     return { ...result, summary: starText(result) };
   }
   if (system === 'wuyunliuqi') {
@@ -44711,13 +44873,22 @@ function guanyinText(r) {
 
 /** 星座文本 */
 function starText(r) {
+  const s = r.sign;
+  const at = r.meta.time
+    ? `${r.meta.date} ${r.meta.time}${r.meta.precision === 'hour' ? '（只给到小时）' : ''}`
+    : `${r.meta.date}（未给时刻）`;
   return [
-    `【星座】${r.meta.date}　${r.sign.name}（${r.sign.element}·守护星${r.sign.planet}）`,
-    `区间：${r.sign.range}　关键词：${r.sign.keywords}　契合：${r.sign.compatible}`,
+    `【星座】${at}　${s.name}（${s.element}·守护星${s.planet}）`,
+    `太阳黄经 ${s.longitude}°（${s.name}内 ${s.degree}°）　本次换宫：${s.range}`,
+    s.provisional
+      ? `※ 这一${r.meta.precision === 'hour' ? '小时' : '天'}里太阳在 ${s.alternatives[0].at} 换宫：此前是${s.alternatives[0].name}，此后是${s.alternatives[1].name}；补到分钟才能定。`
+      : '',
+    `关键词：${s.keywords}　契合：${s.compatible}`,
     r.daily.dims.map((d) => `· ${d.name}：${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}`).join('\n'),
     `幸运色：${r.daily.luckyColor}　幸运数字：${r.daily.luckyNumber}`,
-    '口径：星级由日期哈希确定性生成（同日同结果），纯娱乐向。',
-  ].join('\n');
+    `口径：${r.meta.caliber}`,
+    '星级由日期哈希生成（同日同结果、不随人变），是娱乐项不是预测。',
+  ].filter(Boolean).join('\n');
 }
 
 /** 公农历互转文本 */
@@ -55864,7 +56035,8 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     guanyin: '观音灵签一百支，一事一签、可重摇；签诗按民间通行本录入，白话签意与建议为插件自撰。',
     almanac: '黄历按公历日期查农历、干支、建除、宜忌与冲煞；只做本地计算。',
     zeri: '择日把区间内每天的建除宜忌与事项适配打分排序，并按属相排除冲煞日。',
-    xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',    star: '星座按公历日期给出太阳星座与四维星级；同日同星座结果固定。',
+    xiaoliuren: '小六壬用农历月/日/时掐指，也可用三个随机数起课。',
+    star: '星座按真实太阳黄经取宫（与二十四节气同一套算法），不查日期表；换宫那天会标出两种可能。星级由日期哈希生成，是娱乐项。',
         trend: '人生 K 线按大运与流年十神给逐年运势分，画成走势图。',
     fengshui: '风水看八宅命卦、大游年四吉四凶与流年九宫飞星；也可按坐向看门主灶倾向，或按运与坐向排玄空下卦盘。',
     name: '起名按八字喜用匹配字库五行，可评估现有名字或生成候选名。',
@@ -56844,7 +57016,8 @@ if (window.__MP_FULL) window.__MP_FULL.install();
     args.shadow = tab !== 'mbti' && tab !== 'constitution' && tab !== 'guanyin';
     // 推导链只覆盖六爻 / 八字 / 紫微
     args.trace = tab === 'liuyao' || tab === 'bazi' || tab === 'ziwei' || tab === 'qimen' || tab === 'daliuren';
-    if (tab !== 'tarot' && tab !== 'guanyin') args.datetime = `${date}T${time}`;
+    // 星座只收日期：这个页面上没有它的出生时刻输入框，送默认时刻进去会被当成真的
+    if (tab !== 'tarot' && tab !== 'guanyin') args.datetime = tab === 'star' ? date : `${date}T${time}`;
     // 人生K线也是出生盘：出生地决定真太阳时，落进时柱后会改变整条运程
     if (tab === 'bazi' || tab === 'ziwei' || tab === 'hepan' || tab === 'trend') {
       // 合盘主方同样要性别与出生地：引擎里合盘的性别是必填，地址决定真太阳时
