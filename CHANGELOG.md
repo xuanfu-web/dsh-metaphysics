@@ -1,5 +1,7 @@
 ## 0.90.5（2026-12-09）
 
+发布：npm `dsh-metaphysics@0.90.5`（`latest`，shasum `fda71348f6df1d2b9fae293192f41feebbbf386f`，147 个文件，解包 7.6 MB）；tag `v0.90.5` → `0f5bcf5`；GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.5 。验证：`build-all --gate` 通过、全闸 266 个测试文件 / 23368 条断言、`e2e` 231 通过 0 失败，桌面成品已刷新。
+
 ### 查重：卦例库一分钟内吞盘（修）
 
 `casesAdd` 的「一分钟内同参数去重」原先只比 `kind/date/time/question/lines`——性别、地点、真太阳时、晚子时、时辰未知、方向/牌阵/动爻、各体系流派与事项、合盘对方全没比。一分钟内改其中任何一项再存，第二张盘就被静默判成重复、把第一张顶掉（实测换性别、换城市、切真太阳时、切时辰未知全部中招）。

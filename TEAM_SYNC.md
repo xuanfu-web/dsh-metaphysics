@@ -1,6 +1,6 @@
 # 烛微命盘 · 团队同步说明
 
-更新：2026-12-09。发布版仍是 0.90.4，对应 tag `v0.90.4` → `11480a7`、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.4 （2026-12-09 建立，CI `test` run #187 全绿）；npm `dsh-metaphysics@0.90.4` 为 `latest`（shasum `36a132f2edc3979a2df51b54f2154fc7cb4279f5`，138 个文件，解包 7.24 MB）。此后的口径收口改动见下节「0.90.5（未发版）」。
+更新：2026-12-09。发布版为 0.90.5，对应 tag `v0.90.5` → `0f5bcf5`、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.5 ；npm `dsh-metaphysics@0.90.5` 为 `latest`（shasum `fda71348f6df1d2b9fae293192f41feebbbf386f`，147 个文件，解包 7.6 MB），全闸 266 个测试文件 / 23368 条断言、`e2e` 231 / 0。0.90.4 对应 tag `v0.90.4` → `11480a7`、GitHub Release https://github.com/xuanfu-web/dsh-metaphysics/releases/tag/v0.90.4 （CI `test` run #187 全绿）；npm `dsh-metaphysics@0.90.4` 曾为 `latest`（shasum `36a132f2edc3979a2df51b54f2154fc7cb4279f5`，138 个文件，解包 7.24 MB）。本轮改动见下节「0.90.5」。
 
 ## 本轮起点：提交 `9d39439` 的三项改动
 
@@ -8,9 +8,9 @@
 2. **奇门门盘归因改正**：从「流派分歧」改为「**原因未定**」。差异只出现在阴遁八局 × 甲午旬的 2 个时辰，同为甲午旬的阴遁九局、同为阴遁八局的甲申旬样本都一致，不足以支撑一条统一规则。报告写明期望值来自 `kinqimen 0.4.0`、本仓值来自 `engine/qimen.js` 的转盘拆补，不判责任在哪一边；仍标「剔除」，不计入不一致。改动贯穿生成脚本、fixture、对拍报告、`README.md`、§7.5 与测试标签，没有留下第二套说法。
 3. **离线交付改为「在线网页版 + 离线快捷方式」（部分采纳）**：没有删完整离线页——在线版本身就是同一份 3.3 MB 单文件页，改走在线并不减少首次下载；`github.io` 国内访问不稳定，仓库里的离线页仍是断网兜底，也是 e2e 与 PDF 排印的输入。只把「每人一份桌面副本」换成 81 字节的 `~/Desktop/烛微命盘.url`，指向线上 PWA；新增 `tools/build-shortcut.mjs` 与 `npm run build:shortcut`，`build:desktop` 改为重建仓库产物 + 生成快捷方式。首次打开需联网，之后由 `sw.js` 缓存可离线打开；fork 或自建站点可用 `MP_WEB_URL` 覆盖。
 
-## 0.90.5（未发版）：口径收口三件
+## 0.90.5（已发布）：口径收口三件
 
-台账层 A 记的四类「同一件事各算一遍」，这轮把其中三类收掉了。**没发版**：`package.json` 仍是 0.90.4，tag / Release 未打。
+台账层 A 记的四类「同一件事各算一遍」，这轮把其中三类收掉了。已发 npm / tag / Release（见文首）。
 
 - **年龄口径**：五处调用（`full-read` / `trend` / `envelope` / `overview` / `bagua-events`）全部走 `engine/timing.js`，每处显式声明口径。**修了一个真 bug**：紫微大限在 `full-read` 用周岁、在 `envelope` 用虚岁，C03 实测同一张盘两处显示 32–41 与 42–51，已统一为虚岁（与 iztro 42 盘对拍一致）。两个体系的口径不强行统一（八字按交运日、紫微按虚岁，是流派差异），要的是「同一体系内部只有一种」。
 - **展示层标口径**：时间轴块自报 `ageConvention`，模板按块印「周岁 / 虚岁」；K 线横轴改「年龄（虚岁）」并注明与流年表周岁列差 1 属正常；紫微盘心写「42–51 虚岁」，婚姻胶囊写「成 / 散 / 动 + 周岁 N」。以前同一份报告隔几页差一岁，读者会当成算错。
@@ -22,7 +22,7 @@
 - **学历年份锚**：`birth + 15 / + 18` 改按入学截止日（8/31 前满 6 周岁）推，收进 `engine/school-year.js`，`bagua-profile` 与 `bagua-year` 都从这里取——顺手修掉「`examBlock` 自己再算一遍导致 2016 的考运块整块不渲染」。
 - **婚姻临界**：窗口新增 `margin` / `critical`（离进窗口线 < 0.5 分），界面标「临界」并改虚线。台账里「换阈值会跳年」的 6 盘与标临界的 6 盘逐个对上，这条已写成断言。
 
-验证：`build-all --gate` **259/259**、断言 **22,964** 条、`print-all` 17 盘两版 **655 / 352 页**（截断 0 / 横溢 0）、`e2e-dom` **211**、`e2e-panel` 231 / 0。`docs/accuracy-audit-0.90.md` 已按新口径重生成。
+验证：`build-all --gate` 通过、全闸 **266 个测试文件 / 23368 条断言**、`e2e-panel` 231 / 0，桌面成品已刷新。`docs/accuracy-audit-0.90.md` 已按新口径重生成。
 
 ## 之后的演进（0.90.3 → 0.90.4）
 
