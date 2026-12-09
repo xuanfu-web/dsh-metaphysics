@@ -106,11 +106,13 @@ const tableKeep = built.map((x) => tableCount(x.fr.platesPlain) / Math.max(1, ta
 // 所以 40% 那条仍钉原来 12 盘（口径一格没放宽），极端盘改用下面「最多改 6 张」的绝对值来守。
 ok('断语版保留至少 40% 的表（不许整片删表）', built.filter((x) => !x.extreme).every((x) => tableKeep[built.indexOf(x)] >= 0.4),
   `最小 ${Math.min(...built.filter((x) => !x.extreme).map((x) => tableKeep[built.indexOf(x)])).toFixed(2)}`);
-// 绝对值口径：依据版有几张表，断语版最多只能把 6 张改写成一段话（六亲核对 / 三条证据 /
-// 大运 / 十神权重 / 四宫 / 双盘核对）。超过 6 张就是又回到「靠删表变短」。
+// 绝对值口径：依据版有几张表，断语版最多只能把 7 张改写成一段话（六亲核对 / 三条证据 /
+// 大运 / 十神权重 / 四宫 / 双盘核对 / 大运×大限同轴）。超过 7 张就是又回到「靠删表变短」。
+// 2026-12-09：同轴表加进来后从 6 抬到 7——它是新增的一张表，不是原来哪张被多删了一次；
+// 抬的是「可改写张数」的绝对上限，比例那条（≥40%）没动。
 const droppedTables = built.map((x) => ({ id: x.id, n: tableCount(x.fr.plates) - tableCount(x.fr.platesPlain) }));
-ok('每盘最多 6 张表改写成一段话', droppedTables.every((x) => x.n <= 6),
-  droppedTables.filter((x) => x.n > 6).map((x) => `${x.id}:${x.n}`).join(' '));
+ok('每盘最多 7 张表改写成一段话', droppedTables.every((x) => x.n <= 7),
+  droppedTables.filter((x) => x.n > 7).map((x) => `${x.id}:${x.n}`).join(' '));
 
 const gaps = built.flatMap((x) => x.fr.plates.flatMap((p) => plainGaps(p).map((g) => `${x.id}:${p.id}:${g}`)));
 eq('该改写的字段全部改写（缺口 0）', gaps.length, 0);

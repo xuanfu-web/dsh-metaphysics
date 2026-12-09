@@ -1182,21 +1182,58 @@
   }
 
   // ── 验前事 / 生时校正（仅八字）─────────────────────────────
+  // 勾选按盘指纹（shortId）存一条，刷新后还在；换出生时间就是另一张盘，旧记录不搬过来。
   let pastMarks = {};
   let pastFit = null;
   let rectOut = null;
+  const VERIFY_KEY = 'mp.verify.v1';
+  const VERIFY_MAX = 12;
+  function readVerifyMap() { const m = storeGet(VERIFY_KEY); return m && typeof m === 'object' ? m : {}; }
+  function savePast() {
+    const r = last && last.r;
+    if (!r || !r.past || !r.shortId || !window.Engine.buildRecord) return;
+    const rec = window.Engine.buildRecord({
+      shortId: r.shortId, input: r.input, rows: r.past.rows, marks: pastMarks,
+      at: new Date().toISOString().slice(0, 10),
+    });
+    if (!rec.rows.some((x) => x.mark === 'yes' || x.mark === 'no')) return;
+    const map = readVerifyMap();
+    map[r.shortId] = rec;
+    Object.keys(map)
+      .sort((a, b) => String((map[b] && map[b].at) || '').localeCompare(String((map[a] && map[a].at) || '')))
+      .slice(VERIFY_MAX)
+      .forEach((k) => { delete map[k]; });
+    storeSet(VERIFY_KEY, map);
+  }
+  function savedPast() {
+    const r = last && last.r;
+    if (!r || !r.shortId || !window.Engine.recordSummary) return null;
+    const rec = readVerifyMap()[r.shortId];
+    return rec ? window.Engine.recordSummary(rec) : null;
+  }
+  function loadPast() {
+    const r = last && last.r;
+    if (!r || !r.past || !r.shortId || !window.Engine.reusable) return;
+    const rec = readVerifyMap()[r.shortId];
+    if (!rec) return;
+    if (!window.Engine.reusable(rec, r.past.rows, r.shortId).ok) return;
+    pastMarks = window.Engine.marksFrom ? window.Engine.marksFrom(rec, r.past.rows) : pastMarks;
+  }
   const rectEvents = [{ year: '2019', kind: 'career' }, { year: '2022', kind: 'love' }];
 
   function verifyHTML() {
+    loadPast();
     const rows = (last && last.r && last.r.past && last.r.past.rows) || [];
     if (!rows.length) return '';
+    const rec = savedPast();
     const row = (r) => `<div class="mp-verify-row"><span class="mp-verify-txt">${r.year} ${r.ganzhi} · ${r.theme}</span>
       <span class="mp-verify-btns">${[['yes', '准'], ['no', '不准'], ['unsure', '不确定']].map(([m, l]) =>
     `<button type="button" class="mp-chip${pastMarks[r.year] === m ? ' on' : ''}" data-pmark="${r.year}" data-mark="${m}">${l}</button>`).join('')}</span></div>`;
-    return `<div class="mp-verify"><div class="mp-verify-h">先核对过去几年：这盘说的事，对得上吗</div>
+    return `<div class="mp-verify"><div class="mp-verify-h">先核对过去几年：这盘说的事，对得上吗${rec ? `<span class="mp-verify-saved">已存 ${rec.answered} 项 · ${rec.at}</span>` : ''}</div>
       ${rows.map(row).join('')}
       <div class="mp-verify-foot"><button type="button" class="mp-btn ghost" data-calfit="1">算贴合度</button>
-      <span id="fitout" class="mp-verify-fit">${pastFit ? `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}` : ''}</span></div></div>`;
+      <span id="fitout" class="mp-verify-fit">${pastFit ? `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}` : ''}</span>
+      ${rec ? '<button type="button" class="mp-btn ghost" data-clrpast="1">清空已存</button>' : ''}</div></div>`;
   }
 
   function rectifyHTML() {
@@ -2616,11 +2653,20 @@
       const traceBack = e.target && e.target.closest ? e.target.closest('[data-trace-close]') : null;
       if (traceBack) { traceClose(); return; }
       const pm = e.target && e.target.closest ? e.target.closest('[data-pmark]') : null;
-      if (pm) { pastMarks[pm.dataset.pmark] = pm.dataset.mark; const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML(); return; }
+      if (pm) { pastMarks[pm.dataset.pmark] = pm.dataset.mark; savePast(); const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML(); return; }
+      const clr = e.target && e.target.closest ? e.target.closest('[data-clrpast]') : null;
+      if (clr) {
+        const r = last && last.r;
+        if (r && r.shortId) { const map = readVerifyMap(); delete map[r.shortId]; storeSet(VERIFY_KEY, map); }
+        pastMarks = {}; pastFit = null;
+        const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML();
+        return;
+      }
       const cf = e.target && e.target.closest ? e.target.closest('[data-calfit]') : null;
       if (cf) {
         if (last && last.r && last.r.past && window.Engine.verifyFit) {
           pastFit = window.Engine.verifyFit(last.r.past.rows, pastMarks);
+          savePast();
           const fo = el('fitout');
           if (fo) fo.textContent = `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}`;
         }

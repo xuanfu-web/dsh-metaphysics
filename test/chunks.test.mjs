@@ -134,7 +134,9 @@ const ENTRY_GZIP_CAP = Function(`return (${entMatch[1]});`)();
 // 356KB：0.71 的「说人话」层给入口加了约 1.3KB（22 个体系共用一段读法，不是按体系复制）。
 // 2026-11-14：356 → 400KB（按字符数算，中文一字一 char）。与 gzip 门槛同一次放宽。
 // 0.90.2 第三层复查：盘面图多了六爻两列卦象、塔罗牌阵、体质结论行（约 1KB 字符），400 → 404KB。
-const ENTRY_RAW_CAP = 404 * 1024;
+// 2026-12-09：验前事沉淀（勾选即存 / 出盘恢复 / 清空入口）在两条链各加一段界面代码，
+// 进入口而不是引擎块，404 → 406KB。这是界面功能，不是引擎漏进首屏——引擎仍在分块里。
+const ENTRY_RAW_CAP = 406 * 1024;
 const entryGz = zlib.gzipSync(Buffer.from(entry, 'utf8')).length;
 ok(`client.js gzip < ${Math.round(ENTRY_GZIP_CAP / 1024)}KB（首屏不背引擎）`, entryGz < ENTRY_GZIP_CAP, `${Math.round(entryGz / 1024)}KB`);
 ok('入口体积接近界面而非整套引擎', entry.length < ENTRY_RAW_CAP, `${Math.round(entry.length / 1024)}KB`);

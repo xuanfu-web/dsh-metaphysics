@@ -548,6 +548,96 @@ function plateSkeleton(c) {
    两边同向的，是这张盘的硬结构；打架的，单独摆出来，说明按哪边定方向。
    不合并数值、不取平均：两套体系本来就不共享量纲。
    没有紫微盘时整版不出：缺数据就宁缺，不编。 */
+// 大运 × 大限同轴：两套换段的年份本来就不齐——八字按交运日（精确到日），
+// 紫微按虚岁（iztro 对拍钉死）。这里取两套边界的并集切段，让读者一眼看到
+// 「这一段年份，八字在走哪步运、紫微在过哪一限」，而不是自己拿两张表对年份。
+//
+// 不合并、不加总：八字给档位（引擎算的），紫微只给宫位与主星（这一层本就不出吉凶）。
+// 「两边」一列只说这两件事打不打架，不是把两套折成一个结论。
+function alignRows(c) {
+  const zw = c.zw;
+  if (!zw || !Array.isArray(zw.daxianList) || !zw.daxianList.length) return [];
+  const birthY = Number(c.birthY);
+  if (!Number.isFinite(birthY)) return [];
+
+  const yearOf = (s) => {
+    const m = /^(\d{4})/.exec(String(s || ''));
+    return m ? Number(m[1]) : null;
+  };
+  const bz = (c.dayun || []).map((d, i, arr) => {
+    const next = arr[i + 1];
+    const from = yearOf(d.fromDate) || (birthY + Number(d.startAge));
+    const to = (next && yearOf(next.fromDate) ? yearOf(next.fromDate) - 1 : yearOf(d.toDate)) || (from + 9);
+    return {
+      from, to,
+      ganzhi: d.ganzhi || '',
+      ten: d.stemTenGod || '',
+      tier: (d.luck && d.luck.tier) || '平',
+    };
+  }).filter((x) => Number.isFinite(x.from) && Number.isFinite(x.to) && x.to >= x.from);
+  if (!bz.length) return [];
+
+  const zx = zw.daxianList.map((d) => {
+    const ages = (d.ages || []).map(Number);
+    if (ages.length < 2 || !Number.isFinite(ages[0])) return null;
+    const palace = (zw.palaces || []).find((p) => p && p.palace === d.palace) || null;
+    // 只认六煞。紫微盘里「天哭 / 天虚 / 破碎 / 咸池」这类也标着煞星，
+    // 几乎每一限都带一两颗，拿它判「这一限有煞」等于每段都判有。
+    const LIUSHA = { 擎羊: 1, 陀罗: 1, 火星: 1, 铃星: 1, 地空: 1, 地劫: 1 };
+    const sha = palace && Array.isArray(palace.stars)
+      ? palace.stars.filter((s) => s && LIUSHA[s.name]).map((s) => s.name)
+      : [];
+    return {
+      // 虚岁 → 公历年：虚岁 1 岁在出生年。立春前出生时农历年比公历年早一年，
+      // 这里按公历年近似，表下注明「可能差一年」，不假装精确到日。
+      from: birthY + ages[0] - 1,
+      to: birthY + ages[1] - 1,
+      palace: d.palace || '',
+      main: Array.isArray(d.mainStars) ? d.mainStars.slice(0, 3) : [],
+      sha,
+    };
+  }).filter(Boolean);
+  if (!zx.length) return [];
+
+  const lo = Math.max(bz[0].from, zx[0].from);
+  const hi = Math.min(bz[bz.length - 1].to, zx[zx.length - 1].to);
+  if (!(hi > lo)) return [];
+
+  const cuts = new Set([lo, hi + 1]);
+  [...bz, ...zx].forEach((s) => {
+    if (s.from > lo && s.from <= hi) cuts.add(s.from);
+    if (s.to + 1 > lo && s.to + 1 <= hi) cuts.add(s.to + 1);
+  });
+  const points = Array.from(cuts).sort((a, b) => a - b);
+
+  const alignOf = (b, z) => {
+    const good = /大吉|^吉$/.test(b.tier);
+    const bad = /大忌|^忌$/.test(b.tier);
+    if (good && !z.sha.length) return '同向偏顺';
+    if (bad && z.sha.length) return '同向偏压';
+    if (good && z.sha.length) return '一边顺、一边有煞';
+    if (bad && !z.sha.length) return '一边压、一边平';
+    return '不并判';
+  };
+
+  const rows = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const from = points[i];
+    const to = points[i + 1] - 1;
+    if (to < from) continue;
+    const b = bz.find((s) => s.from <= from && to <= s.to);
+    const z = zx.find((s) => s.from <= from && to <= s.to);
+    if (!b || !z) continue;
+    rows.push([
+      `${from}–${to}`,
+      `${b.ganzhi}${b.ten ? `·${b.ten}` : ''}（${b.tier}）`,
+      `${z.palace}${z.main.length ? `·${z.main.join('')}` : ''}${z.sha.length ? `·煞${z.sha.join('')}` : ''}`,
+      alignOf(b, z),
+    ]);
+  }
+  return rows;
+}
+
 function plateCross(c) {
   if (!c.zw) return null;
 
@@ -612,8 +702,7 @@ function plateCross(c) {
     mingStars ? `命宫 ${mingStars}` : '命宫无正曜',
     stanceOf(godStrong('印'), '命宫'));
 
-  const lead = `同一张盘换一套坐标再看一遍：${same.length} 项指向同一处，${clash.length} 项各说各话。` +
-    (clash.length
+  const lead = `同一张盘换一套坐标再看一遍：${same.length} 项指向同一处，${clash.length} 项各说各话。` +    (clash.length
       ? '同向的那几项是这张盘的硬结构，可以直接拿去用；打架的那几项是它留给你的余地：按信号强的一边定方向，弱的一边定节奏。'
       : '五项没有方向性冲突，说明这张盘的内外信号本来就同步，判断可以下得干脆些。');
 
@@ -621,6 +710,8 @@ function plateCross(c) {
     (clash.length
       ? '一致的那几项是这张盘里最硬的部分，可以直接拿去用；不一致的几项是你的余地：按信号强的一边定方向，另一边定节奏。'
       : '这五项没有方向上的冲突，说明里外的信号本来就同步，判断可以下得干脆些。');
+
+  const align = alignRows(c);
 
   return {
     id: 'cross', no: 'III', kicker: 'CROSS-CHECK', title: '八字与紫微，对得上吗',
@@ -638,6 +729,17 @@ function plateCross(c) {
             + `${diff.length ? `${diff.join('、')}：一边说得很重一边几乎没提，同一件事的两面。` : ''}`;
         })(),
       },
+      ...(align.length ? [{
+        // 同轴表只给依据版。断语版把两套换段的年份并排列出来，反而比正文更绕：
+        // 读者要自己比年份，还要记住哪一列是虚岁。断语版只留一句说明，表留在依据版核对。
+        t: 'table', h: '大运 × 大限：同一段年份，两边各说什么',
+        cols: ['年份', '八字大运', '紫微大限', '两边'], rows: align, tight: true, plainDrop: true,
+        plainProse: '两套换段的年份本来就不齐（一套按交运日、一套按虚岁），长版把边界并在一起列成表；这里只记一句：两边不合并，各看各的。',
+      }, {
+        t: 'note',
+        text: '这张表按两套边界的并集切段，所以每段长短不一（1–10 年），不是算错。紫微这一层只给大限宫位、主星与煞星，本就不出吉凶档位；「两边」一列只判八字档位与「这一限有没有煞」这两件事打不打架，不是把两套折成一个结论。紫微换限按虚岁折公历年，立春前出生可能差一年。',
+        plain: '这张表是按两套换段时间并起来切的，所以每段长短不一样，不是算错。紫微那边只说这一限落在哪一宫、有哪些主星，本来就不判好坏；「两边」一列只看两件事顺不顺，不是把两套合成一个结论。',
+      }] : []),
       {
         t: 'cols',
         items: [

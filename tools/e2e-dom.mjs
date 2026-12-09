@@ -791,6 +791,82 @@ for (const t of TABS) {
   await p7.close();
 }
 
+// ── 验前事沉淀：勾选 → 刷新 → 同一张盘还在；换出生时间不带过来 ─────
+// 引擎层与源码守卫能证「存了、能取回」，但「刷新后界面上真的还在」只有真浏览器能证。
+{
+  const p8 = await ctx.newPage();
+  const e8 = [];
+  p8.on('pageerror', (e) => e8.push(String(e)));
+  const openBazi = async (date, time) => {
+    await p8.goto('file:///' + pageFile.replace(/\\/g, '/'), { waitUntil: 'load' });
+    const tabs = p8.locator('[data-tab="bazi"]');
+    const n = await tabs.count();
+    for (let i = 0; i < n; i++) { const el = tabs.nth(i); if (await el.isVisible()) { await el.click(); break; } }
+    await p8.locator('#date').fill(date);
+    await p8.locator('#time').fill(time);
+    await p8.locator('#go').click();
+    await p8.waitForSelector('#out .mp-verify-row', { timeout: 8000 }).catch(() => {});
+  };
+  await p8.evaluate(() => { try { localStorage.removeItem('mp.verify.v1'); } catch (e) {} });
+  await openBazi('1990-05-12', '14:30');
+
+  const rows8 = await p8.locator('#out .mp-verify-row').count();
+  ok(rows8 >= 3, '单页 · 验前事有年份行', String(rows8));
+
+  // 勾第一项「准」：不等「算贴合度」，勾完即存
+  await p8.locator('#out .mp-verify-row').first().locator('[data-mark="yes"]').click();
+  await p8.waitForTimeout(300);
+  const saved8 = await p8.evaluate(() => {
+    const el = document.querySelector('#out .mp-verify-saved');
+    const raw = (() => { try { return localStorage.getItem('mp.verify.v1'); } catch (e) { return null; } })();
+    let n = 0;
+    try { const m = JSON.parse(raw); n = Object.keys(m || {}).length; } catch (e) { n = -1; }
+    return { text: el ? el.textContent.trim() : '', n };
+  });
+  ok(/已存 1 项/.test(saved8.text), '单页 · 勾选后立即显示「已存 1 项」', saved8.text);
+  ok(saved8.n === 1, '单页 · 存储里恰好一条盘记录', String(saved8.n));
+
+  // 刷新：同一张盘重新排，勾选与「已存」都要回来
+  await openBazi('1990-05-12', '14:30');
+  const back8 = await p8.evaluate(() => {
+    const first = document.querySelector('#out .mp-verify-row [data-mark="yes"]');
+    const saved = document.querySelector('#out .mp-verify-saved');
+    return { on: !!(first && first.classList.contains('on')), saved: saved ? saved.textContent.trim() : '' };
+  });
+  ok(back8.on, '单页 · 刷新后「准」仍然是选中态', JSON.stringify(back8));
+  ok(/已存 1 项/.test(back8.saved), '单页 · 刷新后仍显示已存', back8.saved);
+
+  // 换出生时间：另一张盘，旧勾选不能搬过来
+  await openBazi('1985-06-15', '09:20');
+  const other8 = await p8.evaluate(() => {
+    const anyOn = !!document.querySelector('#out .mp-verify-row .mp-chip.on');
+    const saved = document.querySelector('#out .mp-verify-saved');
+    return { anyOn, saved: !!saved };
+  });
+  ok(!other8.anyOn, '单页 · 换一张盘不带旧勾选');
+  ok(!other8.saved, '单页 · 换一张盘不显示别的盘的「已存」');
+
+  // 清空入口：点掉后存储与提示一起消失
+  await openBazi('1990-05-12', '14:30');
+  const clr = p8.locator('#out [data-clrpast]');
+  ok((await clr.count()) === 1, '单页 · 有「清空已存」按钮');
+  if (await clr.count()) {
+    await clr.click();
+    await p8.waitForTimeout(300);
+    const after8 = await p8.evaluate(() => {
+      const anyOn = !!document.querySelector('#out .mp-verify-row .mp-chip.on');
+      const saved = document.querySelector('#out .mp-verify-saved');
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem('mp.verify.v1') || '{}'); } catch (e) { raw = {}; }
+      return { anyOn, saved: !!saved, n: Object.keys(raw || {}).length };
+    });
+    ok(!after8.saved && after8.n === 0, '单页 · 清空后存储与提示都消失', JSON.stringify(after8));
+  }
+  ok(e8.length === 0, '单页 · 验前事流程无 JS 报错', e8.slice(0, 2).join(' | '));
+  await p8.evaluate(() => { try { localStorage.removeItem('mp.verify.v1'); } catch (e) {} });
+  await p8.close();
+}
+
 await browser.close();
 
 console.log(`\n${pass} 项通过${fails.length ? `，${fails.length} 项失败` : ''}`);

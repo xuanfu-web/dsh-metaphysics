@@ -378,7 +378,8 @@ const CSS = `
 .mp-fx{margin-top:10px}
 
 .mp-verify,.mp-rect{margin-top:12px;padding:12px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-2)}
-.mp-verify-h{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-label-secondary);margin-bottom:8px}
+.mp-verify-h{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-label-secondary);margin-bottom:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mp-verify-saved{font-weight:400;letter-spacing:0;font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8f9a)}
 .mp-verify-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
 .mp-verify-btns{display:flex;gap:4px}
 .mp-chip{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}.mp-chip.on{background:var(--dsw-alias-brand-primary);color:var(--mp-on-brand,#fff);border-color:transparent}
@@ -708,6 +709,18 @@ const RECENT_MAX = 3;
 // 存储读写只在共用层存一份（panel-kit 的「共用小工具」），取不到一律静默降级
 function storeGet(key) { return window.__PP.storeGet(key); }
 function storeSet(key, val) { window.__PP.storeSet(key, val); }
+
+// ── 验前事沉淀 ────────────────────────────────────────────────
+// 用户勾的「准 / 不准 / 不确定」原来只在内存里，刷新或换盘就没了，等于白核对。
+// 这里按盘指纹（shortId）存一条记录：换出生时间就是另一张盘，旧记录不搬过来。
+// 只存年份、干支、主题与勾选，不存整张盘；上限 12 条，按时间倒序。
+const VERIFY_KEY = 'mp.verify.v1';
+const VERIFY_MAX = 12;
+function readVerifyMap() {
+  const m = storeGet(VERIFY_KEY);
+  return m && typeof m === 'object' ? m : {};
+}
+function writeVerifyMap(m) { storeSet(VERIFY_KEY, m); }
 
 // ── 面板侧的结果缓存（与独立页同一套口径，键的算法不同）────────────
 // 键直接对「喂给引擎的那个 args」求哈希。面板的输入散在十几个 state 里，
@@ -1102,6 +1115,7 @@ function App() {
   }, []);
   // 验前事 / 生时校正
   const [pastMarks, setPastMarks] = useState({});
+  const [verifySaved, setVerifySaved] = useState(null); // 已存记录摘要（只用于提示，不参与判断）
   const [fit, setFit] = useState(null);
   const [rectEvents, setRectEvents] = useState([{ year: '2019', kind: 'career' }, { year: '2022', kind: 'love' }]);
   const [rectRes, setRectRes] = useState(null);
@@ -2310,9 +2324,56 @@ STATS.cacheHits++;
   const btnStyle = { fontSize: 12, padding: '5px 12px' };
 
   /** 验前事：只算用户自评的贴合度，不改盘 */
+  // 验前事：勾选即存（不等「算贴合度」，否则中途关掉页面就丢了）。
+  // 没勾出任何「准 / 不准」时不写，避免留下一堆空记录占配额。
+  const savePast = (marks) => {
+    const r = result && result.r;
+    if (!r || !r.past || !r.shortId || !Engine.buildRecord) return;
+    const rec = Engine.buildRecord({
+      shortId: r.shortId,
+      input: r.input,
+      rows: r.past.rows,
+      marks,
+      at: new Date().toISOString().slice(0, 10),
+    });
+    if (!rec.rows.some((x) => x.mark === 'yes' || x.mark === 'no')) return;
+    const map = readVerifyMap();
+    map[r.shortId] = rec;
+    Object.keys(map)
+      .sort((a, b) => String((map[b] && map[b].at) || '').localeCompare(String((map[a] && map[a].at) || '')))
+      .slice(VERIFY_MAX)
+      .forEach((k) => { delete map[k]; });
+    writeVerifyMap(map);
+    if (Engine.recordSummary) setVerifySaved(Engine.recordSummary(rec));
+  };
+
+  // 出盘后把这一盘的旧勾选取回来；换了盘（shortId 不同）或年份大半不重合就不取。
+  useEffect(() => {
+    const r = result && result.r;
+    if (!r || !r.past || !r.shortId || !Engine.reusable) { setVerifySaved(null); return; }
+    const rec = readVerifyMap()[r.shortId];
+    if (!rec) { setVerifySaved(null); return; }
+    const can = Engine.reusable(rec, r.past.rows, r.shortId);
+    if (!can.ok) { setVerifySaved(null); return; }
+    setPastMarks(Engine.marksFrom ? Engine.marksFrom(rec, r.past.rows) : {});
+    setVerifySaved(Engine.recordSummary ? Engine.recordSummary(rec) : null);
+  }, [result]);
+
+  const clearPast = () => {
+    const r = result && result.r;
+    if (!r || !r.shortId) return;
+    const map = readVerifyMap();
+    delete map[r.shortId];
+    writeVerifyMap(map);
+    setPastMarks({});
+    setVerifySaved(null);
+    setFit(null);
+  };
+
   const calcFit = () => {
     if (!result || !result.r || !result.r.past) return;
     setFit(Engine.verifyFit ? Engine.verifyFit(result.r.past.rows, pastMarks) : null);
+    savePast(pastMarks);
   };
 
   /** 生时校正：候选时辰 × 过去事件（固定规则打分），仅缩小范围 */
@@ -3169,19 +3230,21 @@ STATS.cacheHits++;
 
     fx ? h('div', { key: 'fx', className: 'mp-fx', dangerouslySetInnerHTML: { __html: PP.followupHTML(fx) } }) : null,
 
-    // 验前事：只读信号 + 用户自评，不改盘
+    // 验前事：只读信号 + 用户自评，不改盘；勾选即存，下次打开这张盘还在
     (result && result.kind === 'bazi' && result.r.past) ? h('div', { key: 'verify', className: 'mp-verify' },
-      h('div', { className: 'mp-verify-h' }, '先核对过去几年：这盘说的事，对得上吗'),
+      h('div', { className: 'mp-verify-h' }, '先核对过去几年：这盘说的事，对得上吗',
+        verifySaved ? h('span', { className: 'mp-verify-saved' }, `已存 ${verifySaved.answered} 项 · ${verifySaved.at}`) : null),
       result.r.past.rows.map((row) => h('div', { key: row.year, className: 'mp-verify-row' },
         h('span', { className: 'mp-verify-txt' }, `${row.year} ${row.ganzhi} · ${row.theme}`),
         h('span', { className: 'mp-verify-btns' }, ['yes', 'no', 'unsure'].map((m) => h('button', {
           key: m,
           className: 'mp-chip' + (pastMarks[row.year] === m ? ' on' : ''),
-          onClick: () => setPastMarks(Object.assign({}, pastMarks, { [row.year]: m })),
+          onClick: () => { const next = Object.assign({}, pastMarks, { [row.year]: m }); setPastMarks(next); savePast(next); },
         }, m === 'yes' ? '准' : m === 'no' ? '不准' : '不确定'))))),
       h('div', { className: 'mp-verify-foot' },
         h('button', { className: 'mp-btn ghost', style: btnStyle, onClick: calcFit }, '算贴合度'),
-        fit ? h('span', { className: 'mp-verify-fit' }, `命中 ${fit.yes}/${fit.answered}（${fit.level}）：${fit.advice}`) : null)) : null,
+        fit ? h('span', { className: 'mp-verify-fit' }, `命中 ${fit.yes}/${fit.answered}（${fit.level}）：${fit.advice}`) : null,
+        verifySaved ? h('button', { className: 'mp-btn ghost', style: btnStyle, onClick: clearPast }, '清空已存') : null)) : null,
 
     // 生时校正：候选时辰 × 过去事件
     (result && result.kind === 'bazi') ? h('div', { key: 'rect', className: 'mp-rect' },

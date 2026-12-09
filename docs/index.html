@@ -263,7 +263,8 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .method ul{margin:6px 0;padding-left:20px}
 .method .note{color:var(--dim);font-size:13px}
 .mp-verify,.mp-rect{margin:14px 0 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
-.mp-verify-h{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dim);margin-bottom:8px}
+.mp-verify-h{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dim);margin-bottom:8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mp-verify-saved{font-weight:400;letter-spacing:0;font-size:11px;color:var(--dim)}
 .mp-verify-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0}
 .mp-verify-btns{display:flex;gap:4px}
 .mp-chip{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer;font-family:inherit}
@@ -890,7 +891,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：256 个测试文件 / 22779 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：258 个测试文件 / 22877 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -33194,12 +33195,179 @@ function crossSection(cross) {
 return { crossCheck, crossText, crossSection };
 })();
 
+__mods['verify-record'] = (function () {
+// 验前事的「沉淀」：把用户对往年信号的勾选存成一条可跨会话复用的记录。
+//
+// 三条纪律：
+//   1. 只存「用户说过什么」，不改盘、不重排、不自动调整结论。
+//   2. 记录带盘指纹（shortId）。换了出生时间或时辰，旧记录不算这一张盘的，
+//      宁可重新问一次，也不把上一张盘的「准」搬过来当证据。
+//   3. 存储由调用方负责（面板 / 独立页各用 localStorage）。这里只有纯函数，
+//      不碰 window，测试可以逐条喂。
+//
+// 「准」是用户对自己经历的主观确认，不是事实核验；贴合度低时先怀疑输入。
+
+const RECORD_VERSION = 1;
+
+const MARK_TEXT = { yes: '准', no: '不准', unsure: '不确定' };
+
+// 主题归类：验前事只给一句「有冲：变动 / 摩擦」，归成大类才能看出
+// 「事业对得上、感情全不对」这种分主题的分歧——总分 50% 说明不了这一点。
+const THEME_RULES = [
+  [/事业|工作|官|职|升/, '事业'],
+  [/财|钱|收入|投资/, '财运'],
+  [/感情|婚|恋|配偶|桃花/, '感情'],
+  [/搬迁|出行|迁移|变动|动/, '变动'],
+  [/健康|病|伤|疾/, '健康'],
+];
+
+function themeGroupOf(theme) {
+  const s = String(theme || '');
+  for (const [re, group] of THEME_RULES) if (re.test(s)) return group;
+  return '其他';
+}
+
+const yearOf = (v) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1900 && n <= 2100 ? n : null;
+};
+
+const markOf = (v) => (v === 'yes' || v === 'no' || v === 'unsure' ? v : null);
+
+/**
+ * 只保留「这一盘问过的年份」上的合法勾选。
+ * 换了一张盘、年份表变了，旧年份的勾选不会被当成新盘的记录。
+ */
+function normalizeMarks(rows, raw) {
+  const years = new Set((Array.isArray(rows) ? rows : []).map((r) => yearOf(r && r.year)).filter(Boolean));
+  const out = {};
+  const src = raw && typeof raw === 'object' ? raw : {};
+  Object.keys(src).forEach((k) => {
+    const y = yearOf(k);
+    const m = markOf(src[k]);
+    if (y && m && years.has(y)) out[y] = m;
+  });
+  return out;
+}
+
+/**
+ * 一条可存储的记录。rows 只留年份/干支/主题/档位与勾选，不存整张盘的任何内容。
+ * @param {{shortId?:string, input?:object, rows?:Array, marks?:object, at?:string}} p
+ */
+function buildRecord(p = {}) {
+  const src = p && typeof p === 'object' ? p : {};
+  const rows = (Array.isArray(src.rows) ? src.rows : []).map((r) => {
+    const year = yearOf(r && r.year);
+    if (!year) return null;
+    return {
+      year,
+      ganzhi: String((r && r.ganzhi) || ''),
+      theme: String((r && r.theme) || ''),
+      group: themeGroupOf(r && r.theme),
+      tier: String((r && r.tier) || ''),
+      mark: markOf(src.marks && src.marks[year]) || '',
+    };
+  }).filter(Boolean);
+  const inp = src.input && typeof src.input === 'object' ? src.input : {};
+  return {
+    v: RECORD_VERSION,
+    shortId: String(src.shortId || ''),
+    at: String(src.at || ''),
+    birth: {
+      datetime: String(inp.datetime || ''),
+      gender: String(inp.gender || ''),
+      address: String(inp.address || ''),
+    },
+    rows,
+    digest: digestsOf(rows),
+  };
+}
+
+/** 按主题汇总：每个主题问了几项、几项准 */
+function digestsOf(rows) {
+  const map = new Map();
+  (Array.isArray(rows) ? rows : []).forEach((r) => {
+    const g = r && r.group ? String(r.group) : themeGroupOf(r && r.theme);
+    if (!map.has(g)) map.set(g, { group: g, answered: 0, yes: 0, no: 0, unsure: 0, years: [] });
+    const it = map.get(g);
+    it.years.push(Number(r.year));
+    if (r.mark === 'yes') { it.answered += 1; it.yes += 1; }
+    else if (r.mark === 'no') { it.answered += 1; it.no += 1; }
+    else if (r.mark === 'unsure') { it.unsure += 1; }
+  });
+  return Array.from(map.values())
+    .map((x) => ({ ...x, rate: x.answered ? x.yes / x.answered : null }))
+    .sort((a, b) => b.answered - a.answered || a.group.localeCompare(b.group));
+}
+
+/** 记录摘要：给界面一行字用，不参与判断 */
+function recordSummary(record) {
+  const rows = record && Array.isArray(record.rows) ? record.rows : [];
+  const marked = rows.filter((r) => r.mark === 'yes' || r.mark === 'no');
+  const yes = marked.filter((r) => r.mark === 'yes').length;
+  const digest = Array.isArray(record && record.digest) ? record.digest : digestsOf(rows);
+  const weak = digest.filter((d) => d.answered > 0 && d.rate != null).sort((a, b) => a.rate - b.rate || b.answered - a.answered)[0] || null;
+  return {
+    at: String((record && record.at) || ''),
+    answered: marked.length,
+    yes,
+    no: marked.length - yes,
+    unsure: rows.filter((r) => r.mark === 'unsure').length,
+    rate: marked.length ? yes / marked.length : null,
+    weakGroup: weak ? weak.group : '',
+    weakRate: weak ? weak.rate : null,
+    byGroup: digest,
+  };
+}
+
+/**
+ * 旧记录能不能拿来用：必须同一张盘（shortId 相同），且年份至少重合一半。
+ * shortId 已经包含出生参数；这里再按年份挡一次，是因为 verifyPast 的窗口可以改，
+ * 3 年窗口与 10 年窗口不是同一批问题，不能假装是「上次答过」。
+ */
+function reusable(record, rows, shortId) {
+  const rec = record && typeof record === 'object' ? record : null;
+  if (!rec || !Array.isArray(rec.rows) || !rec.rows.length) return { ok: false, shared: 0, reason: '没有旧记录' };
+  if (shortId && rec.shortId && rec.shortId !== String(shortId)) return { ok: false, shared: 0, reason: '换了盘' };
+  const now = new Set((Array.isArray(rows) ? rows : []).map((r) => yearOf(r && r.year)).filter(Boolean));
+  const old = rec.rows.map((r) => yearOf(r && r.year)).filter(Boolean);
+  const shared = old.filter((y) => now.has(y)).length;
+  if (!shared) return { ok: false, shared: 0, reason: '年份不重合' };
+  if (old.length && shared / old.length < 0.5) return { ok: false, shared, reason: '年份大半对不上' };
+  return { ok: true, shared, reason: '同一张盘' };
+}
+
+/** 把旧记录的勾选取回来（只取这一盘问过的年份） */
+function marksFrom(record, rows) {
+  const raw = {};
+  ((record && record.rows) || []).forEach((r) => {
+    if (r && r.mark) raw[r.year] = r.mark;
+  });
+  return normalizeMarks(rows, raw);
+}
+
+/** 合并两轮勾选：新一轮覆盖同一年的旧值，旧年份保留 */
+function mergeMarks(prev, next) {
+  const out = { ...(prev && typeof prev === 'object' ? prev : {}) };
+  Object.keys(next && typeof next === 'object' ? next : {}).forEach((k) => {
+    const m = markOf(next[k]);
+    if (m) out[k] = m;
+  });
+  return out;
+}
+
+
+return { RECORD_VERSION, MARK_TEXT, themeGroupOf, normalizeMarks, buildRecord, digestsOf, recordSummary, reusable, marksFrom, mergeMarks };
+})();
+
 __mods.verify = (function () {
 // 验前事：把过去几年的流年信号摊开，让用户自己标「准 / 不准 / 不确定」，
 // 只算一个贴合度提示，**不改盘、不重排、不自动调整结论**。
 //
 // 口径说明：这里说的「准」是用户对自己经历的主观确认，不是事实核验；
 // 贴合度低时优先怀疑输入（出生时间、时区、晚子时口径），而不是推翻整张盘。
+const { themeGroupOf } = (__mods['verify-record'] || {});
+
 const KIND_LABEL = {
   career: '事业变动',
   wealth: '财运起伏',
@@ -33237,7 +33405,7 @@ function pastSignals(chart, untilYear) {
 
 /**
  * 按用户的勾选算贴合度。
- * @param {Array<{year:number}>} rows pastSignals 的结果
+ * @param {Array<{year:number,theme?:string}>} rows pastSignals 的结果
  * @param {Record<string,'yes'|'no'|'unsure'>} marks 年份 → 勾选
  */
 function verifyFit(rows, marks) {
@@ -33248,12 +33416,40 @@ function verifyFit(rows, marks) {
   const no = picked.length - yes;
   const rate = picked.length ? yes / picked.length : null;
   const level = rate == null ? '未评' : rate >= 0.7 ? '高' : rate >= 0.4 ? '中' : '低';
+
+  // 总分 50% 说明不了「事业全对、感情全不对」。按主题分开算，
+  // 最弱的那个主题才是该先核对的地方（不是把整张盘否掉）。
+  const groups = new Map();
+  picked.forEach((r) => {
+    const g = themeGroupOf(r.theme);
+    if (!groups.has(g)) groups.set(g, { group: g, answered: 0, yes: 0, no: 0, years: [] });
+    const it = groups.get(g);
+    it.years.push(Number(r.year));
+    it.answered += 1;
+    if (m[r.year] === 'yes') it.yes += 1;
+    else it.no += 1;
+  });
+  const byGroup = Array.from(groups.values())
+    .map((x) => ({ ...x, rate: x.answered ? x.yes / x.answered : null }))
+    .sort((a, b) => b.answered - a.answered || a.group.localeCompare(b.group));
+  const weak = byGroup.filter((g) => g.no > 0).sort((a, b) => a.rate - b.rate || b.answered - a.answered)[0] || null;
+  const misses = picked.filter((r) => m[r.year] === 'no').map((r) => Number(r.year)).sort((a, b) => a - b);
+
   let advice = '';
   if (rate == null) advice = '先勾几项「准 / 不准 / 不确定」，再看得出的贴合度。';
   else if (level === '高') advice = '前事与流年信号对得较顺，可以按这张盘继续看；有分歧时以事实为准。';
   else if (level === '中') advice = '有一部分对得上：先用「追问」核对具体年份，再决定信到什么程度。';
   else advice = '对得不多：优先核对出生时间、出生地（时区/真太阳时）与晚子时口径，而不是改结论。';
-  return { answered: picked.length, yes, no, rate, level, advice, labels: { ...KIND_LABEL } };
+  // 主题口径单独说一句：总命中率高、但某一类全不对，读者容易只看总分
+  if (weak && weak.answered >= 2 && weak.rate === 0 && level !== '低') {
+    advice += `不过「${weak.group}」这一类 ${weak.answered} 项全没对上，看这一类时留余地。`;
+  }
+  if (misses.length) advice += `对不上的年份：${misses.slice(0, 6).join('、')}${misses.length > 6 ? ' 等' : ''}。`;
+
+  return {
+    answered: picked.length, yes, no, rate, level, advice, misses, byGroup,
+    weakGroup: weak ? weak.group : '', labels: { ...KIND_LABEL },
+  };
 }
 
 
@@ -39685,6 +39881,96 @@ function plateSkeleton(c) {
    两边同向的，是这张盘的硬结构；打架的，单独摆出来，说明按哪边定方向。
    不合并数值、不取平均：两套体系本来就不共享量纲。
    没有紫微盘时整版不出：缺数据就宁缺，不编。 */
+// 大运 × 大限同轴：两套换段的年份本来就不齐——八字按交运日（精确到日），
+// 紫微按虚岁（iztro 对拍钉死）。这里取两套边界的并集切段，让读者一眼看到
+// 「这一段年份，八字在走哪步运、紫微在过哪一限」，而不是自己拿两张表对年份。
+//
+// 不合并、不加总：八字给档位（引擎算的），紫微只给宫位与主星（这一层本就不出吉凶）。
+// 「两边」一列只说这两件事打不打架，不是把两套折成一个结论。
+function alignRows(c) {
+  const zw = c.zw;
+  if (!zw || !Array.isArray(zw.daxianList) || !zw.daxianList.length) return [];
+  const birthY = Number(c.birthY);
+  if (!Number.isFinite(birthY)) return [];
+
+  const yearOf = (s) => {
+    const m = /^(\d{4})/.exec(String(s || ''));
+    return m ? Number(m[1]) : null;
+  };
+  const bz = (c.dayun || []).map((d, i, arr) => {
+    const next = arr[i + 1];
+    const from = yearOf(d.fromDate) || (birthY + Number(d.startAge));
+    const to = (next && yearOf(next.fromDate) ? yearOf(next.fromDate) - 1 : yearOf(d.toDate)) || (from + 9);
+    return {
+      from, to,
+      ganzhi: d.ganzhi || '',
+      ten: d.stemTenGod || '',
+      tier: (d.luck && d.luck.tier) || '平',
+    };
+  }).filter((x) => Number.isFinite(x.from) && Number.isFinite(x.to) && x.to >= x.from);
+  if (!bz.length) return [];
+
+  const zx = zw.daxianList.map((d) => {
+    const ages = (d.ages || []).map(Number);
+    if (ages.length < 2 || !Number.isFinite(ages[0])) return null;
+    const palace = (zw.palaces || []).find((p) => p && p.palace === d.palace) || null;
+    // 只认六煞。紫微盘里「天哭 / 天虚 / 破碎 / 咸池」这类也标着煞星，
+    // 几乎每一限都带一两颗，拿它判「这一限有煞」等于每段都判有。
+    const LIUSHA = { 擎羊: 1, 陀罗: 1, 火星: 1, 铃星: 1, 地空: 1, 地劫: 1 };
+    const sha = palace && Array.isArray(palace.stars)
+      ? palace.stars.filter((s) => s && LIUSHA[s.name]).map((s) => s.name)
+      : [];
+    return {
+      // 虚岁 → 公历年：虚岁 1 岁在出生年。立春前出生时农历年比公历年早一年，
+      // 这里按公历年近似，表下注明「可能差一年」，不假装精确到日。
+      from: birthY + ages[0] - 1,
+      to: birthY + ages[1] - 1,
+      palace: d.palace || '',
+      main: Array.isArray(d.mainStars) ? d.mainStars.slice(0, 3) : [],
+      sha,
+    };
+  }).filter(Boolean);
+  if (!zx.length) return [];
+
+  const lo = Math.max(bz[0].from, zx[0].from);
+  const hi = Math.min(bz[bz.length - 1].to, zx[zx.length - 1].to);
+  if (!(hi > lo)) return [];
+
+  const cuts = new Set([lo, hi + 1]);
+  [...bz, ...zx].forEach((s) => {
+    if (s.from > lo && s.from <= hi) cuts.add(s.from);
+    if (s.to + 1 > lo && s.to + 1 <= hi) cuts.add(s.to + 1);
+  });
+  const points = Array.from(cuts).sort((a, b) => a - b);
+
+  const alignOf = (b, z) => {
+    const good = /大吉|^吉$/.test(b.tier);
+    const bad = /大忌|^忌$/.test(b.tier);
+    if (good && !z.sha.length) return '同向偏顺';
+    if (bad && z.sha.length) return '同向偏压';
+    if (good && z.sha.length) return '一边顺、一边有煞';
+    if (bad && !z.sha.length) return '一边压、一边平';
+    return '不并判';
+  };
+
+  const rows = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const from = points[i];
+    const to = points[i + 1] - 1;
+    if (to < from) continue;
+    const b = bz.find((s) => s.from <= from && to <= s.to);
+    const z = zx.find((s) => s.from <= from && to <= s.to);
+    if (!b || !z) continue;
+    rows.push([
+      `${from}–${to}`,
+      `${b.ganzhi}${b.ten ? `·${b.ten}` : ''}（${b.tier}）`,
+      `${z.palace}${z.main.length ? `·${z.main.join('')}` : ''}${z.sha.length ? `·煞${z.sha.join('')}` : ''}`,
+      alignOf(b, z),
+    ]);
+  }
+  return rows;
+}
+
 function plateCross(c) {
   if (!c.zw) return null;
 
@@ -39749,8 +40035,7 @@ function plateCross(c) {
     mingStars ? `命宫 ${mingStars}` : '命宫无正曜',
     stanceOf(godStrong('印'), '命宫'));
 
-  const lead = `同一张盘换一套坐标再看一遍：${same.length} 项指向同一处，${clash.length} 项各说各话。` +
-    (clash.length
+  const lead = `同一张盘换一套坐标再看一遍：${same.length} 项指向同一处，${clash.length} 项各说各话。` +    (clash.length
       ? '同向的那几项是这张盘的硬结构，可以直接拿去用；打架的那几项是它留给你的余地：按信号强的一边定方向，弱的一边定节奏。'
       : '五项没有方向性冲突，说明这张盘的内外信号本来就同步，判断可以下得干脆些。');
 
@@ -39758,6 +40043,8 @@ function plateCross(c) {
     (clash.length
       ? '一致的那几项是这张盘里最硬的部分，可以直接拿去用；不一致的几项是你的余地：按信号强的一边定方向，另一边定节奏。'
       : '这五项没有方向上的冲突，说明里外的信号本来就同步，判断可以下得干脆些。');
+
+  const align = alignRows(c);
 
   return {
     id: 'cross', no: 'III', kicker: 'CROSS-CHECK', title: '八字与紫微，对得上吗',
@@ -39775,6 +40062,17 @@ function plateCross(c) {
             + `${diff.length ? `${diff.join('、')}：一边说得很重一边几乎没提，同一件事的两面。` : ''}`;
         })(),
       },
+      ...(align.length ? [{
+        // 同轴表只给依据版。断语版把两套换段的年份并排列出来，反而比正文更绕：
+        // 读者要自己比年份，还要记住哪一列是虚岁。断语版只留一句说明，表留在依据版核对。
+        t: 'table', h: '大运 × 大限：同一段年份，两边各说什么',
+        cols: ['年份', '八字大运', '紫微大限', '两边'], rows: align, tight: true, plainDrop: true,
+        plainProse: '两套换段的年份本来就不齐（一套按交运日、一套按虚岁），长版把边界并在一起列成表；这里只记一句：两边不合并，各看各的。',
+      }, {
+        t: 'note',
+        text: '这张表按两套边界的并集切段，所以每段长短不一（1–10 年），不是算错。紫微这一层只给大限宫位、主星与煞星，本就不出吉凶档位；「两边」一列只判八字档位与「这一限有没有煞」这两件事打不打架，不是把两套折成一个结论。紫微换限按虚岁折公历年，立春前出生可能差一年。',
+        plain: '这张表是按两套换段时间并起来切的，所以每段长短不一样，不是算错。紫微那边只说这一限落在哪一宫、有哪些主星，本来就不判好坏；「两边」一列只看两件事顺不顺，不是把两套合成一个结论。',
+      }] : []),
       {
         t: 'cols',
         items: [
@@ -42329,6 +42627,7 @@ const { interpret, DIRECTIONS, DIRECTION_DEFAULT, baguaSections } = (__mods.inte
 const { followup, askPrompt } = (__mods.followup || {});
 const { crossCheck, crossText, crossSection } = (__mods.crosscheck || {});
 const { pastSignals, verifyFit } = (__mods.verify || {});
+const { buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf } = (__mods['verify-record'] || {});
 const { rectifyBirth } = (__mods.rectify || {});
 const { buildAlmanac } = (__mods.almanac || {});
 const { buildZeri } = (__mods.zeri || {});
@@ -44723,6 +45022,7 @@ function renderText(result) {
 
 
 
+
 // C3 对话桥替代：深链编解码、表单还原、三档复制包（面板与独立页共用一份）
 
 // 问事解读提示：把一张盘打包成「先答他所问、不堆术语、回到现实核对」的提示，供面板一键复制
@@ -44741,7 +45041,7 @@ const { factHeadline } = (__mods.headline || {});
 
 
 
-return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
+return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
 })();
 
 window.Engine = __mods.index;
@@ -56039,21 +56339,58 @@ if (window.__MP_FULL) window.__MP_FULL.install();
   }
 
   // ── 验前事 / 生时校正（仅八字）─────────────────────────────
+  // 勾选按盘指纹（shortId）存一条，刷新后还在；换出生时间就是另一张盘，旧记录不搬过来。
   let pastMarks = {};
   let pastFit = null;
   let rectOut = null;
+  const VERIFY_KEY = 'mp.verify.v1';
+  const VERIFY_MAX = 12;
+  function readVerifyMap() { const m = storeGet(VERIFY_KEY); return m && typeof m === 'object' ? m : {}; }
+  function savePast() {
+    const r = last && last.r;
+    if (!r || !r.past || !r.shortId || !window.Engine.buildRecord) return;
+    const rec = window.Engine.buildRecord({
+      shortId: r.shortId, input: r.input, rows: r.past.rows, marks: pastMarks,
+      at: new Date().toISOString().slice(0, 10),
+    });
+    if (!rec.rows.some((x) => x.mark === 'yes' || x.mark === 'no')) return;
+    const map = readVerifyMap();
+    map[r.shortId] = rec;
+    Object.keys(map)
+      .sort((a, b) => String((map[b] && map[b].at) || '').localeCompare(String((map[a] && map[a].at) || '')))
+      .slice(VERIFY_MAX)
+      .forEach((k) => { delete map[k]; });
+    storeSet(VERIFY_KEY, map);
+  }
+  function savedPast() {
+    const r = last && last.r;
+    if (!r || !r.shortId || !window.Engine.recordSummary) return null;
+    const rec = readVerifyMap()[r.shortId];
+    return rec ? window.Engine.recordSummary(rec) : null;
+  }
+  function loadPast() {
+    const r = last && last.r;
+    if (!r || !r.past || !r.shortId || !window.Engine.reusable) return;
+    const rec = readVerifyMap()[r.shortId];
+    if (!rec) return;
+    if (!window.Engine.reusable(rec, r.past.rows, r.shortId).ok) return;
+    pastMarks = window.Engine.marksFrom ? window.Engine.marksFrom(rec, r.past.rows) : pastMarks;
+  }
   const rectEvents = [{ year: '2019', kind: 'career' }, { year: '2022', kind: 'love' }];
 
   function verifyHTML() {
+    loadPast();
     const rows = (last && last.r && last.r.past && last.r.past.rows) || [];
     if (!rows.length) return '';
+    const rec = savedPast();
     const row = (r) => `<div class="mp-verify-row"><span class="mp-verify-txt">${r.year} ${r.ganzhi} · ${r.theme}</span>
       <span class="mp-verify-btns">${[['yes', '准'], ['no', '不准'], ['unsure', '不确定']].map(([m, l]) =>
     `<button type="button" class="mp-chip${pastMarks[r.year] === m ? ' on' : ''}" data-pmark="${r.year}" data-mark="${m}">${l}</button>`).join('')}</span></div>`;
-    return `<div class="mp-verify"><div class="mp-verify-h">先核对过去几年：这盘说的事，对得上吗</div>
+    return `<div class="mp-verify"><div class="mp-verify-h">先核对过去几年：这盘说的事，对得上吗${rec ? `<span class="mp-verify-saved">已存 ${rec.answered} 项 · ${rec.at}</span>` : ''}</div>
       ${rows.map(row).join('')}
       <div class="mp-verify-foot"><button type="button" class="mp-btn ghost" data-calfit="1">算贴合度</button>
-      <span id="fitout" class="mp-verify-fit">${pastFit ? `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}` : ''}</span></div></div>`;
+      <span id="fitout" class="mp-verify-fit">${pastFit ? `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}` : ''}</span>
+      ${rec ? '<button type="button" class="mp-btn ghost" data-clrpast="1">清空已存</button>' : ''}</div></div>`;
   }
 
   function rectifyHTML() {
@@ -57473,11 +57810,20 @@ if (window.__MP_FULL) window.__MP_FULL.install();
       const traceBack = e.target && e.target.closest ? e.target.closest('[data-trace-close]') : null;
       if (traceBack) { traceClose(); return; }
       const pm = e.target && e.target.closest ? e.target.closest('[data-pmark]') : null;
-      if (pm) { pastMarks[pm.dataset.pmark] = pm.dataset.mark; const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML(); return; }
+      if (pm) { pastMarks[pm.dataset.pmark] = pm.dataset.mark; savePast(); const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML(); return; }
+      const clr = e.target && e.target.closest ? e.target.closest('[data-clrpast]') : null;
+      if (clr) {
+        const r = last && last.r;
+        if (r && r.shortId) { const map = readVerifyMap(); delete map[r.shortId]; storeSet(VERIFY_KEY, map); }
+        pastMarks = {}; pastFit = null;
+        const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML();
+        return;
+      }
       const cf = e.target && e.target.closest ? e.target.closest('[data-calfit]') : null;
       if (cf) {
         if (last && last.r && last.r.past && window.Engine.verifyFit) {
           pastFit = window.Engine.verifyFit(last.r.past.rows, pastMarks);
+          savePast();
           const fo = el('fitout');
           if (fo) fo.textContent = `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}`;
         }
