@@ -890,7 +890,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：256 个测试文件 / 22756 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：256 个测试文件 / 22779 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -7878,20 +7878,6 @@ function buildBazi(input) {
   const forward = (isYangYear && gender === 'male') || (!isYangYear && gender === 'female');
   // 间隔同样取标准时轴（两端的真实时长与轴无关，但两端必须同轴）
   const spanDays = forward ? nextJieTerm.jd - termJd : termJd - prevJieTerm.jd;
-  const totalMonths = spanDays * 4; // 3 天 = 1 年 = 12 个月
-  let startAgeYears = Math.floor(totalMonths / 12);
-  let startAgeMonths = Math.round(totalMonths % 12);
-  // 四舍五入到 12 个月时必须进位，否则显示「X 岁 12 个月起运」
-  if (startAgeMonths >= 12) { startAgeMonths -= 12; startAgeYears += 1; }
-
-  // 并列的截断口径：年/月取整后，余数继续往下拆。1 月 = 0.25 日 = 6 时，
-  // 所以月内余数 ×30 得「日」、日余 ×24 得「时」——与 startAge 的四舍五入同源、不互相覆盖。
-  const exactYears = Math.floor(totalMonths / 12);
-  const exactRemMonths = totalMonths - exactYears * 12;
-  const exactMonths = Math.floor(exactRemMonths);
-  const exactRemDays = (exactRemMonths - exactMonths) * 30;
-  const exactDays = Math.floor(exactRemDays);
-  const exactHours = Math.floor((exactRemDays - exactDays) * 24);
 
   // 交运：三日折一年。
   // 古法三条换算是同一比例的三种说法——3 日折 1 年、1 日折 4 个月、1 时辰折 10 日：
@@ -7900,9 +7886,31 @@ function buildBazi(input) {
   // 一年取回归年 365.2422 日（交运日细算各家不一，这里固定这一个口径并写明）。
   const JIAO_YEAR_DAYS = 365.2422;
   const JIAO_SCALE = JIAO_YEAR_DAYS / 3;
+  const JIAO_MONTH_DAYS = JIAO_YEAR_DAYS / 12;
   const jiaoFromTerm = forward ? nextJieTerm : prevJieTerm;
   const jiaoJd = civilJd + spanDays * JIAO_SCALE;
   const jiaoParts = jdToParts(jiaoJd);
+
+  // 起运年月是交运时刻的整月表达，**由 jiaoJd 反推**，不是另算一遍。
+  // 以前 startAge 走 floor(spanDays*4/12)、fromDate 走 civilJd + spanDays*JIAO_SCALE：
+  // 两条链在数学上恒等（放大倍数 ÷ 每月天数 = 4），但各自四舍五入，
+  // 日后调 JIAO_SCALE 或改每月天数，两处就会悄悄分叉，而界面上一个说「9 岁 8 个月」、
+  // 一个写「1994-10-05」，读者无从对。现在只有一个源头：交运那一刻。
+  const jiaoMonths = (jiaoJd - civilJd) / JIAO_MONTH_DAYS;
+  let startAgeYears = Math.floor(jiaoMonths / 12);
+  let startAgeMonths = Math.round(jiaoMonths - startAgeYears * 12);
+  // 四舍五入到 12 个月时必须进位，否则显示「X 岁 12 个月起运」
+  if (startAgeMonths >= 12) { startAgeMonths -= 12; startAgeYears += 1; }
+
+  // 并列的截断口径：年/月取整后，余数继续往下拆。1 月 = 0.25 日 = 6 时，
+  // 所以月内余数 ×30 得「日」、日余 ×24 得「时」——同一源头往下截断，不另起一套。
+  const exactYears = Math.floor(jiaoMonths / 12);
+  const exactRemMonths = jiaoMonths - exactYears * 12;
+  const exactMonths = Math.floor(exactRemMonths);
+  const exactRemDays = (exactRemMonths - exactMonths) * 30;
+  const exactDays = Math.floor(exactRemDays);
+  const exactHours = Math.floor((exactRemDays - exactDays) * 24);
+
   // 每步大运在「同月同日同时刻」换；公历闰日（2 月 29 日生）退到 2 月 28 日
   const addYearsClamped = (p, n) => {
     const y = p.year + n;
@@ -8413,6 +8421,134 @@ function buildBazi(input) {
 return { HIDDEN_STEMS, RENYUAN_TABLE, STEM_ELEMENT, BRANCH_ELEMENT, buildRelations, tenGod, nayin, applyTrueSolar, renyuanOf, buildBazi };
 })();
 
+__mods['marriage-verdict'] = (function () {
+// 婚姻窗口的「成 / 散 / 动」三档口径（0.90.5）。
+//
+// 起因是台账层 A-3：同一个盘，`engine/marriage.js`、八字全解、紫微全解各给一个年份，
+// C11 三处差 9 年、X04 差 9 年。差这么多不是因为谁算错了——三套判据本来就不同：
+//   · marriage.js 是加权分数（合日支 2.5、配偶星 2、红鸾 1.5…，≥2 进窗口）
+//   · 八字全解是规则制（合日支 / 冲日支 / 流年干合日主，各给一个固定置信度）
+//   · 紫微全解是宫位制（流年命宫/三方踩到夫妻宫就算）
+// 各体系该各说各的年份，这是流派差异，不该抹平；但**说的必须是同一件事**。
+// 以前三个地方一个写「最容易动」、一个写「定关系 / 见家长」、一个写「关系被摆到台面」，
+// 读者没法判断哪年是成、哪年是散。这个模块只统一两样东西：词表 + 阈值。
+//
+// 不做的：不合成分数、不取平均、不挑一个当结论。取中位数会让三个体系都失去意义。
+
+/** 三档，顺序即展示顺序：先说成，再说散，最后说「只是动」。 */
+const MARRIAGE_VERDICTS = Object.freeze(['bind', 'break', 'signal']);
+
+/** 每一档的口径说明，直接印在界面上，避免读者自己猜「动」是什么意思。 */
+const MARRIAGE_VERDICT_TEXT = Object.freeze({
+  bind: '明确落定：定关系、见家长、结婚、被摆到台面',
+  break: '断裂 / 异地 / 分开（负向）',
+  signal: '只触及夫妻宫或配偶星，方向未定',
+});
+
+/** 短标签，给胶囊、表格这类窄地方用。 */
+const MARRIAGE_VERDICT_SHORT = Object.freeze({ bind: '成', break: '散', signal: '动' });
+
+/**
+ * 分数制的阈值（只有 marriage.js 用分数）。
+ * `window` 以下不进窗口；`bind` 起算落定；`strong` 只是措辞升档，不改变档位。
+ */
+const MARRIAGE_THRESHOLDS = Object.freeze({
+  window: 2,
+  bind: 3,
+  strong: 4,
+  /** 两个体系的首年相差不超过这几年，算「同向」。超过就并列摆出来，不做取舍。 */
+  agreeYears: 2,
+});
+
+/**
+ * 规则制 / 宫位制的映射表：产者把自己的 kind 翻成统一词。
+ * 新增体系时只在这里加一行，别在各自的模块里另写一套。
+ */
+const VERDICT_BY_KIND = Object.freeze({
+  he: 'bind',      // 八字全解：流年支合日支
+  stem: 'bind',    // 八字全解：流年干合日主
+  chong: 'break',  // 八字全解：流年支冲日支
+  spouse: 'bind',  // 紫微全解：流年命宫落夫妻
+  touch: 'signal', // 紫微全解：只踩到三方或命宫
+});
+
+/** kind → verdict，认不出的一律按「动」——宁可说轻，不把「动」说成「成」。 */
+function verdictOfKind(kind) {
+  return VERDICT_BY_KIND[kind] || 'signal';
+}
+
+/**
+ * 分数 → 档位。冲日支单独成象时算「散」：合处逢冲那一档由调用方先判 conflict，
+ * 传 chongOnly=true 时才落到这里。
+ */
+function verdictOfScore(score, opts) {
+  const n = Number(score);
+  if (opts && opts.chongOnly) return 'break';
+  if (!Number.isFinite(n)) return 'signal';
+  return n >= MARRIAGE_THRESHOLDS.bind ? 'bind' : 'signal';
+}
+
+/** 给一批窗口补上 verdict；已有 verdict 的不覆盖（产者自己判得更细）。 */
+function tagVerdicts(windows, mapper) {
+  return (windows || []).map((w) => {
+    if (w && w.verdict) return w;
+    const v = typeof mapper === 'function' ? mapper(w) : verdictOfKind(w && w.kind);
+    return { ...w, verdict: MARRIAGE_VERDICTS.includes(v) ? v : 'signal' };
+  });
+}
+
+/**
+ * 某个口径下最早的一个未来年（含当年）。没有就 null。
+ *
+ * `signal` 是宽口径：任何一档都算（台账里「只要触及夫妻宫/配偶星就算」），
+ * 所以它取的是全部窗口的最早年，而不是只看 verdict === 'signal' 的那几条。
+ * bind / break 是紧口径，只认自己这一档。
+ */
+function firstYear(windows, verdict, fromYear) {
+  const from = Number(fromYear) || 0;
+  const years = (windows || [])
+    .filter((w) => w && (verdict === 'signal' || w.verdict === verdict)
+      && Number.isFinite(Number(w.year)) && Number(w.year) >= from)
+    .map((w) => Number(w.year))
+    .sort((a, b) => a - b);
+  return years.length ? years[0] : null;
+}
+
+/**
+ * 三体系并列对照：每个口径出一行，列出各体系的首年、最大差、是否同向。
+ * 返回的 rows 直接可渲染；`spread > agreeYears` 的年份就是「该并列、不该取舍」的地方。
+ *
+ * @param {Array<{key:string,name:string,windows:Array}>} sources
+ * @param {number} fromYear 只比这一年及以后
+ */
+function compareVerdicts(sources, fromYear) {
+  const list = (sources || []).filter((s) => s && Array.isArray(s.windows));
+  const rows = MARRIAGE_VERDICTS.map((verdict) => {
+    const first = {};
+    const years = [];
+    for (const s of list) {
+      const y = firstYear(s.windows, verdict, fromYear);
+      first[s.key] = y;
+      if (y !== null) years.push(y);
+    }
+    const spread = years.length > 1 ? Math.max(...years) - Math.min(...years) : 0;
+    return {
+      verdict,
+      text: MARRIAGE_VERDICT_TEXT[verdict],
+      first,
+      // 只有一家有年份时没有「分歧」可言，标 null 而不是 0
+      spread: years.length > 1 ? spread : null,
+      agree: years.length > 1 ? spread <= MARRIAGE_THRESHOLDS.agreeYears : null,
+    };
+  });
+  return { verdicts: MARRIAGE_VERDICTS, sources: list.map((s) => ({ key: s.key, name: s.name })), rows };
+}
+
+// 单行 default export：分块打包器按行剥 `export default { … };`，跨行会把花括号留下变成语法错。
+
+return { MARRIAGE_VERDICTS, MARRIAGE_VERDICT_TEXT, MARRIAGE_VERDICT_SHORT, MARRIAGE_THRESHOLDS, VERDICT_BY_KIND, verdictOfKind, verdictOfScore, tagVerdicts, firstYear, compareVerdicts };
+})();
+
 __mods.marriage = (function () {
 // 婚姻这条线：先定类型，再定年份，最后给三五句人话。
 //
@@ -8431,6 +8567,7 @@ __mods.marriage = (function () {
 const { STEMS, BRANCHES } = (__mods.calendar || {});
 const { tenGod } = (__mods.bazi || {});
 const { fail } = (__mods.fail || {});
+const { MARRIAGE_THRESHOLDS, MARRIAGE_VERDICT_SHORT, verdictOfScore } = (__mods['marriage-verdict'] || {});
 
 const SPOUSE_GODS = { male: ['正财', '偏财'], female: ['正官', '七杀'] };
 
@@ -8672,11 +8809,16 @@ function buildMarriage(chart, opts = {}) {
         reasons.push(`本命夫妻宫已逢冲（${palaceChongOnce.join('、')}），这一年的合更像暂时缓和`);
       }
 
-      if (score >= 2) {
+      if (score >= MARRIAGE_THRESHOLDS.window) {
+        // 档位词只是措辞；跨模块可比的是 verdict（见 marriage-verdict.js）。
+        // 冲日支单独成象、又没有合来解，算「散」；其余按分数分「成」与「动」。
+        const verdict = verdictOfScore(score, { chongOnly: chongByYear && !heByYear && !heByDy });
         windows.push({
           year, age, ganzhi: `${gz.stem}${gz.branch}`,
           dayun: dy ? dy.ganzhi : '', score: round1(score),
-          kind: score >= 4 ? '最容易动' : score >= 3 ? '容易动' : '有动静',
+          verdict,
+          verdictText: MARRIAGE_VERDICT_SHORT[verdict] || '',
+          kind: score >= MARRIAGE_THRESHOLDS.strong ? '最容易动' : score >= MARRIAGE_THRESHOLDS.bind ? '容易动' : '有动静',
           past: nowYear > 0 && year < nowYear,
           conflict,
           reasons,
@@ -8735,7 +8877,7 @@ function buildMarriage(chart, opts = {}) {
   lines.push(`${starLine}；日支${dayBranch}${palaceHidden.tenGod ? `坐${palaceHidden.tenGod}` : ''}，${spousePortrait.relation}。`);
   const future = picked.filter((w) => !w.past);
   const pastOnes = picked.filter((w) => w.past);
-  const fmt = (w) => `${w.year}（${w.age}岁，${w.kind}）`;
+  const fmt = (w) => `${w.year}（周岁 ${w.age}，${w.verdictText || w.kind}）`;
   if (future.length) {
     lines.push(`往后看，最容易动的是 ${future.slice(0, 3).map(fmt).join('、')}${pastOnes.length ? `；此前 ${pastOnes.map((w) => w.year).join('、')} 也有过动静` : ''}，这几个年份前后多留意身边的人。`);
   } else if (pastOnes.length) {
@@ -8764,7 +8906,7 @@ function buildMarriage(chart, opts = {}) {
     windows: picked,
     risks,
     lines,
-    basis: '规则化口径：配偶星取男财女官、夫妻宫取日支、动婚信号取流年合冲夫妻宫与配偶星透干、红鸾天喜至，并按古法判先后（合处逢冲、冲中带合）；特征按配偶星五行与柱位取象。属子平通行读法，不是唯一流派，也不是对具体某个人的断言。',
+    basis: '规则化口径：配偶星取男财女官、夫妻宫取日支、动婚信号取流年合冲夫妻宫与配偶星透干、红鸾天喜至，并按古法判先后（合处逢冲、冲中带合）；特征按配偶星五行与柱位取象。年份分三档：成＝明确落定（定关系 / 见家长 / 结婚），散＝断裂或异地，动＝只被引动、方向未定。紫微那套按流年宫位引动另算，两处年份不同属体系差异，不取平均、不代选。属子平通行读法，不是唯一流派，也不是对具体某个人的断言。',
   };
 }
 
@@ -15054,15 +15196,55 @@ function driftOf(d, birth) {
   };
 }
 
+/**
+ * 两种写法差几天：把「出生 + 起运年月」算成一个日期，与 `fromDate` 比。
+ *
+ * 为什么要按天量，而不是按年：`startAge` 是整月的四舍五入表达，`fromDate` 是交运那一刻。
+ * 只要起运月份跨过生日，「出生年 + 整年数」就会落到前一年，按年比就恒差 1——那是
+ * 月份余数的必然结果，不是算错。按天比才看得出两者是否同源：
+ *   fromStartAge  ≤ 15 天（整月表达的四舍五入上限）
+ *   fromExact    0 天（截断到日时的表达，应与交运日重合）
+ */
+function driftDaysOf(d, birth, base) {
+  const raw = d && d.fromDate != null ? String(d.fromDate) : '';
+  const fy = num(raw.slice(0, 4));
+  const fm = num(raw.slice(5, 7));
+  const fd = num(raw.slice(8, 10));
+  const by = pick(birth, 'year');
+  const bm = pick(birth, 'month') || 1;
+  const bd = pick(birth, 'day') || 1;
+  if (fy === null || fm === null || fd === null || by === null) {
+    return { fromStartAge: null, fromExact: null };
+  }
+  // 每一档大运的 step 差 10 年；起运年月挂在 dayun 根上（列表里那个 startAge 是整数年）
+  const shift = ((Number(d && d.step) || 1) - 1) * 10;
+  const target = Date.UTC(fy, fm - 1, fd);
+  const at = (years, months, days) => Date.UTC(by + years, bm - 1 + months, bd + days);
+  const DAY = 86400000;
+  const sa = base && base.startAge && typeof base.startAge === 'object' ? base.startAge : null;
+  const ex = base && base.startAgeExact && typeof base.startAgeExact === 'object' ? base.startAgeExact : null;
+  const diff = (p) => (p
+    ? Math.round((target - at((Number(p.years) || 0) + shift, Number(p.months) || 0, Number(p.days) || 0)) / DAY)
+    : null);
+  return { fromStartAge: diff(sa), fromExact: diff(ex) };
+}
+
 /** 整条大运的漂移汇总，给台账用。 */
 function driftReport(dayun, birth) {
+  // 传根对象才能拿到 startAge（整月）与 startAgeExact（截断到日时）；传裸数组只有年份可比
+  const root = (!Array.isArray(dayun) && dayun && typeof dayun === 'object') ? dayun : null;
+  const base = root ? { startAge: root.startAge, startAgeExact: root.startAgeExact } : null;
   const list = dayunListOf(dayun);
-  const rows = list.map((d) => driftOf(d, birth));
+  const rows = list.map((d) => ({ ...driftOf(d, birth), ...driftDaysOf(d, birth, base) }));
   const shifted = rows.filter((r) => r.delta);
+  const abs = (key) => rows.reduce((m, r) => Math.max(m, Math.abs(r[key] || 0)), 0);
   return {
     total: rows.length,
     shifted: shifted.length,
     maxAbs: rows.reduce((m, r) => Math.max(m, Math.abs(r.delta || 0)), 0),
+    // 天级：整月表达的理论上限是半个月，截断表达应当为 0
+    maxDaysFromStartAge: abs('fromStartAge'),
+    maxDaysFromExact: abs('fromExact'),
     rows,
   };
 }
@@ -15173,7 +15355,7 @@ function buildTimeline(input = {}) {
 }
 
 
-return { AGE_CONVENTIONS, dayunListOf, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunStartYear, driftOf, driftReport, windowOf, mergeNearby, buildTimeline };
+return { AGE_CONVENTIONS, dayunListOf, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunStartYear, driftOf, driftDaysOf, driftReport, windowOf, mergeNearby, buildTimeline };
 })();
 
 __mods.trend = (function () {
@@ -15356,6 +15538,9 @@ function buildTrend(input) {
       dayMaster: `${dayStem}（${r.dayMaster.yinYang}${r.dayMaster.element}）`,
       strength: { level: r.strength.level, score: r.strength.score, basis: r.strength.basis, edges, boundary },
       toAge,
+      // points[].age 与 segments 的 startAge/endAge 都是虚岁（出生当年计 1 岁，timing.js 的 zhxu）。
+      // 写进 meta 是为了让消费方（面板、报告、第三方）不必猜；全解流年表另用周岁列，两者相差 1 是正常的。
+      ageConvention: 'zhxu',
       // 当前年份由调用方给（asOf）：引擎不读挂钟，同一条线在任意时刻复算都一致。
       // 没给就不写这个键，summary 那边据此省掉「你现在在第几步」。
       ...(Number.isInteger(input.nowYear) ? { nowYear: input.nowYear } : {}),
@@ -38968,6 +39153,7 @@ const { withPlateCites } = (__mods.citations || {});
 // 年龄口径一律走 timing.js：以前这里自己写「y − 出生年」当周岁，trend 用虚岁、
 // envelope 用 +1，同一张盘三处能差一年（C03 连紫微大限都选到不同一格）。
 const { ageAtDate, ageAtYear } = (__mods.timing || {});
+const { tagVerdicts } = (__mods['marriage-verdict'] || {});
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -40191,7 +40377,7 @@ function plateReview(c) {
     lead: '下面是大运与流年推出来的节点，标了置信度。拿它来校准我：对得上的，后面几年可以信；对不上的直接说，我改口径。用法是校准，不是结论。',
     plainLead: '这些年份是按运程推出来的。请拿来跟我对：对得上的，后面几年可以信；对不上的直接说，我改口径。跟别处不一样的年份我会标出来。它的用法是对账，不是结论。',
     blocks: [
-      { t: 'timeline', items: picked },
+      { t: 'timeline', items: picked, ageConvention: 'solar' },
       { t: 'cols', h: `${NUM_CN[phases.length] || phases.length}段人生`, items: phases.map((p) => ({ k: p.range, v: p.title, text: p.text, plainText: p.plainText })), kind: 'phase' },
       evidence([
         picked.length
@@ -40463,8 +40649,10 @@ function plateMarriage(c) {
     }
   }
   // 取窗同样带上运程上界：winEnd 是纸面上还在运的一侧，nowY+8 只是「往前后各看几年」的习惯值。
+  // tagVerdicts 把 he/stem → 成、chong → 散 翻成跨模块同一套词（marriage-verdict.js），
+  // 让「定关系」和「实质断裂」在同一张表上能分开，而不是都叫「动」。
   const pickEnd = Math.min(c.nowY + 8, c.birthY + lifeEnd(c));
-  const picked = windows.filter((x) => x.year >= c.nowY - 12 && x.year <= pickEnd).slice(0, 5);
+  const picked = tagVerdicts(windows).filter((x) => x.year >= c.nowY - 12 && x.year <= pickEnd).slice(0, 5);
   // 同一页里同一种「定」出现第二、三次时，两版各换一句能对上的说法：
   // 2014 和 2026 都写「关系会被按下来」，读者一眼就看出是模板；
   // 依据版这边更明显——C02 一页里三个干合窗口，note 原本逐字相同。
@@ -40553,7 +40741,7 @@ function plateMarriage(c) {
       },
       // 一个窗都没取到时（运程已排完、或最近的合冲年份离基准年太远）不出这一块：
       // 只留「时间窗」三个字、底下空白，读起来像坏页。依据那行仍写「时间窗：—」。
-      ...(picked.length ? [{ t: 'timeline', h: '时间窗', items: picked, compact: true }] : []),
+      ...(picked.length ? [{ t: 'timeline', h: '时间窗', items: picked, compact: true, ageConvention: 'solar' }] : []),
       { t: 'list', h: '三条可直接用的判断', items: three.map((x, i) => ({ no: ['一', '二', '三'][i], title: x[0], text: x[1], plainTitle: x[3], plainText: x[2] })), compact: true },
       evidence([
         `${spouseLabel} ${n1(c.spouseW * 10)}%${spousePos ? `（${spousePos}）` : '（原局不显）'}`,
@@ -41216,6 +41404,7 @@ __mods['full-read-ziwei'] = (function () {
 
 const { applyEdition } = (__mods['claims-plain'] || {});
 const { withPlateCites } = (__mods.citations || {});
+const { verdictOfKind } = (__mods['marriage-verdict'] || {});
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -41740,6 +41929,9 @@ function marriage(r) {
   const windows = (hits.length ? hits : ln.slice(0, 5)).map((x) => ({
     year: x.year,
     age: x.age,
+    // 流年命宫压到夫妻宫＝这件事被摆到台面（成）；只踩三方或命宫＝动，方向未定。
+    // 紫微这一版不判「散」，所以负向窗恒空——这是判据缺的，不是盘里没有。
+    verdict: verdictOfKind(x.lifePalace && x.lifePalace.palace === '夫妻' ? 'spouse' : 'touch'),
     title: x.lifePalace && x.lifePalace.palace === '夫妻' ? '关系被摆到台面' : '关系议题被引动',
     note: `流年命宫${x.lifePalace ? x.lifePalace.palace : '—'}；${hitText(x, '夫妻')}；${hitText(x, '命宫')}。${x.sanfangMainStars && x.sanfangMainStars.length ? `三方会${x.sanfangMainStars.join('、')}。` : ''}`,
     conf: 62,
@@ -41764,7 +41956,7 @@ function marriage(r) {
         t: 'prose', h: '伴侣像：会被什么人吸引',
         text: `${traitOf(spouse)}。你容易被「${domainsOf(spouse).slice(0, 2).join('、') || '能和你一起把事做实'}」的人吸引，而不是最会表达的人。${mutagenText(spouse) !== '无生年四化' ? `夫妻宫带${mutagenText(spouse)}：这段关系里，「谁更被需要」会成为反复出现的题。` : '夫妻宫无生年四化：关系的主题更靠后天大限流年引动。'} 但「吸引」不等于「适合」——真正要核对的是：对方能不能接受你的节奏。`,
       } : null,
-      windows.length ? { t: 'timeline', h: '最近几个会被引动的年份', items: windows } : null,
+      windows.length ? { t: 'timeline', h: '最近几个会被引动的年份', items: windows, ageConvention: 'zhxu' } : null,
       {
         t: 'table',
         h: '关系里的三个卡点',
@@ -41832,7 +42024,7 @@ function health(r) {
         rows: pressures,
         note: '「传统取象」只用于生活提醒，不是诊断。优先级高＝更值得先做检查与作息调整，不等于已经生病。',
       },
-      years.length ? { t: 'timeline', h: '这几年先把恢复排前面', items: years } : null,
+      years.length ? { t: 'timeline', h: '这几年先把恢复排前面', items: years, ageConvention: 'zhxu' } : null,
       {
         t: 'list',
         h: '检查清单：先做这四件',
@@ -41881,7 +42073,7 @@ function decade(r) {
         note: '「被引动」只说明议题浮上来，不标吉凶。空白年份不是没事，是这十年主线没直接压到这三宫。',
       } : null,
       years.length ? {
-        t: 'timeline', h: '四个值得记住的窗口',
+        t: 'timeline', h: '四个值得记住的窗口', ageConvention: 'zhxu',
         items: years.filter((x) => isHit(x, '命宫') || isHit(x, '官禄') || isHit(x, '财帛')).slice(0, 4).map((x) => ({
           year: x.year,
           age: x.age,
@@ -45909,6 +46101,7 @@ window.__MP_VER = "0.90.4";
 .mp-mar-y{font-size:12px;padding:2px 9px;border:1px solid color-mix(in srgb,var(--red) 38%,var(--line));border-radius:99px;color:var(--ink)}
 .mp-mar-y em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:4px}
 .mp-mar-y.past{opacity:.5}
+.mp-mar-key{margin:-1px 0 7px;font-size:11px;line-height:1.6;color:var(--muted)}
 .mp-mar-lines{margin:0;padding-left:18px;font-size:12.5px;line-height:1.85;color:var(--ink2)}
 .mp-mar-b{margin-top:7px;font-size:11px;color:var(--muted)}
 .mp-mar-b summary{cursor:pointer}
@@ -47011,9 +47204,9 @@ h3.mp-env-adv-h{display:block}
     const grid = (m, kind) => r.palaces.map((p) => cellHTML(p, m, kind, r.palaces, huaByView[kind] || null, flyByBranch, hsByView[kind] || null, r.laiyin && r.laiyin.branch)).join('');
     const center = (m, kind) => {
       const mode = kind === 'da'
-        ? `<div class="ct-t1">大限 ${dxPalace.ganzhi}　${dxPalace.daxian.start}-${dxPalace.daxian.end}岁</div>`
+        ? `<div class="ct-t1">大限 ${dxPalace.ganzhi}　${dxPalace.daxian.start}–${dxPalace.daxian.end} 虚岁</div>`
         : kind === 'ln' && ln
-          ? `<div class="ct-t1">流年 ${ln.ganzhi}　${ln.age}岁</div>`
+          ? `<div class="ct-t1">流年 ${ln.ganzhi}　虚岁 ${ln.age}</div>`
           : `<div class="ct-t1">${r.daxian.rule.slice(0, 2)}　${r.bureau.name}</div>`;
       return `<div class="pp-center">
         ${mode}
@@ -47263,8 +47456,8 @@ h3.mp-env-adv-h{display:block}
 
     return `<div class="dt-dh">
         <b>${nm}</b><span>${p.branch}宫 · ${p.ganzhi}</span>
-        <span>大限 ${p.daxian.start}-${p.daxian.end}</span>
-        <span>小限起 ${p.xiaoxian.age} 岁</span>
+        <span>大限 ${p.daxian.start}–${p.daxian.end} 虚岁</span>
+        <span>小限起 ${p.xiaoxian.age} 岁（虚岁）</span>
         ${p.isBody ? '<span>· 身宫</span>' : ''}
         <span class="dt-x" data-pp-close="1">收起</span>
       </div>
@@ -48089,7 +48282,7 @@ h3.mp-env-adv-h{display:block}
     const tip = `<div class="cv-tip">曲线只呈现引擎已给出的行运评分（${VMIN} ~ ${VMAX}），不预测具体事件；档位与依据见下方「大运 / 流年」各节。悬停看逐年详情。</div>`;
 
     return `<div class="mp-curve">
-      <div class="mp-curve-h"><b>人生运势曲线</b><span>${a0}–${a1} 岁　${r.dayun.rule}，${startAge} 岁起运${(r.dayun.jiao && r.dayun.jiao.at) ? `，交运 ${r.dayun.jiao.at}` : ''}</span></div>
+      <div class="mp-curve-h"><b>人生运势曲线</b><span>${a0}–${a1} 岁（虚岁）　${r.dayun.rule}，${startAge} 岁起运${(r.dayun.jiao && r.dayun.jiao.at) ? `，交运 ${r.dayun.jiao.at}` : ''}</span></div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="人生运势曲线：${a0} 到 ${a1} 岁的大运与流年评分走势">
         ${bands}${axes}${dyFill}${dyLine}${lnLine}${dots}${ticks.join('')}${yLabels}${mark}${markLo}
       </svg>
@@ -48223,7 +48416,7 @@ h3.mp-env-adv-h{display:block}
     const tickStep = n > 60 ? 10 : 5;
     const ages = pts.filter((p) => p.age % tickStep === 0).map((p) =>
       `<text class="kl-lbl age" x="${X(pts.indexOf(p)).toFixed(1)}" y="${(yb + 14).toFixed(1)}" text-anchor="middle">${p.age}</text>`).join('');
-    const xNote = `<text class="kl-lbl axis" x="${M.l}" y="${(H - 6).toFixed(1)}">年龄（岁）</text>`
+    const xNote = `<text class="kl-lbl axis" x="${M.l}" y="${(H - 6).toFixed(1)}">年龄（虚岁）</text>`
       + `<text class="kl-lbl axis" x="${M.l + pw}" y="${(H - 6).toFixed(1)}" text-anchor="end">每岁一分 · 满分 100</text>`;
 
     const legend = `<div class="kl-legend"><span><i class="up"></i>阳线：比上一岁高</span>`
@@ -48290,7 +48483,7 @@ h3.mp-env-adv-h{display:block}
       ${chips ? `<div class="kl-segs">${chips}</div>` : ''}
       ${best || worst ? `<div class="kl-hls">${best}${worst}</div>` : ''}
       ${note}
-      <div class="mp-kline-tip">逐岁分数由大运与流年十神按固定表确定性计分（1–100），只表五行力量的顺逆，不预测具体事件；旺衰落在换档阈值附近时，不出高低年份结论。</div>
+      <div class="mp-kline-tip">逐岁分数由大运与流年十神按固定表确定性计分（1–100），只表五行力量的顺逆，不预测具体事件；横轴岁数为虚岁（出生当年计 1 岁），与全解流年表的周岁列相差 1 岁属正常；旺衰落在换档阈值附近时，不出高低年份结论。</div>
     </section>`;
   };
 
@@ -48428,7 +48621,7 @@ h3.mp-env-adv-h{display:block}
     const mt = mar && mar.types && mar.types[0];
     if (mt && mt.label) bits.push(`婚缘${String(mt.label).replace(/型$/, '')}`);
     const fw = mar && mar.windows ? mar.windows.filter((w) => !w.past)[0] : null;
-    if (fw) bits.push(`最可能动在 ${fw.year} 年（${fw.age}岁）`);
+    if (fw) bits.push(`最可能动在 ${fw.year} 年（周岁 ${fw.age}）`);
     const body = bits.length ? `<h2 class="mp-yiyan-h">一眼看</h2>　${esc(head)}：${esc(bits.join('；'))}。` : `${esc(head)}。`;
     return `<section aria-label="一眼看" style="margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--gold)"><p style="margin:0;line-height:1.65">${body}</p></section>`;
   };
@@ -48643,10 +48836,14 @@ h3.mp-env-adv-h{display:block}
     const marHTML = marOpt ? (() => {
       const m = marOpt;
       const chips = (m.windows || []).map((w) =>
-        `<span class="mp-mar-y${w.past ? ' past' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.age}岁·${w.kind}</em></span>`).join('');
+        `<span class="mp-mar-y${w.past ? ' past' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.verdictText ? `${w.verdictText}·` : ''}周岁 ${w.age}</em></span>`).join('');
+      // 三档是同一套词（engine/marriage-verdict.js）：以前只写「最容易动 / 有动静」，
+      // 读者分不清哪年是成、哪年是散，也分不清「动」是不是「成」。
+      const keys = `<div class="mp-mar-key">成＝明确落定（定关系 / 见家长 / 结婚）；散＝断裂或异地；动＝只被引动，方向未定</div>`;
       return `<section class="mp-mar" aria-label="婚姻">
         <div class="mp-mar-h"><b>婚姻</b><i class="mp-mar-tag">${esc((m.type && m.type.label) || '')}</i></div>
         <div class="mp-mar-yrs">${chips || '<span class="pp-dim">20–45 岁未见明显动婚年份</span>'}</div>
+        ${chips ? keys : ''}
         <ol class="mp-mar-lines">${(m.lines || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>
         <details class="mp-mar-b"><summary>依据与口径</summary><div>${esc(m.basis || '')}</div></details>
       </section>`;
@@ -53656,7 +53853,7 @@ const today = () => {
     }
     if (b.t === 'timeline') {
       return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}<div class="fr-tl">${(b.items || []).map((x) => `<div class="fr-tlrow">
-        <div class="fr-tly">${esc(x.year)}<small>${x.age != null ? `${x.age} 岁` : ''}</small></div>
+        <div class="fr-tly">${esc(x.year)}<small>${x.age != null ? `${x.age} ${b.ageConvention === 'zhxu' ? '虚岁' : '周岁'}` : ''}</small></div>
         <div class="fr-tlb"><b>${esc(x.title || '')}</b>${x.confShown ? `<em>${esc(x.confShown)}</em>` : x.conf ? `<em>${esc(x.conf)}%</em>` : ''}<p>${esc(x.note || '')}</p></div>
       </div>`).join('')}</div>`;
     }
@@ -53899,7 +54096,7 @@ const today = () => {
       <p class="dim" style="font-size:9pt">${esc(cur ? `当前大运 ${cur.ganzhi}（${cur.stemTenGod || ''}），${String(cur.fromDate || '').slice(0, 10)} 起。` : '')}
         吉凶档只按干支喜忌折算，不替代具体判断。</p>
       <table class="rt">
-        <thead><tr><th class="num">年</th><th class="num">岁</th><th>干支</th><th>十神</th><th>吉凶</th><th>关系</th></tr></thead>
+        <thead><tr><th class="num">年</th><th class="num">虚岁</th><th>干支</th><th>十神</th><th>吉凶</th><th>关系</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       ${list.filter((x) => x.suiyun && (x.suiyun.signals || []).length).slice(0, 3).map((x) => `<p style="font-size:9pt">
@@ -54589,7 +54786,7 @@ const today = () => {
     }
     if (b.t === 'timeline') {
       return `${b.h ? `<div class="mp-fr-sec"><h4>${esc(b.h)}</h4></div>` : ''}<div class="mp-fr-tl">${(b.items || []).map((x) => `<div class="mp-fr-tlrow">
-        <div class="mp-fr-tlyear">${esc(x.year)}<small>${x.age != null ? `${x.age} 岁` : ''}</small></div>
+        <div class="mp-fr-tlyear">${esc(x.year)}<small>${x.age != null ? `${x.age} ${b.ageConvention === 'zhxu' ? '虚岁' : '周岁'}` : ''}</small></div>
         <div class="mp-fr-tldot"></div>
         <div class="mp-fr-tlbody"><b>${esc(x.title || '')}</b><em>${x.conf ? `${x.conf}%` : ''}</em><p>${esc(x.note || '')}</p></div>
       </div>`).join('')}</div>`;

@@ -180,7 +180,7 @@
     }
     if (b.t === 'timeline') {
       return `${b.h ? `<div class="mp-fr-sec"><h4>${esc(b.h)}</h4></div>` : ''}<div class="mp-fr-tl">${(b.items || []).map((x) => `<div class="mp-fr-tlrow">
-        <div class="mp-fr-tlyear">${esc(x.year)}<small>${x.age != null ? `${x.age} 岁` : ''}</small></div>
+        <div class="mp-fr-tlyear">${esc(x.year)}<small>${x.age != null ? `${x.age} ${b.ageConvention === 'zhxu' ? '虚岁' : '周岁'}` : ''}</small></div>
         <div class="mp-fr-tldot"></div>
         <div class="mp-fr-tlbody"><b>${esc(x.title || '')}</b><em>${x.conf ? `${x.conf}%` : ''}</em><p>${esc(x.note || '')}</p></div>
       </div>`).join('')}</div>`;

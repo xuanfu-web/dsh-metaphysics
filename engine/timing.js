@@ -129,15 +129,55 @@ export function driftOf(d, birth) {
   };
 }
 
+/**
+ * 两种写法差几天：把「出生 + 起运年月」算成一个日期，与 `fromDate` 比。
+ *
+ * 为什么要按天量，而不是按年：`startAge` 是整月的四舍五入表达，`fromDate` 是交运那一刻。
+ * 只要起运月份跨过生日，「出生年 + 整年数」就会落到前一年，按年比就恒差 1——那是
+ * 月份余数的必然结果，不是算错。按天比才看得出两者是否同源：
+ *   fromStartAge  ≤ 15 天（整月表达的四舍五入上限）
+ *   fromExact    0 天（截断到日时的表达，应与交运日重合）
+ */
+export function driftDaysOf(d, birth, base) {
+  const raw = d && d.fromDate != null ? String(d.fromDate) : '';
+  const fy = num(raw.slice(0, 4));
+  const fm = num(raw.slice(5, 7));
+  const fd = num(raw.slice(8, 10));
+  const by = pick(birth, 'year');
+  const bm = pick(birth, 'month') || 1;
+  const bd = pick(birth, 'day') || 1;
+  if (fy === null || fm === null || fd === null || by === null) {
+    return { fromStartAge: null, fromExact: null };
+  }
+  // 每一档大运的 step 差 10 年；起运年月挂在 dayun 根上（列表里那个 startAge 是整数年）
+  const shift = ((Number(d && d.step) || 1) - 1) * 10;
+  const target = Date.UTC(fy, fm - 1, fd);
+  const at = (years, months, days) => Date.UTC(by + years, bm - 1 + months, bd + days);
+  const DAY = 86400000;
+  const sa = base && base.startAge && typeof base.startAge === 'object' ? base.startAge : null;
+  const ex = base && base.startAgeExact && typeof base.startAgeExact === 'object' ? base.startAgeExact : null;
+  const diff = (p) => (p
+    ? Math.round((target - at((Number(p.years) || 0) + shift, Number(p.months) || 0, Number(p.days) || 0)) / DAY)
+    : null);
+  return { fromStartAge: diff(sa), fromExact: diff(ex) };
+}
+
 /** 整条大运的漂移汇总，给台账用。 */
 export function driftReport(dayun, birth) {
+  // 传根对象才能拿到 startAge（整月）与 startAgeExact（截断到日时）；传裸数组只有年份可比
+  const root = (!Array.isArray(dayun) && dayun && typeof dayun === 'object') ? dayun : null;
+  const base = root ? { startAge: root.startAge, startAgeExact: root.startAgeExact } : null;
   const list = dayunListOf(dayun);
-  const rows = list.map((d) => driftOf(d, birth));
+  const rows = list.map((d) => ({ ...driftOf(d, birth), ...driftDaysOf(d, birth, base) }));
   const shifted = rows.filter((r) => r.delta);
+  const abs = (key) => rows.reduce((m, r) => Math.max(m, Math.abs(r[key] || 0)), 0);
   return {
     total: rows.length,
     shifted: shifted.length,
     maxAbs: rows.reduce((m, r) => Math.max(m, Math.abs(r.delta || 0)), 0),
+    // 天级：整月表达的理论上限是半个月，截断表达应当为 0
+    maxDaysFromStartAge: abs('fromStartAge'),
+    maxDaysFromExact: abs('fromExact'),
     rows,
   };
 }
@@ -247,4 +287,4 @@ export function buildTimeline(input = {}) {
   };
 }
 
-export default { AGE_CONVENTIONS, buildTimeline, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunListOf, dayunStartYear, driftOf, driftReport, windowOf, mergeNearby };
+export default { AGE_CONVENTIONS, buildTimeline, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunListOf, dayunStartYear, driftOf, driftDaysOf, driftReport, windowOf, mergeNearby };

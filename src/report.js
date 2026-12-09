@@ -883,7 +883,7 @@ const today = () => {
     }
     if (b.t === 'timeline') {
       return `${b.h ? `<div class="fr-sec"><div class="h">${esc(b.h)}</div></div>` : ''}<div class="fr-tl">${(b.items || []).map((x) => `<div class="fr-tlrow">
-        <div class="fr-tly">${esc(x.year)}<small>${x.age != null ? `${x.age} 岁` : ''}</small></div>
+        <div class="fr-tly">${esc(x.year)}<small>${x.age != null ? `${x.age} ${b.ageConvention === 'zhxu' ? '虚岁' : '周岁'}` : ''}</small></div>
         <div class="fr-tlb"><b>${esc(x.title || '')}</b>${x.confShown ? `<em>${esc(x.confShown)}</em>` : x.conf ? `<em>${esc(x.conf)}%</em>` : ''}<p>${esc(x.note || '')}</p></div>
       </div>`).join('')}</div>`;
     }
@@ -1126,7 +1126,7 @@ const today = () => {
       <p class="dim" style="font-size:9pt">${esc(cur ? `当前大运 ${cur.ganzhi}（${cur.stemTenGod || ''}），${String(cur.fromDate || '').slice(0, 10)} 起。` : '')}
         吉凶档只按干支喜忌折算，不替代具体判断。</p>
       <table class="rt">
-        <thead><tr><th class="num">年</th><th class="num">岁</th><th>干支</th><th>十神</th><th>吉凶</th><th>关系</th></tr></thead>
+        <thead><tr><th class="num">年</th><th class="num">虚岁</th><th>干支</th><th>十神</th><th>吉凶</th><th>关系</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       ${list.filter((x) => x.suiyun && (x.suiyun.signals || []).length).slice(0, 3).map((x) => `<p style="font-size:9pt">

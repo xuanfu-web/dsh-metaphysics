@@ -133,3 +133,35 @@ ok('四个新分支在真实盘上都会出现', seen['he-chong'] + seen['chong-
 
 // 口径里写明判先后
 ok('basis 说明按古法判先后', mHeChong.basis.includes('合处逢冲') && mHeChong.basis.includes('冲中带合'), mHeChong.basis);
+
+// ── 三档口径（0.90.5）：成 / 散 / 动 只在 engine/marriage-verdict.js 定义一次 ──
+{
+  const { MARRIAGE_VERDICTS, MARRIAGE_THRESHOLDS, compareVerdicts } = await import('../engine/marriage-verdict.js');
+  const mv = buildMarriage(chart({ year: 1990, month: 5, day: 12, hour: 14, minute: 30, gender: 'male' }));
+
+  ok('每个窗口都带统一档位', mv.windows.length > 0 && mv.windows.every((w) => MARRIAGE_VERDICTS.includes(w.verdict)),
+    mv.windows.map((w) => `${w.year}:${w.verdict}`).join(' '));
+  ok('档位短标签是「成 / 散 / 动」', mv.windows.every((w) => ['成', '散', '动'].includes(w.verdictText)),
+    mv.windows.map((w) => w.verdictText).join(''));
+  // 分数制的换算只有一处：达到 bind 阈值就不会退化成「动」，除非单独逢冲判散
+  ok('达到 bind 阈值的窗口不会被标成「动」',
+    mv.windows.every((w) => !(w.verdict === 'signal' && w.score >= MARRIAGE_THRESHOLDS.bind)),
+    mv.windows.filter((w) => w.verdict === 'signal' && w.score >= MARRIAGE_THRESHOLDS.bind).map((w) => `${w.year}:${w.score}`).join(' '));
+
+  // 并列对照：不取平均、不挑一个当结论，只把各家的首年摆出来
+  const cmp = compareVerdicts([
+    { key: 'engine', name: '独立模块', windows: [{ year: 2030, verdict: 'signal' }, { year: 2032, verdict: 'bind' }] },
+    { key: 'ziwei', name: '紫微全解', windows: [{ year: 2026, verdict: 'signal' }] },
+  ], 2026);
+  const row = (v) => cmp.rows.find((r) => r.verdict === v);
+  eq('signal 是宽口径：取所有窗口的最早年', row('signal').first, { engine: 2030, ziwei: 2026 });
+  eq('两家差 4 年，超过 agreeYears 就不算同向', [row('signal').spread, row('signal').agree], [4, false]);
+  eq('bind 只有一家有值时不谈分歧', [row('bind').first.engine, row('bind').first.ziwei, row('bind').spread], [2032, null, null]);
+  eq('break 全空', row('break').first, { engine: null, ziwei: null });
+
+  // 源码守卫：三个生产者必须都从这一处取词，别再各写一套
+  for (const f of ['marriage.js', 'full-read.js', 'full-read-ziwei.js']) {
+    const src = fs.readFileSync(new URL('../engine/' + f, import.meta.url), 'utf8');
+    ok(`${f} 从 marriage-verdict.js 取档位`, /from '\.\/marriage-verdict\.js'/.test(src));
+  }
+}

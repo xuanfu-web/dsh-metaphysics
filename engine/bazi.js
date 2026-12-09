@@ -529,20 +529,6 @@ export function buildBazi(input) {
   const forward = (isYangYear && gender === 'male') || (!isYangYear && gender === 'female');
   // 间隔同样取标准时轴（两端的真实时长与轴无关，但两端必须同轴）
   const spanDays = forward ? nextJieTerm.jd - termJd : termJd - prevJieTerm.jd;
-  const totalMonths = spanDays * 4; // 3 天 = 1 年 = 12 个月
-  let startAgeYears = Math.floor(totalMonths / 12);
-  let startAgeMonths = Math.round(totalMonths % 12);
-  // 四舍五入到 12 个月时必须进位，否则显示「X 岁 12 个月起运」
-  if (startAgeMonths >= 12) { startAgeMonths -= 12; startAgeYears += 1; }
-
-  // 并列的截断口径：年/月取整后，余数继续往下拆。1 月 = 0.25 日 = 6 时，
-  // 所以月内余数 ×30 得「日」、日余 ×24 得「时」——与 startAge 的四舍五入同源、不互相覆盖。
-  const exactYears = Math.floor(totalMonths / 12);
-  const exactRemMonths = totalMonths - exactYears * 12;
-  const exactMonths = Math.floor(exactRemMonths);
-  const exactRemDays = (exactRemMonths - exactMonths) * 30;
-  const exactDays = Math.floor(exactRemDays);
-  const exactHours = Math.floor((exactRemDays - exactDays) * 24);
 
   // 交运：三日折一年。
   // 古法三条换算是同一比例的三种说法——3 日折 1 年、1 日折 4 个月、1 时辰折 10 日：
@@ -551,9 +537,31 @@ export function buildBazi(input) {
   // 一年取回归年 365.2422 日（交运日细算各家不一，这里固定这一个口径并写明）。
   const JIAO_YEAR_DAYS = 365.2422;
   const JIAO_SCALE = JIAO_YEAR_DAYS / 3;
+  const JIAO_MONTH_DAYS = JIAO_YEAR_DAYS / 12;
   const jiaoFromTerm = forward ? nextJieTerm : prevJieTerm;
   const jiaoJd = civilJd + spanDays * JIAO_SCALE;
   const jiaoParts = jdToParts(jiaoJd);
+
+  // 起运年月是交运时刻的整月表达，**由 jiaoJd 反推**，不是另算一遍。
+  // 以前 startAge 走 floor(spanDays*4/12)、fromDate 走 civilJd + spanDays*JIAO_SCALE：
+  // 两条链在数学上恒等（放大倍数 ÷ 每月天数 = 4），但各自四舍五入，
+  // 日后调 JIAO_SCALE 或改每月天数，两处就会悄悄分叉，而界面上一个说「9 岁 8 个月」、
+  // 一个写「1994-10-05」，读者无从对。现在只有一个源头：交运那一刻。
+  const jiaoMonths = (jiaoJd - civilJd) / JIAO_MONTH_DAYS;
+  let startAgeYears = Math.floor(jiaoMonths / 12);
+  let startAgeMonths = Math.round(jiaoMonths - startAgeYears * 12);
+  // 四舍五入到 12 个月时必须进位，否则显示「X 岁 12 个月起运」
+  if (startAgeMonths >= 12) { startAgeMonths -= 12; startAgeYears += 1; }
+
+  // 并列的截断口径：年/月取整后，余数继续往下拆。1 月 = 0.25 日 = 6 时，
+  // 所以月内余数 ×30 得「日」、日余 ×24 得「时」——同一源头往下截断，不另起一套。
+  const exactYears = Math.floor(jiaoMonths / 12);
+  const exactRemMonths = jiaoMonths - exactYears * 12;
+  const exactMonths = Math.floor(exactRemMonths);
+  const exactRemDays = (exactRemMonths - exactMonths) * 30;
+  const exactDays = Math.floor(exactRemDays);
+  const exactHours = Math.floor((exactRemDays - exactDays) * 24);
+
   // 每步大运在「同月同日同时刻」换；公历闰日（2 月 29 日生）退到 2 月 28 日
   const addYearsClamped = (p, n) => {
     const y = p.year + n;

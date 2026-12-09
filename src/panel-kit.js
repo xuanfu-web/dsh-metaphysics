@@ -1312,6 +1312,7 @@
 .mp-mar-y{font-size:12px;padding:2px 9px;border:1px solid color-mix(in srgb,var(--red) 38%,var(--line));border-radius:99px;color:var(--ink)}
 .mp-mar-y em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:4px}
 .mp-mar-y.past{opacity:.5}
+.mp-mar-key{margin:-1px 0 7px;font-size:11px;line-height:1.6;color:var(--muted)}
 .mp-mar-lines{margin:0;padding-left:18px;font-size:12.5px;line-height:1.85;color:var(--ink2)}
 .mp-mar-b{margin-top:7px;font-size:11px;color:var(--muted)}
 .mp-mar-b summary{cursor:pointer}
@@ -2450,9 +2451,9 @@ h3.mp-env-adv-h{display:block}
     const grid = (m, kind) => r.palaces.map((p) => cellHTML(p, m, kind, r.palaces, huaByView[kind] || null, flyByBranch, hsByView[kind] || null, r.laiyin && r.laiyin.branch)).join('');
     const center = (m, kind) => {
       const mode = kind === 'da'
-        ? `<div class="ct-t1">大限 ${dxPalace.ganzhi}　${dxPalace.daxian.start}-${dxPalace.daxian.end}岁</div>`
+        ? `<div class="ct-t1">大限 ${dxPalace.ganzhi}　${dxPalace.daxian.start}–${dxPalace.daxian.end} 虚岁</div>`
         : kind === 'ln' && ln
-          ? `<div class="ct-t1">流年 ${ln.ganzhi}　${ln.age}岁</div>`
+          ? `<div class="ct-t1">流年 ${ln.ganzhi}　虚岁 ${ln.age}</div>`
           : `<div class="ct-t1">${r.daxian.rule.slice(0, 2)}　${r.bureau.name}</div>`;
       return `<div class="pp-center">
         ${mode}
@@ -2702,8 +2703,8 @@ h3.mp-env-adv-h{display:block}
 
     return `<div class="dt-dh">
         <b>${nm}</b><span>${p.branch}宫 · ${p.ganzhi}</span>
-        <span>大限 ${p.daxian.start}-${p.daxian.end}</span>
-        <span>小限起 ${p.xiaoxian.age} 岁</span>
+        <span>大限 ${p.daxian.start}–${p.daxian.end} 虚岁</span>
+        <span>小限起 ${p.xiaoxian.age} 岁（虚岁）</span>
         ${p.isBody ? '<span>· 身宫</span>' : ''}
         <span class="dt-x" data-pp-close="1">收起</span>
       </div>
@@ -3528,7 +3529,7 @@ h3.mp-env-adv-h{display:block}
     const tip = `<div class="cv-tip">曲线只呈现引擎已给出的行运评分（${VMIN} ~ ${VMAX}），不预测具体事件；档位与依据见下方「大运 / 流年」各节。悬停看逐年详情。</div>`;
 
     return `<div class="mp-curve">
-      <div class="mp-curve-h"><b>人生运势曲线</b><span>${a0}–${a1} 岁　${r.dayun.rule}，${startAge} 岁起运${(r.dayun.jiao && r.dayun.jiao.at) ? `，交运 ${r.dayun.jiao.at}` : ''}</span></div>
+      <div class="mp-curve-h"><b>人生运势曲线</b><span>${a0}–${a1} 岁（虚岁）　${r.dayun.rule}，${startAge} 岁起运${(r.dayun.jiao && r.dayun.jiao.at) ? `，交运 ${r.dayun.jiao.at}` : ''}</span></div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="人生运势曲线：${a0} 到 ${a1} 岁的大运与流年评分走势">
         ${bands}${axes}${dyFill}${dyLine}${lnLine}${dots}${ticks.join('')}${yLabels}${mark}${markLo}
       </svg>
@@ -3662,7 +3663,7 @@ h3.mp-env-adv-h{display:block}
     const tickStep = n > 60 ? 10 : 5;
     const ages = pts.filter((p) => p.age % tickStep === 0).map((p) =>
       `<text class="kl-lbl age" x="${X(pts.indexOf(p)).toFixed(1)}" y="${(yb + 14).toFixed(1)}" text-anchor="middle">${p.age}</text>`).join('');
-    const xNote = `<text class="kl-lbl axis" x="${M.l}" y="${(H - 6).toFixed(1)}">年龄（岁）</text>`
+    const xNote = `<text class="kl-lbl axis" x="${M.l}" y="${(H - 6).toFixed(1)}">年龄（虚岁）</text>`
       + `<text class="kl-lbl axis" x="${M.l + pw}" y="${(H - 6).toFixed(1)}" text-anchor="end">每岁一分 · 满分 100</text>`;
 
     const legend = `<div class="kl-legend"><span><i class="up"></i>阳线：比上一岁高</span>`
@@ -3729,7 +3730,7 @@ h3.mp-env-adv-h{display:block}
       ${chips ? `<div class="kl-segs">${chips}</div>` : ''}
       ${best || worst ? `<div class="kl-hls">${best}${worst}</div>` : ''}
       ${note}
-      <div class="mp-kline-tip">逐岁分数由大运与流年十神按固定表确定性计分（1–100），只表五行力量的顺逆，不预测具体事件；旺衰落在换档阈值附近时，不出高低年份结论。</div>
+      <div class="mp-kline-tip">逐岁分数由大运与流年十神按固定表确定性计分（1–100），只表五行力量的顺逆，不预测具体事件；横轴岁数为虚岁（出生当年计 1 岁），与全解流年表的周岁列相差 1 岁属正常；旺衰落在换档阈值附近时，不出高低年份结论。</div>
     </section>`;
   };
 
@@ -3867,7 +3868,7 @@ h3.mp-env-adv-h{display:block}
     const mt = mar && mar.types && mar.types[0];
     if (mt && mt.label) bits.push(`婚缘${String(mt.label).replace(/型$/, '')}`);
     const fw = mar && mar.windows ? mar.windows.filter((w) => !w.past)[0] : null;
-    if (fw) bits.push(`最可能动在 ${fw.year} 年（${fw.age}岁）`);
+    if (fw) bits.push(`最可能动在 ${fw.year} 年（周岁 ${fw.age}）`);
     const body = bits.length ? `<h2 class="mp-yiyan-h">一眼看</h2>　${esc(head)}：${esc(bits.join('；'))}。` : `${esc(head)}。`;
     return `<section aria-label="一眼看" style="margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--gold)"><p style="margin:0;line-height:1.65">${body}</p></section>`;
   };
@@ -4082,10 +4083,14 @@ h3.mp-env-adv-h{display:block}
     const marHTML = marOpt ? (() => {
       const m = marOpt;
       const chips = (m.windows || []).map((w) =>
-        `<span class="mp-mar-y${w.past ? ' past' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.age}岁·${w.kind}</em></span>`).join('');
+        `<span class="mp-mar-y${w.past ? ' past' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.verdictText ? `${w.verdictText}·` : ''}周岁 ${w.age}</em></span>`).join('');
+      // 三档是同一套词（engine/marriage-verdict.js）：以前只写「最容易动 / 有动静」，
+      // 读者分不清哪年是成、哪年是散，也分不清「动」是不是「成」。
+      const keys = `<div class="mp-mar-key">成＝明确落定（定关系 / 见家长 / 结婚）；散＝断裂或异地；动＝只被引动，方向未定</div>`;
       return `<section class="mp-mar" aria-label="婚姻">
         <div class="mp-mar-h"><b>婚姻</b><i class="mp-mar-tag">${esc((m.type && m.type.label) || '')}</i></div>
         <div class="mp-mar-yrs">${chips || '<span class="pp-dim">20–45 岁未见明显动婚年份</span>'}</div>
+        ${chips ? keys : ''}
         <ol class="mp-mar-lines">${(m.lines || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ol>
         <details class="mp-mar-b"><summary>依据与口径</summary><div>${esc(m.basis || '')}</div></details>
       </section>`;

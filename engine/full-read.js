@@ -16,6 +16,7 @@ import { withPlateCites } from './citations.js';
 // 年龄口径一律走 timing.js：以前这里自己写「y − 出生年」当周岁，trend 用虚岁、
 // envelope 用 +1，同一张盘三处能差一年（C03 连紫微大限都选到不同一格）。
 import { ageAtDate, ageAtYear } from './timing.js';
+import { tagVerdicts } from './marriage-verdict.js';
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -1239,7 +1240,7 @@ function plateReview(c) {
     lead: '下面是大运与流年推出来的节点，标了置信度。拿它来校准我：对得上的，后面几年可以信；对不上的直接说，我改口径。用法是校准，不是结论。',
     plainLead: '这些年份是按运程推出来的。请拿来跟我对：对得上的，后面几年可以信；对不上的直接说，我改口径。跟别处不一样的年份我会标出来。它的用法是对账，不是结论。',
     blocks: [
-      { t: 'timeline', items: picked },
+      { t: 'timeline', items: picked, ageConvention: 'solar' },
       { t: 'cols', h: `${NUM_CN[phases.length] || phases.length}段人生`, items: phases.map((p) => ({ k: p.range, v: p.title, text: p.text, plainText: p.plainText })), kind: 'phase' },
       evidence([
         picked.length
@@ -1511,8 +1512,10 @@ function plateMarriage(c) {
     }
   }
   // 取窗同样带上运程上界：winEnd 是纸面上还在运的一侧，nowY+8 只是「往前后各看几年」的习惯值。
+  // tagVerdicts 把 he/stem → 成、chong → 散 翻成跨模块同一套词（marriage-verdict.js），
+  // 让「定关系」和「实质断裂」在同一张表上能分开，而不是都叫「动」。
   const pickEnd = Math.min(c.nowY + 8, c.birthY + lifeEnd(c));
-  const picked = windows.filter((x) => x.year >= c.nowY - 12 && x.year <= pickEnd).slice(0, 5);
+  const picked = tagVerdicts(windows).filter((x) => x.year >= c.nowY - 12 && x.year <= pickEnd).slice(0, 5);
   // 同一页里同一种「定」出现第二、三次时，两版各换一句能对上的说法：
   // 2014 和 2026 都写「关系会被按下来」，读者一眼就看出是模板；
   // 依据版这边更明显——C02 一页里三个干合窗口，note 原本逐字相同。
@@ -1601,7 +1604,7 @@ function plateMarriage(c) {
       },
       // 一个窗都没取到时（运程已排完、或最近的合冲年份离基准年太远）不出这一块：
       // 只留「时间窗」三个字、底下空白，读起来像坏页。依据那行仍写「时间窗：—」。
-      ...(picked.length ? [{ t: 'timeline', h: '时间窗', items: picked, compact: true }] : []),
+      ...(picked.length ? [{ t: 'timeline', h: '时间窗', items: picked, compact: true, ageConvention: 'solar' }] : []),
       { t: 'list', h: '三条可直接用的判断', items: three.map((x, i) => ({ no: ['一', '二', '三'][i], title: x[0], text: x[1], plainTitle: x[3], plainText: x[2] })), compact: true },
       evidence([
         `${spouseLabel} ${n1(c.spouseW * 10)}%${spousePos ? `（${spousePos}）` : '（原局不显）'}`,

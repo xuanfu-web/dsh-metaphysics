@@ -25,7 +25,7 @@ ok('带年龄刻度', (C.match(/class="kl-lbl age"/g) || []).length >= 3);
 ok('段名在底部条纹里，不压顶部标记', C.includes('kl-stripband') && /class="kl-seg"[^>]*text-anchor="middle"/.test(C));
 ok('5/10 年均线末端值标注', (C.match(/kl-ma-lbl m5/g) || []).length === 1 && (C.match(/kl-ma-lbl m10/g) || []).length === 1);
 ok('纵轴 0–100 固定量程刻度', ['>0</text>', '>25</text>', '>50</text>', '>75</text>', '>100</text>'].every((s) => C.includes(s)));
-ok('横轴轴名与刻度说明', C.includes('年龄（岁）') && C.includes('满分 100'));
+ok('横轴轴名标明虚岁口径与刻度说明', C.includes('年龄（虚岁）') && C.includes('满分 100'));
 
 // ── 二、几何不能画飞 ────────────────────────────────────────
 {

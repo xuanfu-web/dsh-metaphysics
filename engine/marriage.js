@@ -15,6 +15,7 @@
 import { STEMS, BRANCHES } from './calendar.js';
 import { tenGod } from './bazi.js';
 import { fail } from './fail.js';
+import { MARRIAGE_THRESHOLDS, MARRIAGE_VERDICT_SHORT, verdictOfScore } from './marriage-verdict.js';
 
 const SPOUSE_GODS = { male: ['正财', '偏财'], female: ['正官', '七杀'] };
 
@@ -256,11 +257,16 @@ export function buildMarriage(chart, opts = {}) {
         reasons.push(`本命夫妻宫已逢冲（${palaceChongOnce.join('、')}），这一年的合更像暂时缓和`);
       }
 
-      if (score >= 2) {
+      if (score >= MARRIAGE_THRESHOLDS.window) {
+        // 档位词只是措辞；跨模块可比的是 verdict（见 marriage-verdict.js）。
+        // 冲日支单独成象、又没有合来解，算「散」；其余按分数分「成」与「动」。
+        const verdict = verdictOfScore(score, { chongOnly: chongByYear && !heByYear && !heByDy });
         windows.push({
           year, age, ganzhi: `${gz.stem}${gz.branch}`,
           dayun: dy ? dy.ganzhi : '', score: round1(score),
-          kind: score >= 4 ? '最容易动' : score >= 3 ? '容易动' : '有动静',
+          verdict,
+          verdictText: MARRIAGE_VERDICT_SHORT[verdict] || '',
+          kind: score >= MARRIAGE_THRESHOLDS.strong ? '最容易动' : score >= MARRIAGE_THRESHOLDS.bind ? '容易动' : '有动静',
           past: nowYear > 0 && year < nowYear,
           conflict,
           reasons,
@@ -319,7 +325,7 @@ export function buildMarriage(chart, opts = {}) {
   lines.push(`${starLine}；日支${dayBranch}${palaceHidden.tenGod ? `坐${palaceHidden.tenGod}` : ''}，${spousePortrait.relation}。`);
   const future = picked.filter((w) => !w.past);
   const pastOnes = picked.filter((w) => w.past);
-  const fmt = (w) => `${w.year}（${w.age}岁，${w.kind}）`;
+  const fmt = (w) => `${w.year}（周岁 ${w.age}，${w.verdictText || w.kind}）`;
   if (future.length) {
     lines.push(`往后看，最容易动的是 ${future.slice(0, 3).map(fmt).join('、')}${pastOnes.length ? `；此前 ${pastOnes.map((w) => w.year).join('、')} 也有过动静` : ''}，这几个年份前后多留意身边的人。`);
   } else if (pastOnes.length) {
@@ -348,6 +354,6 @@ export function buildMarriage(chart, opts = {}) {
     windows: picked,
     risks,
     lines,
-    basis: '规则化口径：配偶星取男财女官、夫妻宫取日支、动婚信号取流年合冲夫妻宫与配偶星透干、红鸾天喜至，并按古法判先后（合处逢冲、冲中带合）；特征按配偶星五行与柱位取象。属子平通行读法，不是唯一流派，也不是对具体某个人的断言。',
+    basis: '规则化口径：配偶星取男财女官、夫妻宫取日支、动婚信号取流年合冲夫妻宫与配偶星透干、红鸾天喜至，并按古法判先后（合处逢冲、冲中带合）；特征按配偶星五行与柱位取象。年份分三档：成＝明确落定（定关系 / 见家长 / 结婚），散＝断裂或异地，动＝只被引动、方向未定。紫微那套按流年宫位引动另算，两处年份不同属体系差异，不取平均、不代选。属子平通行读法，不是唯一流派，也不是对具体某个人的断言。',
   };
 }

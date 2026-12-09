@@ -1,8 +1,8 @@
-// M0 误差台账：12 盘口径审计。
+// M0 误差台账：全样本口径审计（样本数以 fixture 为准）。
 //
 // 只量、不改输出。分两层：
 //   层 A（全量可自动）：同一件事在四处各算一遍，把差多少记下来 —— 大运起点、年龄口径、
-//                       婚姻窗口、学历基准。这一层的分母是 12 盘，不依赖任何外部事实。
+//                       婚姻窗口、学历基准。这一层的分母＝全部样本盘，不依赖任何外部事实。
 //   层 B（外部事实）：要看命中率，需要真实经历。本仓库的 fixtures 里 facts 全空，
 //                       所以这里如实报分母 0，不拿预测当事实对拍。
 //
@@ -71,7 +71,8 @@ export function auditCase(c, opts = {}) {
   });
   const birth = (r.input && r.input.civil) || {};
   const dayun = dayunListOf(r);
-  const drift = driftReport(dayun, birth);
+  // 传 r.dayun（根对象）而不是裸列表：整月/截断两种起运表达都挂在根上
+  const drift = driftReport(r.dayun || dayun, birth);
 
   // 紫微（可选，失败不影响八字部分）
   let zw = null;
@@ -93,6 +94,9 @@ export function auditCase(c, opts = {}) {
     fromDateYear: row.fromDateYear,
     startAgeYear: row.startAgeYear,
     delta: row.delta,
+    // 天级：整月表达（界面印的「X 岁 Y 个月」）与截断表达（到日）各自差几天
+    fromStartAge: row.fromStartAge,
+    fromExact: row.fromExact,
     approximated: !!row.approximated,
   }));
 
@@ -116,7 +120,16 @@ export function auditCase(c, opts = {}) {
     year: num(it && it.year),
     title: String((it && (it.title || it.text || it.kind)) || ''),
     conf: num(it && it.conf),
+    verdict: it && it.verdict ? String(it.verdict) : null,
   })).filter((x) => x.year);
+  // 0.90.5 起三处都从 engine/marriage-verdict.js 取同一套词，优先读 verdict；
+  // 标题正则只作兜底——以前全靠正则，改一句文案整张表就会漂。
+  const verdictOf = (x) => {
+    if (x.verdict) return x.verdict;
+    if (BREAK_RE.test(x.title)) return 'break';
+    if (BIND_RE.test(x.title)) return 'bind';
+    return 'signal';
+  };
   const firstWhere = (items, pred) => {
     const hit = (items || [])
       .filter((x) => x.year >= nowYear && pred(x))
@@ -131,13 +144,13 @@ export function auditCase(c, opts = {}) {
     const m = Engine.buildMarriage(r);
     const wins = (m && m.windows) || [];
     const fut = wins.filter((w) => !w.past && num(w.year))
-      .map((w) => ({ year: num(w.year), score: num(w.score), kind: String(w.kind || ''), conflict: w.conflict ? String(w.conflict) : '' }));
+      .map((w) => ({ year: num(w.year), score: num(w.score), kind: String(w.kind || ''), verdict: w.verdict ? String(w.verdict) : null, conflict: w.conflict ? String(w.conflict) : '' }));
     const firstOf = (arr) => (arr.length ? arr.sort((a, b) => a - b)[0] : null);
     marriage.engine = {
-      windows: wins.map((w) => ({ year: num(w.year), score: num(w.score), kind: w.kind, past: !!w.past, conflict: w.conflict || null })),
+      windows: wins.map((w) => ({ year: num(w.year), score: num(w.score), kind: w.kind, verdict: w.verdict || null, past: !!w.past, conflict: w.conflict || null })),
       signal: firstOf(fut.map((w) => w.year)),
-      bind: firstOf(fut.filter((w) => w.score !== null && w.score >= 3.5).map((w) => w.year)),
-      break: firstOf(fut.filter((w) => w.conflict).map((w) => w.year)),
+      bind: firstOf(fut.filter((w) => (w.verdict || (w.score !== null && w.score >= 3.5 ? 'bind' : 'signal')) === 'bind').map((w) => w.year)),
+      break: firstOf(fut.filter((w) => (w.verdict === 'break') || (!w.verdict && w.conflict)).map((w) => w.year)),
     };
   } catch (e) { marriage.engine.error = String((e && e.message) || e); }
 
@@ -147,8 +160,8 @@ export function auditCase(c, opts = {}) {
     marriage.bazi = {
       items,
       signal: firstWhere(items, () => true),
-      bind: firstWhere(items, (x) => BIND_RE.test(x.title)),
-      break: firstWhere(items, (x) => BREAK_RE.test(x.title)),
+      bind: firstWhere(items, (x) => verdictOf(x) === 'bind'),
+      break: firstWhere(items, (x) => verdictOf(x) === 'break'),
     };
   } catch (e) { marriage.bazi.error = String((e && e.message) || e); }
 
@@ -161,8 +174,8 @@ export function auditCase(c, opts = {}) {
         items,
         plateTitle: plate ? plate.title : null,
         signal: firstWhere(items, () => true),
-        bind: firstWhere(items, (x) => BIND_RE.test(x.title)),
-        break: firstWhere(items, (x) => BREAK_RE.test(x.title)),
+        bind: firstWhere(items, (x) => verdictOf(x) === 'bind'),
+        break: firstWhere(items, (x) => verdictOf(x) === 'break'),
       };
     } catch (e) { marriage.ziwei.error = String((e && e.message) || e); }
   }
@@ -197,7 +210,7 @@ export function auditCase(c, opts = {}) {
       jiaoAt: (r.dayun && r.dayun.jiao && r.dayun.jiao.at) || '',
     },
     dayunRows,
-    drift: { total: drift.total, shifted: drift.shifted, maxAbs: drift.maxAbs },
+    drift: { total: drift.total, shifted: drift.shifted, maxAbs: drift.maxAbs, maxDaysFromStartAge: drift.maxDaysFromStartAge, maxDaysFromExact: drift.maxDaysFromExact },
     ages,
     marriage,
     education,
@@ -207,7 +220,7 @@ export function auditCase(c, opts = {}) {
   };
 }
 
-/** 12 盘汇总。 */
+/** 全样本汇总。 */
 export function runAudit(cases, opts = {}) {
   const nowYear = num(opts.nowYear) || NOW_YEAR;
   const rows = (cases || []).map((c) => {
@@ -223,6 +236,9 @@ export function runAudit(cases, opts = {}) {
   const allDeltas = ok.flatMap((r) => r.dayunRows.map((d) => d.delta || 0));
   const driftHist = {};
   allDeltas.forEach((d) => { driftHist[d] = (driftHist[d] || 0) + 1; });
+  const dayDeltas = ok.flatMap((r) => r.dayunRows.map((d) => d.fromStartAge).filter((v) => v !== null));
+  const dayHist = {};
+  dayDeltas.forEach((d) => { dayHist[d] = (dayHist[d] || 0) + 1; });
 
   // 婚姻窗口分歧：三处 × 两个口径
   const marriageGap = (a, b) => (a !== null && b !== null ? Math.abs(a - b) : null);
@@ -266,6 +282,10 @@ export function runAudit(cases, opts = {}) {
       shiftedSteps: allDeltas.filter((d) => d !== 0).length,
       maxAbs: allDeltas.length ? Math.max(...allDeltas.map(Math.abs)) : 0,
       histogram: driftHist,
+      // 天级：整月表达 ≤ 半个月属正常（四舍五入），截断表达 ≤ 数天属正常（1 月按 30 日拆）
+      maxDaysFromStartAge: dayDeltas.length ? Math.max(...dayDeltas.map(Math.abs)) : 0,
+      maxDaysFromExact: ok.reduce((m, r) => Math.max(m, r.dayunRows.reduce((mm, d) => (d.fromExact === null ? mm : Math.max(mm, Math.abs(d.fromExact))), 0)), 0),
+      dayHistogram: dayHist,
     },
     ageAxes: ok.map((r) => ({ id: r.id, ages: r.ages })),
     marriagePara,
@@ -291,19 +311,21 @@ export function buildMarkdown(rep, cases) {
   L.push('');
   L.push('这份台账只做两件事：把同一件事在四处各算一遍的差值摆出来，把「有事实可对拍」和「只有口径」分开数。**没有事实的标 unverified，不计入分母。**');
   L.push('');
-  L.push('## 一、层 A：口径一致性（分母 = 12 盘）');
+  L.push(`## 一、层 A：口径一致性（分母 = ${rep.okCount} 盘）`);
   L.push('');
-  L.push('### 1. 大运起点：`fromDate` 与 `birth + startAge` 差几年');
+  L.push('### 1. 大运起点：`fromDate` 与 `birth + startAge` 差几天');
   L.push('');
-  L.push(`- 有偏差的盘：${rep.drift.casesWithShift} / ${rep.okCount}`);
-  L.push(`- 有偏差的步：${rep.drift.shiftedSteps} / ${rep.drift.totalSteps}（最大 ${rep.drift.maxAbs} 年）`);
+  L.push('按年比会恒差 1——起运月份一过生日，「出生年 + 整年数」就落到前一年，那是月份余数，不是算错。所以这里按天量。0.90.5 起 `startAge` 由交运时刻反推（单一源头），两种表达的理论上限：整月 ≤ 半个月，截断到日 ≤ 数天。');
   L.push('');
-  const hist = Object.keys(rep.drift.histogram).sort((a, b) => Number(a) - Number(b));
-  L.push(mdTable(['偏差（年）', '步数'], hist.map((k) => [k, rep.drift.histogram[k]])));
+  L.push(`- 按年比有偏差的步：${rep.drift.shiftedSteps} / ${rep.drift.totalSteps}（最大 ${rep.drift.maxAbs} 年，属上面说的月份余数）`);
+  L.push(`- 按天比：整月表达最大 ${rep.drift.maxDaysFromStartAge} 天，截断表达最大 ${rep.drift.maxDaysFromExact} 天`);
+  L.push('');
+  const hist = Object.keys(rep.drift.dayHistogram || {}).sort((a, b) => Number(a) - Number(b));
+  L.push(mdTable(['整月表达与交运日的差（天）', '步数'], hist.map((k) => [k, rep.drift.dayHistogram[k]])));
   L.push('');
   L.push('### 2. 年龄三口径');
   L.push('');
-  L.push('`naive` 是现在 `full-read.js` 用的 `y - birthY`；`solar` 是周岁；`zhxu` 是虚岁（`trend.js` 在用）。');
+  L.push('`naive` 是 0.90.4 及以前 `full-read.js` 用的 `y - birthY`（生日没过会多算一岁，所以它不等于周岁）；0.90.5 起全解改走周岁，这一列留着看历史差。`solar` 是周岁，`zhxu` 是虚岁（`trend.js` 在用）。');
   L.push('');
   L.push(mdTable(
     ['盘', '年份', 'naive', '周岁(1/1)', '周岁(生日当天)', '虚岁', 'naive−周岁', '虚岁−naive'],
@@ -315,6 +337,8 @@ export function buildMarkdown(rep, cases) {
   L.push('### 3. 婚姻窗口：三处三口径');
   L.push('');
   L.push('`signal` = 只要触及夫妻宫或配偶星就算（宽口径，三处都有值，可以直接比）。`bind` = 明确「落定 / 见家长 / 摆到台面」才算（紧口径）。`break` = 断裂、异地、分开（负向）。三个口径分开看：只比 signal 会把「任何合冲」和「真正成事」混成一件事，只比 bind 又会因为紫微逐年铺陈而全空，不分正负则会把「散」当成「成」。');
+  L.push('');
+  L.push('三档的词表与阈值只有一处：`engine/marriage-verdict.js`。marriage.js、八字全解、紫微全解都从那里取，改口径只改一个文件；台账读 `verdict` 字段，标题正则只作兜底。');
   L.push('');
   const mRow = (m, kind) => [
     m.id,
@@ -335,7 +359,7 @@ export function buildMarkdown(rep, cases) {
   L.push('');
   const brk = rep.marriagePara;
   const cnt = (side) => brk.filter((m) => m.break[side] !== null).length;
-  L.push(`**负向窗**（断裂 / 异地 / 分开）：八字全解 ${cnt('bazi')} 盘有未来负向窗，marriage.js ${cnt('engine')} 盘有冲突年，紫微 ${cnt('ziwei')} 盘。八字全解把「一段关系的实质断裂」和「定关系」排在同一张时间表上，读者分不清哪年是成、哪年是散——这是 M5 要先拆开的东西。`);
+  L.push(`**负向窗**（断裂 / 异地 / 分开）：八字全解 ${cnt('bazi')} 盘有未来负向窗，marriage.js ${cnt('engine')} 盘有冲突年，紫微 ${cnt('ziwei')} 盘。0.90.5 起三处输出都带 \`verdict\`（成 / 散 / 动），表里按同一套词分列，不再靠标题措辞去猜；紫微这一版的判据只有「宫位被引动」，不判散，所以它那一列恒空——这是判据缺的，不是盘里没有。`);
   L.push('');
   L.push('### 4. 学历基准：年份锚的宽度');
   L.push('');
@@ -377,7 +401,7 @@ export function buildMarkdown(rep, cases) {
     const d = r.drift;
     L.push(`**${r.id}**　${r.pillars}　${r.dayunMeta.direction}　起运 ${r.dayunMeta.startAge ? `${r.dayunMeta.startAge.years} 年 ${r.dayunMeta.startAge.months} 月` : '—'}　交运 ${r.dayunMeta.jiaoAt || '—'}`);
     L.push('');
-    L.push(`- 大运偏差：${d.shifted} / ${d.total} 步，最大 ${d.maxAbs} 年`);
+    L.push(`- 大运偏差：按年 ${d.shifted} / ${d.total} 步（最大 ${d.maxAbs} 年）；按天 整月 ${d.maxDaysFromStartAge} 天、截断 ${d.maxDaysFromExact} 天`);
     L.push(`- 婚姻（宽 signal）：引擎 ${r.marriage.engine.signal ?? '—'}　八字全解 ${r.marriage.bazi.signal ?? '—'}　紫微 ${r.marriage.ziwei.signal ?? '—'}`);
     L.push(`- 婚姻（紧 bind）：引擎 ${r.marriage.engine.bind ?? '—'}　八字全解 ${r.marriage.bazi.bind ?? '—'}　紫微 ${r.marriage.ziwei.bind ?? '—'}`);
     if (r.notes) L.push(`- 选题理由：${r.notes}`);
@@ -390,7 +414,7 @@ export function buildMarkdown(rep, cases) {
     .sort((a, b) => b[kind].maxGap - a[kind].maxGap)[0];
   const worstSignal = worstOf('signal');
   const worstBind = worstOf('bind');
-  L.push(`1. 大运起点：${rep.drift.totalSteps} 步里 ${rep.drift.shiftedSteps} 步有偏差，最大 ${rep.drift.maxAbs} 年。这条决定了所有「第几步运」的说法只能精确到年，不能精确到月。`);
+  L.push(`1. 大运起点：${rep.drift.totalSteps} 步里 ${rep.drift.shiftedSteps} 步按年比会差 1 年——那是起运月份跨过生日后的固定结果，不是两套算法。按天比，整月表达最多 ${rep.drift.maxDaysFromStartAge} 天、截断表达最多 ${rep.drift.maxDaysFromExact} 天；0.90.5 起 \`startAge\` 由交运时刻反推，只有一个源头。要精确到日，看 \`fromDate\`。`);
   if (worstSignal) L.push(`2. 婚姻宽口径（signal）最大分歧在 ${worstSignal.id}，差 ${worstSignal.signal.maxGap} 年；紧口径（bind）最大分歧在 ${worstBind ? worstBind.id : '—'}${worstBind ? `，差 ${worstBind.bind.maxGap} 年` : ''}。两个口径的差不一样，说明分歧不只在阈值，而在「什么算动婚」这件事本身没定义清楚。`);
   L.push('3. 学历锚点是年份不是年龄：同一个「中段」年里周岁跨 14–15 两档，所以只能说「哪一年」，不能说「几岁那年」。要精确到岁，得把生日带进公式。');
   L.push('4. 层 B 分母为 0：这一版的台账只能证明「口径没统一」，不能证明「算得准」。');

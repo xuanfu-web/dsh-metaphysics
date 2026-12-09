@@ -9,6 +9,7 @@
 
 import { applyEdition } from './claims-plain.js';
 import { withPlateCites } from './citations.js';
+import { verdictOfKind } from './marriage-verdict.js';
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -533,6 +534,9 @@ function marriage(r) {
   const windows = (hits.length ? hits : ln.slice(0, 5)).map((x) => ({
     year: x.year,
     age: x.age,
+    // 流年命宫压到夫妻宫＝这件事被摆到台面（成）；只踩三方或命宫＝动，方向未定。
+    // 紫微这一版不判「散」，所以负向窗恒空——这是判据缺的，不是盘里没有。
+    verdict: verdictOfKind(x.lifePalace && x.lifePalace.palace === '夫妻' ? 'spouse' : 'touch'),
     title: x.lifePalace && x.lifePalace.palace === '夫妻' ? '关系被摆到台面' : '关系议题被引动',
     note: `流年命宫${x.lifePalace ? x.lifePalace.palace : '—'}；${hitText(x, '夫妻')}；${hitText(x, '命宫')}。${x.sanfangMainStars && x.sanfangMainStars.length ? `三方会${x.sanfangMainStars.join('、')}。` : ''}`,
     conf: 62,
@@ -557,7 +561,7 @@ function marriage(r) {
         t: 'prose', h: '伴侣像：会被什么人吸引',
         text: `${traitOf(spouse)}。你容易被「${domainsOf(spouse).slice(0, 2).join('、') || '能和你一起把事做实'}」的人吸引，而不是最会表达的人。${mutagenText(spouse) !== '无生年四化' ? `夫妻宫带${mutagenText(spouse)}：这段关系里，「谁更被需要」会成为反复出现的题。` : '夫妻宫无生年四化：关系的主题更靠后天大限流年引动。'} 但「吸引」不等于「适合」——真正要核对的是：对方能不能接受你的节奏。`,
       } : null,
-      windows.length ? { t: 'timeline', h: '最近几个会被引动的年份', items: windows } : null,
+      windows.length ? { t: 'timeline', h: '最近几个会被引动的年份', items: windows, ageConvention: 'zhxu' } : null,
       {
         t: 'table',
         h: '关系里的三个卡点',
@@ -625,7 +629,7 @@ function health(r) {
         rows: pressures,
         note: '「传统取象」只用于生活提醒，不是诊断。优先级高＝更值得先做检查与作息调整，不等于已经生病。',
       },
-      years.length ? { t: 'timeline', h: '这几年先把恢复排前面', items: years } : null,
+      years.length ? { t: 'timeline', h: '这几年先把恢复排前面', items: years, ageConvention: 'zhxu' } : null,
       {
         t: 'list',
         h: '检查清单：先做这四件',
@@ -674,7 +678,7 @@ function decade(r) {
         note: '「被引动」只说明议题浮上来，不标吉凶。空白年份不是没事，是这十年主线没直接压到这三宫。',
       } : null,
       years.length ? {
-        t: 'timeline', h: '四个值得记住的窗口',
+        t: 'timeline', h: '四个值得记住的窗口', ageConvention: 'zhxu',
         items: years.filter((x) => isHit(x, '命宫') || isHit(x, '官禄') || isHit(x, '财帛')).slice(0, 4).map((x) => ({
           year: x.year,
           age: x.age,

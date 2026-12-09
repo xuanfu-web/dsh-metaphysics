@@ -114,3 +114,75 @@ for (const f of ['full-read.js', 'trend.js', 'envelope.js', 'overview.js', 'bagu
   const src = fs.readFileSync(path.join(root, 'engine', f), 'utf8');
   ok(`${f} 从 timing.js 取年龄`, /from '\.\/timing\.js'/.test(src));
 }
+
+// —— 展示层标口径：时间轴每块都得说清自己用的是哪种年龄 ——
+// 以前两个体系的时间轴共用一套模板，都只印「N 岁」：八字块是周岁、紫微块是虚岁，
+// 同一份报告里隔几页就差一岁，读者会当成算错。
+const tlBlocks = (res) => (res.plates || []).flatMap((p) => (p.blocks || []).filter((b) => b.t === 'timeline'));
+const bzTl = tlBlocks(fr3);
+ok('八字全解有时间轴块可测', bzTl.length > 0, `块数 ${bzTl.length}`);
+ok('八字时间轴统一标 solar（周岁）', bzTl.every((b) => b.ageConvention === 'solar'),
+  bzTl.map((b) => b.h || '(无头)').join('、') || '(无)');
+
+const zwFr = Engine.buildZiweiFullRead(z3, { asOf: '2026-12-09' });
+const zwTl = tlBlocks(zwFr);
+ok('紫微全解有时间轴块可测', zwTl.length > 0, `块数 ${zwTl.length}`);
+ok('紫微时间轴统一标 zhxu（虚岁）', zwTl.every((b) => b.ageConvention === 'zhxu'),
+  zwTl.map((b) => b.h || '(无头)').join('、') || '(无)');
+
+// 两个体系的时间窗年份常常不重叠（一个取过去的应期、一个取未来的引动），
+// 所以不比对同年，直接按块声明的口径验算。
+// 注意：紫微的虚岁按**农历生年**起算——C03 生于 1985-02-04 23:30，农历还在甲子年（1984），
+// 所以它的虚岁比「公历年 − 出生年 + 1」多 1。这不是错，是两套历法的正常差。
+{
+  const zwBirthYear = Number(z3.lunar && z3.lunar.year) || 1985;
+  const bad = [];
+  const check = (blocks, conv, base) => {
+    for (const b of blocks) {
+      for (const x of (b.items || [])) {
+        if (!Number.isFinite(Number(x.year)) || !Number.isFinite(Number(x.age))) continue;
+        const want = conv === 'zhxu' ? Number(x.year) - base + 1 : Number(x.year) - base;
+        if (Number(x.age) !== want) bad.push(`${conv} ${x.year}：印 ${x.age}，应按 ${want}`);
+      }
+    }
+  };
+  check(bzTl, 'solar', 1985);
+  check(zwTl, 'zhxu', zwBirthYear);
+  eq('时间轴年龄与块口径一致（虚岁按农历年 / 周岁按公历年）', bad, []);
+  eq('紫微虚岁确实按农历年（C03 生于立春前的甲子年）', zwBirthYear, 1984);
+}
+
+// —— 源码守卫：展示模板不许把 age 裸印成「N 岁」 ——
+for (const f of ['report.js', 'full-read-view.js']) {
+  const src = fs.readFileSync(path.join(root, 'src', f), 'utf8');
+  ok(`${f} 时间轴年龄按块上的口径印字`, /\$\{x\.age\} \$\{b\.ageConvention === 'zhxu' \? '虚岁' : '周岁'\}/.test(src));
+}
+
+// —— 大运起点：startAge 由交运时刻反推，两种表达都落在半个月内 ——
+// 以前 startAge 走 floor(spanDays*4/12)、fromDate 走 civilJd + spanDays*JIAO_SCALE，
+// 数学上恒等但各算一遍；调任一常数就会分叉，而界面一个印「9 岁 8 个月」、一个写日期。
+{
+  const cases = JSON.parse(fs.readFileSync(path.join(root, 'test', 'fixtures', 'accuracy-cases.json'), 'utf8'));
+  let maxSA = 0; let maxEx = 0; let steps = 0; let plates = 0;
+  for (const c of cases) {
+    const b = c.birth;
+    if (!b) continue;
+    const r = Engine.compute({
+      system: 'bazi', datetime: b.datetime, gender: b.gender, place: b.place,
+      trueSolar: b.trueSolar !== false, lateZi: !!b.lateZi,
+    });
+    const rep = driftReport(r.dayun, r.input.civil);
+    plates += 1;
+    steps += rep.total;
+    maxSA = Math.max(maxSA, rep.maxDaysFromStartAge);
+    maxEx = Math.max(maxEx, rep.maxDaysFromExact);
+  }
+  ok('起运年月与交运日相差不超过半个月', maxSA <= 15, `${maxSA} 天 / ${steps} 步`);
+  ok('截断表达与交运日相差不超过 5 天', maxEx <= 5, `${maxEx} 天`);
+  ok('样本步数足够', steps >= 100, `${steps} 步 / ${plates} 盘`);
+
+  // 源码守卫：起运年月必须从 jiaoMonths 来，别再出现 spanDays*4 那一套
+  const bzSrc = fs.readFileSync(path.join(root, 'engine', 'bazi.js'), 'utf8');
+  ok('bazi.js 的起运年月由交运时刻反推', /const jiaoMonths = \(jiaoJd - civilJd\)/.test(bzSrc));
+  ok('bazi.js 不再单独由 spanDays 推月数', !/spanDays \* 4/.test(bzSrc));
+}
