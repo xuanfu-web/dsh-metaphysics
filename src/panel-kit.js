@@ -1312,6 +1312,7 @@
 .mp-mar-y{font-size:12px;padding:2px 9px;border:1px solid color-mix(in srgb,var(--red) 38%,var(--line));border-radius:99px;color:var(--ink)}
 .mp-mar-y em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:4px}
 .mp-mar-y.past{opacity:.5}
+.mp-mar-y.crit{border-style:dashed}
 .mp-mar-key{margin:-1px 0 7px;font-size:11px;line-height:1.6;color:var(--muted)}
 .mp-mar-lines{margin:0;padding-left:18px;font-size:12.5px;line-height:1.85;color:var(--ink2)}
 .mp-mar-b{margin-top:7px;font-size:11px;color:var(--muted)}
@@ -4083,10 +4084,11 @@ h3.mp-env-adv-h{display:block}
     const marHTML = marOpt ? (() => {
       const m = marOpt;
       const chips = (m.windows || []).map((w) =>
-        `<span class="mp-mar-y${w.past ? ' past' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.verdictText ? `${w.verdictText}·` : ''}周岁 ${w.age}</em></span>`).join('');
+        `<span class="mp-mar-y${w.past ? ' past' : ''}${w.critical ? ' crit' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${w.critical ? `分数 ${w.score}，只高出进窗口线 ${w.margin} 分，换权重会跳年 · ` : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.verdictText ? `${w.verdictText}·` : ''}周岁 ${w.age}${w.critical ? ' · 临界' : ''}</em></span>`).join('');
       // 三档是同一套词（engine/marriage-verdict.js）：以前只写「最容易动 / 有动静」，
       // 读者分不清哪年是成、哪年是散，也分不清「动」是不是「成」。
-      const keys = `<div class="mp-mar-key">成＝明确落定（定关系 / 见家长 / 结婚）；散＝断裂或异地；动＝只被引动，方向未定</div>`;
+      // 「临界」不是第四档，是「这一年贴线进窗口，阈值一动就跳年」的可靠性标注。
+      const keys = `<div class="mp-mar-key">成＝明确落定（定关系 / 见家长 / 结婚）；散＝断裂或异地；动＝只被引动，方向未定；临界＝分数贴着进窗口线，换权重会跳年</div>`;
       return `<section class="mp-mar" aria-label="婚姻">
         <div class="mp-mar-h"><b>婚姻</b><i class="mp-mar-tag">${esc((m.type && m.type.label) || '')}</i></div>
         <div class="mp-mar-yrs">${chips || '<span class="pp-dim">20–45 岁未见明显动婚年份</span>'}</div>

@@ -158,4 +158,70 @@ export function mergeMarks(prev, next) {
   return out;
 }
 
+// ── 导出给准确度台账（层 B）────────────────────────────────────
+//
+// 勾选只在浏览器里，台账在仓库里，两边不通就等于白核对。这里把记录转成
+// `test/fixtures/accuracy-cases.json` 认得的 facts：
+//   准 → confirmed（进分母）  不确定 → unverified（留档，不进分母）
+//   不准 → denied（这年盘说有、实际没有，单独记，不混进命中率）
+// 只搬「用户说过的话」，不补任何推断——日期、地点、事件全不带。
+
+export const KIND_OF_GROUP = {
+  事业: 'career', 财运: 'wealth', 感情: 'love', 变动: 'move', 健康: 'health', 其他: 'other',
+};
+
+/** 一条记录 → 事实 / 否认两组；没勾过的年份不出现 */
+export function recordFacts(record) {
+  const rows = record && Array.isArray(record.rows) ? record.rows : [];
+  const facts = [];
+  const denied = [];
+  rows.forEach((r) => {
+    const year = yearOf(r && r.year);
+    if (!year) return;
+    const kind = KIND_OF_GROUP[r.group || themeGroupOf(r.theme)] || 'other';
+    const note = String((r && r.theme) || '');
+    if (r.mark === 'yes') facts.push({ year, kind, certainty: 'confirmed', note });
+    else if (r.mark === 'unsure') facts.push({ year, kind, certainty: 'unverified', note });
+    else if (r.mark === 'no') denied.push({ year, kind, note });
+  });
+  return { facts, denied };
+}
+
+/** 一条记录 → 台账里的一盘（字段名对齐 accuracy-cases：address 记作 place） */
+export function toFactCase(record) {
+  const rec = record && typeof record === 'object' ? record : {};
+  const { facts, denied } = recordFacts(rec);
+  const birth = rec.birth && typeof rec.birth === 'object' ? rec.birth : {};
+  return {
+    id: String(rec.shortId || ''),
+    birth: {
+      datetime: String(birth.datetime || ''),
+      gender: String(birth.gender || ''),
+      place: String(birth.address || ''),
+    },
+    facts,
+    denied,
+    at: String(rec.at || ''),
+  };
+}
+
+/** 整个存储 → 一份可回填的导出；只保留真有事实的盘，空记录不占位 */
+export function exportCases(map, opts = {}) {
+  const src = map && typeof map === 'object' ? map : {};
+  const cases = Object.keys(src)
+    .map((k) => toFactCase(src[k]))
+    .filter((c) => c.facts.length > 0)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const confirmed = cases.reduce((a, c) => a + c.facts.filter((f) => f.certainty === 'confirmed').length, 0);
+  const unverified = cases.reduce((a, c) => a + c.facts.filter((f) => f.certainty === 'unverified').length, 0);
+  const denied = cases.reduce((a, c) => a + c.denied.length, 0);
+  return {
+    v: RECORD_VERSION,
+    source: 'mp.verify.v1',
+    generatedAt: String((opts && opts.at) || ''),
+    summary: { cases: cases.length, confirmed, unverified, denied },
+    cases,
+  };
+}
+
 export default buildRecord;

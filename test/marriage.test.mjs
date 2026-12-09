@@ -165,3 +165,30 @@ ok('basis 说明按古法判先后', mHeChong.basis.includes('合处逢冲') && 
     ok(`${f} 从 marriage-verdict.js 取档位`, /from '\.\/marriage-verdict\.js'/.test(src));
   }
 }
+
+// ── 临界（0.90.5）：贴线进窗口的年份不许当定论 ────────────────
+// 台账层 A-5 摆着：C01 阈值 2.0 给 2030、2.5 给 2032；C10 从 2026 跳到 2033。
+// 结论对阈值这么敏感时硬给一个年份是在装准，所以窗口带 margin / critical，界面标「临界」。
+{
+  const { MARRIAGE_THRESHOLDS } = await import('../engine/marriage-verdict.js');
+  const mv = buildMarriage(chart({ year: 1990, month: 5, day: 12, hour: 14, minute: 30, gender: 'female' }));
+
+  ok('每个窗口都带 margin 与 critical',
+    mv.windows.every((w) => Number.isFinite(w.margin) && typeof w.critical === 'boolean'),
+    JSON.stringify(mv.windows.map((w) => [w.year, w.margin, w.critical])));
+  ok('critical 等价于 0 ≤ margin < 0.5',
+    mv.windows.every((w) => w.critical === (w.margin >= 0 && w.margin < MARRIAGE_THRESHOLDS.criticalMargin)),
+    JSON.stringify(mv.windows.map((w) => [w.margin, w.critical])));
+  ok('margin = 分数 − 进窗口线',
+    mv.windows.every((w) => w.margin === Math.round((w.score - MARRIAGE_THRESHOLDS.window) * 10) / 10),
+    JSON.stringify(mv.windows.map((w) => [w.score, w.margin])));
+  ok('贴着线进窗口的年份确实存在（否则这条守卫没在验东西）', mv.windows.some((w) => w.critical),
+    JSON.stringify(mv.windows.map((w) => w.score)));
+  ok('辅助函数与窗口口径同源', (await import('../engine/marriage-verdict.js')).isCriticalScore(MARRIAGE_THRESHOLDS.window + 0.2) === true);
+
+  // 面板：胶囊标「临界」+ 虚线，口径行也写进去
+  const kit = fs.readFileSync(new URL('../src/panel-kit.js', import.meta.url), 'utf8');
+  ok('面板胶囊标临界', /w\.critical \? ' · 临界' : ''/.test(kit));
+  ok('面板临界用虚线区分', /\.mp-mar-y\.crit\{border-style:dashed\}/.test(kit));
+  ok('口径行解释临界', /临界＝分数贴着进窗口线/.test(kit));
+}

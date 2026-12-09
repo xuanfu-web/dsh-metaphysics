@@ -23,6 +23,7 @@ import { ziweiIndexOf, ziweiScoreOfRelation, toneOfPalace } from './bagua-ziwei.
 import { TOPICS, TOPIC_KEYS } from './bagua-topics.js';
 import { buildOrganRows } from './bagua-card.js';
 import { COPY } from './bagua-lexicon.js';
+import { stageOfExamYear, examYearOf } from './school-year.js';
 
 const PILLARS = ['year', 'month', 'day', 'hour'];
 const LABEL = { year: '年柱', month: '月柱', day: '日柱', hour: '时柱', dayun: '大运', liunian: '流年' };
@@ -587,9 +588,9 @@ export function shangYinOf(relations) {
 }
 
 export function examBlock(natal, year) {
-  const birthYear = natal.input && natal.input.civil ? natal.input.civil.year : null;
-  if (!birthYear) return null;
-  const stage = year === birthYear + 15 ? 'middle' : year === birthYear + 18 ? 'high' : null;
+  // 哪一年是中考/高考只在 school-year.js 判一次——以前这里和 bagua-profile 各写一份
+  // 「出生年 +15/+18」，改一处不改另一处就会出现「学历段说有、考运块找不到」。
+  const stage = stageOfExamYear(natal, year);
   if (!stage) return null;
   const has = (tg) => PILLARS.filter((k) => natal.pillars[k]).some((k) => natal.pillars[k].stemTenGod === tg);
   const yinTou = has('正印') || has('偏印');
@@ -710,7 +711,8 @@ export function buildYears(natal, natalArgs, opts = {}) {
   } else if (mode === 'past') {
     from = birth;
   } else {
-    from = birth ? birth + 15 : now - 10;
+    // 默认从「中考年」开始列往年——与学历段同一个函数，不另写「出生年 + 15」
+    from = birth ? (examYearOf(natal, 'middle') || now - 10) : now - 10;
   }
   if (!from || from > to) from = to;
   // 跨度上限：只留最近的 BAGUA_YEARS_MAX 年，起点记进 clipped（渲染层据此写明「早于哪年未列」），不悄悄截断

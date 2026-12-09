@@ -1233,7 +1233,39 @@
       ${rows.map(row).join('')}
       <div class="mp-verify-foot"><button type="button" class="mp-btn ghost" data-calfit="1">算贴合度</button>
       <span id="fitout" class="mp-verify-fit">${pastFit ? `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}` : ''}</span>
-      ${rec ? '<button type="button" class="mp-btn ghost" data-clrpast="1">清空已存</button>' : ''}</div></div>`;
+      ${rec ? '<button type="button" class="mp-btn ghost" data-clrpast="1">清空已存</button>' : ''}
+      ${rec ? '<button type="button" class="mp-btn ghost" data-exportpast="1">导出核对记录</button>' : ''}</div></div>`;
+  }
+
+  /**
+   * 导出核对记录：勾选只在浏览器里，台账在仓库里，两边不通就等于白核对。
+   * 导出的是 facts（准=confirmed / 不确定=unverified / 不准=denied），不是整张盘。
+   */
+  function exportVerify(btn) {
+    const idle = btn.textContent;
+    const done = (msg) => {
+      btn.textContent = msg;
+      setTimeout(() => { btn.textContent = idle; }, 2000);
+    };
+    const dump = window.Engine.exportCases
+      ? window.Engine.exportCases(readVerifyMap(), { at: new Date().toISOString().slice(0, 10) })
+      : null;
+    if (!dump || !dump.cases.length) { done('还没有勾选'); return; }
+    const text = JSON.stringify(dump, null, 2);
+    try {
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `烛微核对记录-${dump.summary.confirmed}条.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      done(`已导出 ${dump.summary.confirmed} 条`);
+    } catch (e) {
+      // 宿主不让下载就退回复制：至少别让人拿不到自己的勾选
+      copyPlain(btn, text, idle);
+    }
   }
 
   function rectifyHTML() {
@@ -2662,6 +2694,8 @@
         const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML();
         return;
       }
+      const ex = e.target && e.target.closest ? e.target.closest('[data-exportpast]') : null;
+      if (ex) { exportVerify(ex); return; }
       const cf = e.target && e.target.closest ? e.target.closest('[data-calfit]') : null;
       if (cf) {
         if (last && last.r && last.r.past && window.Engine.verifyFit) {

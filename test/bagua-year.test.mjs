@@ -31,7 +31,9 @@ const charts = [
 eq('应期 window=1', yingqiMonths('丑', 1).length, 1);
 ok('应期含刑（子刑卯）', yingqiMonths('子', 3).some((x) => x.why === '刑' && x.branch === '卯'));
 eq('夹具盘中考 2005', examBlock(charts[0].natal, 2005).stage, 'middle');
-eq('目标盘高考 2015', examBlock(charts[1].natal, 2015).stage, 'high');
+// 目标盘 1997-09-19：生日在 8/31 之后，标准学制晚一年入学，高考 2016（旧的「出生年+18」给 2015）
+eq('目标盘高考 2016', examBlock(charts[1].natal, 2016).stage, 'high');
+eq('目标盘 2015 不再算高考年', examBlock(charts[1].natal, 2015), null);
 
 // ── 三、全量：结构、判据可分辨、p0 一致、尾注、五档 ─────────
 const whySeen = new Set();

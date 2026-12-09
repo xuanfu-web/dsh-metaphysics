@@ -2376,6 +2376,34 @@ STATS.cacheHits++;
     savePast(pastMarks);
   };
 
+  /**
+   * 导出核对记录：勾选只在浏览器里，台账在仓库里，不通就等于白核对。
+   * 导出的是 facts（准=confirmed / 不确定=unverified / 不准=denied），不是整张盘。
+   */
+  const exportVerify = () => {
+    try {
+      const dump = Engine.exportCases
+        ? Engine.exportCases(readVerifyMap(), { at: new Date().toISOString().slice(0, 10) })
+        : null;
+      if (!dump || !dump.cases.length) {
+        setNotice('还没有勾过「准 / 不准」的年份，先核对几项再导出');
+        return;
+      }
+      const text = JSON.stringify(dump, null, 2);
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `烛微核对记录-${dump.summary.confirmed}条.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      setNotice(`已导出 ${dump.summary.cases} 张盘 / ${dump.summary.confirmed} 条确认事实；贴进 accuracy-cases.json 才进台账`);
+    } catch (e) {
+      setNotice('导出失败：' + (e && e.message ? e.message : String(e)));
+    }
+  };
+
   /** 生时校正：候选时辰 × 过去事件（固定规则打分），仅缩小范围 */
   const runRectify = () => {
     if (!result || result.kind !== 'bazi') return;
@@ -3244,7 +3272,8 @@ STATS.cacheHits++;
       h('div', { className: 'mp-verify-foot' },
         h('button', { className: 'mp-btn ghost', style: btnStyle, onClick: calcFit }, '算贴合度'),
         fit ? h('span', { className: 'mp-verify-fit' }, `命中 ${fit.yes}/${fit.answered}（${fit.level}）：${fit.advice}`) : null,
-        verifySaved ? h('button', { className: 'mp-btn ghost', style: btnStyle, onClick: clearPast }, '清空已存') : null)) : null,
+        verifySaved ? h('button', { className: 'mp-btn ghost', style: btnStyle, onClick: clearPast }, '清空已存') : null,
+        verifySaved ? h('button', { className: 'mp-btn ghost', style: btnStyle, onClick: exportVerify }, '导出核对记录') : null)) : null,
 
     // 生时校正：候选时辰 × 过去事件
     (result && result.kind === 'bazi') ? h('div', { key: 'rect', className: 'mp-rect' },

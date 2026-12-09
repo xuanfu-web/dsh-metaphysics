@@ -7,6 +7,7 @@ import { compute } from '../engine/index.js';
 import { yearContext, buildDayunSections, buildYearCard, buildYears, topicFilterNote, landingTokenOf, LANDING_STATE_WORDS, TONE, TONE_KEYS, ASK_ORDER } from '../engine/bagua-year.js';
 import { RELATION_MEANING } from '../engine/bagua-relate.js';
 import { TOPICS } from '../engine/bagua-topics.js';
+import { examYearOf } from '../engine/bagua-profile.js';
 
 const target = JSON.parse(fs.readFileSync('test/fixtures/bagua/target-chart.json', 'utf8')).args;
 const fixture = JSON.parse(fs.readFileSync('test/fixtures/bagua/baseline-charts.json', 'utf8'))[0].args;
@@ -227,10 +228,11 @@ for (const { name, args, natal } of charts) {
     ok(`QC ${name} examYears 三 stage 齐`, ['middle', 'high', 'postgrad'].every((s) => stages.includes(s)), stages.join(','));
     const mid = e.examYears.find((x) => x.stage === 'middle');
     const high = e.examYears.find((x) => x.stage === 'high');
-    // 节点年：未顺延＝出生年+15/18；顺延只允许 +1，且 originalYear 保留原落点
-    eq(`QC ${name} 中考原落点＝出生年+15`, mid.originalYear, birth + 15);
+    // 节点年：0.90.5 起原落点按入学截止日推（生日在 8/31 后晚一年），不再写死「出生年+15/18」；
+    // 未顺延＝原落点，顺延只允许 +1，且 originalYear 保留原落点。
+    eq(`QC ${name} 中考原落点＝入学年+9`, mid.originalYear, examYearOf(natal, 'middle'));
     eq(`QC ${name} 中考实际年∈{原落点, 原落点+1}`, mid.year - mid.originalYear, mid.shifted ? 1 : 0);
-    eq(`QC ${name} 高考原落点＝出生年+18`, high.originalYear, birth + 18);
+    eq(`QC ${name} 高考原落点＝入学年+12`, high.originalYear, examYearOf(natal, 'high'));
     eq(`QC ${name} 高考实际年∈{原落点, 原落点+1}`, high.year - high.originalYear, high.shifted ? 1 : 0);
     // 考运三问第③条：tier 必须与该年关系「伤印」同源
     for (const x of [mid, high]) {
@@ -255,7 +257,7 @@ for (const { name, args, natal } of charts) {
     const birth = natal.input.civil.year;
     const c = screenChildhood(natal);
     eq(`QC ${name} 童年扫描起点＝出生年`, c.range.from, birth);
-    eq(`QC ${name} 童年扫描终点＝中考年`, c.range.to, birth + 15);
+    eq(`QC ${name} 童年扫描终点＝中考年`, c.range.to, examYearOf(natal, 'middle'));
     eq(`QC ${name} 童年行数＝区间年数`, c.rows.length, c.range.to - c.range.from + 1);
     ok(`QC ${name} 童年命中都在区间内`, c.expanded.every((x) => x.year >= c.range.from && x.year <= c.range.to));
     ok(`QC ${name} 童年命中必有 why`, c.expanded.every((x) => Array.isArray(x.why) && x.why.length > 0));

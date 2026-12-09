@@ -19,7 +19,7 @@ import { interpret, DIRECTIONS, DIRECTION_DEFAULT, baguaSections } from './inter
 import { followup, askPrompt } from './followup.js';
 import { crossCheck, crossText, crossSection } from './crosscheck.js';
 import { pastSignals, verifyFit } from './verify.js';
-import { buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf } from './verify-record.js';
+import { buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP } from './verify-record.js';
 import { rectifyBirth } from './rectify.js';
 import { buildAlmanac } from './almanac.js';
 import { buildZeri } from './zeri.js';
@@ -2405,7 +2405,7 @@ export { geocodeAddress, resolveAddress };
 
 export { buildBazi, buildLiuyao, tossLines };
 export { followup, askPrompt };
-export { pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf };
+export { pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP };
 export { rectifyBirth };
 export { crossCheck, crossText, crossSection };
 export { buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert };

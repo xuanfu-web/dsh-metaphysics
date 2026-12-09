@@ -45,9 +45,23 @@ ok('单盘有年龄三口径', Array.isArray(one.ages) && one.ages.length >= 1);
 ok('年龄行四套数都在', one.ages.every((a) => ['naive', 'solarJan1', 'solarOnBirthday', 'zhxu'].every((k) => typeof a[k] === 'number')));
 ok('婚姻三处都在', ['engine', 'bazi', 'ziwei'].every((k) => one.marriage[k] && typeof one.marriage[k] === 'object'));
 ok('婚姻三口径都在', ['signal', 'bind', 'break'].every((k) => k in one.marriage.bazi));
-ok('学历锚点带周岁区间（年度锚天生跨两档）', Array.isArray(one.education.middleAges) && one.education.middleAges.length === 2,
+// 0.90.5：学历不再用「出生年 + 15/+18」的年份锚，改按入学截止日（8/31）推考试年。
+// 断言形状跟着换：不再看「该年跨几档周岁」，看「中考/高考年距出生年几年」。
+ok('学历按入学截止日推（带入学年/中考/高考）',
+  typeof one.education.enrollYear === 'number' && !!one.education.middle && !!one.education.high,
   JSON.stringify(one.education));
+ok('中考在出生年 + 15 或 +16', [15, 16].includes(one.education.middle.delta), String(one.education.middle.delta));
+ok('高考比中考晚 3 年', one.education.high.year - one.education.middle.year === 3,
+  `${one.education.middle.year} → ${one.education.high.year}`);
 ok('消融三档都在', Array.isArray(one.ablation) && one.ablation.length === 3);
+
+// 层 B：没有事实时一个字都不出，且排名池是「过去十年」不是未来十年
+ok('层 B 无事实时不出命中率', one.layerB.hit1 === null && one.layerB.mrr === null, JSON.stringify(one.layerB.hit1));
+ok('层 B 无事实时分母为 0', one.layerB.ranked === 0, String(one.layerB.ranked));
+
+// 临界：贴线进窗口的年份要标出来，否则等于把不确定性藏回年份里
+ok('首个未来窗带 critical 标记', !one.firstFutureWin || typeof one.firstFutureWin.critical === 'boolean',
+  JSON.stringify(one.firstFutureWin));
 
 // —— 整批台账 ——
 const rep = runAudit(cases.slice(0, 4), { nowYear: 2026 });
@@ -66,3 +80,17 @@ ok('报告能生成', typeof md === 'string' && md.includes('误差台账'), typ
 
 // 报告里不许出现「命中率」的假数：分母为 0 时给的是说明，不是 0%
 ok('分母为 0 时不出命中率', !/hit@1\s*[:：]\s*\d/.test(md || ''));
+
+// 与消融对拍：凡「换阈值会跳年」的盘，首个未来窗必须被标临界。
+// 标不出来就等于又把不确定性藏回了年份里，读者会当成定论。
+{
+  const jumpy = rep.rows
+    .filter((r) => !r.error)
+    .map((r) => {
+      const f = (r.ablation || []).map((x) => x.firstFuture).filter((x) => x !== null);
+      return { id: r.id, years: [...new Set(f)], win: r.firstFutureWin };
+    })
+    .filter((x) => x.years.length > 1);
+  ok('跳年的盘都标了临界', jumpy.length > 0 && jumpy.every((x) => x.win && x.win.critical),
+    JSON.stringify(jumpy.map((x) => [x.id, x.years, x.win && x.win.margin])));
+}

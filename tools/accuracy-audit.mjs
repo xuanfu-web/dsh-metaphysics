@@ -3,8 +3,8 @@
 // 只量、不改输出。分两层：
 //   层 A（全量可自动）：同一件事在四处各算一遍，把差多少记下来 —— 大运起点、年龄口径、
 //                       婚姻窗口、学历基准。这一层的分母＝全部样本盘，不依赖任何外部事实。
-//   层 B（外部事实）：要看命中率，需要真实经历。本仓库的 fixtures 里 facts 全空，
-//                       所以这里如实报分母 0，不拿预测当事实对拍。
+//   层 B（外部事实）：要看命中率，需要真实经历。算法在 accuracy-layerb.mjs，
+//                       分母为 0 时如实报「还没数据」，不拿预测当事实对拍。
 //
 // 用法：
 //   node tools/accuracy-audit.mjs            # 控制台摘要 + 写 docs/accuracy-audit-0.90.md
@@ -15,7 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Engine from '../engine/index.js';
-import { driftReport, ageAtDate, ageAtYear, dayunListOf, solarAgeSpan } from '../engine/timing.js';
+import { driftReport, ageAtDate, ageAtYear, dayunListOf } from '../engine/timing.js';
+import { aggregate as aggregateFacts, scoreCase, normalizeFact } from './accuracy-layerb.mjs';
+import { examYearOf, enrollYearOf } from '../engine/bagua-profile.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -55,6 +57,29 @@ function ageAxes(year, birth) {
     naiveMinusSolar: solar === null ? null : naive - solar,
     zhxuMinusNaive: zhxu === null ? null : zhxu - naive,
   };
+}
+
+/** 层 B 用的窗口年数：与验前事默认窗口一致，太短排名没意义，太长记不清。 */
+const LAYERB_PAST_YEARS = 10;
+
+/** 另算一张「过去十年」的盘，只供层 B 排名；失败就返回空榜，不猜。 */
+function layerBOf(c, facts) {
+  const b = (c && c.birth) || {};
+  try {
+    const rp = Engine.compute({
+      system: 'bazi',
+      datetime: b.datetime,
+      gender: b.gender,
+      place: b.place,
+      trueSolar: b.trueSolar !== false,
+      lateZi: !!b.lateZi,
+      verifyPast: LAYERB_PAST_YEARS,
+    });
+    // 默认盘排的是未来十年，`past.rows` 才是过去十年（verifyPast 那段）。
+    return scoreCase((rp.past && rp.past.rows) || [], facts);
+  } catch (e) {
+    return scoreCase([], []);
+  }
 }
 
 /** 单盘审计。返回结构化数据，报告与测试共用。 */
@@ -147,7 +172,7 @@ export function auditCase(c, opts = {}) {
       .map((w) => ({ year: num(w.year), score: num(w.score), kind: String(w.kind || ''), verdict: w.verdict ? String(w.verdict) : null, conflict: w.conflict ? String(w.conflict) : '' }));
     const firstOf = (arr) => (arr.length ? arr.sort((a, b) => a - b)[0] : null);
     marriage.engine = {
-      windows: wins.map((w) => ({ year: num(w.year), score: num(w.score), kind: w.kind, verdict: w.verdict || null, past: !!w.past, conflict: w.conflict || null })),
+      windows: wins.map((w) => ({ year: num(w.year), score: num(w.score), kind: w.kind, verdict: w.verdict || null, past: !!w.past, conflict: w.conflict || null, critical: !!w.critical, margin: num(w.margin) })),
       signal: firstOf(fut.map((w) => w.year)),
       bind: firstOf(fut.filter((w) => (w.verdict || (w.score !== null && w.score >= 3.5 ? 'bind' : 'signal')) === 'bind').map((w) => w.year)),
       break: firstOf(fut.filter((w) => (w.verdict === 'break') || (!w.verdict && w.conflict)).map((w) => w.year)),
@@ -180,15 +205,18 @@ export function auditCase(c, opts = {}) {
     } catch (e) { marriage.ziwei.error = String((e && e.message) || e); }
   }
 
-  // ④ 学历基准：bagua-profile 用 birth+15 / birth+18 的**年份**当年龄锚，与生日无关。
-  // 年份锚天生带 ±1：同一个「中段」年里，周岁可能是 14 也可能是 15，看生日过没过。
-  // 所以这里量的是「该年的周岁跨多宽」，不是「偏了几年」——后者恒为 0，是自我循环的假指标。
-  const by = num(birth.year);
+  // ④ 学历基准：0.90.5 起不再用「出生年 +15/+18」的年份锚，改按入学截止日
+  //    （8/31 前满 6 周岁）推中考/高考年。要量的因此从「该年跨了几档周岁」
+  //    变成「考试那年的 6 月是几周岁」——标准学制下应恒为 15 / 18，不是就该报出来。
+  const examOf = (stage) => {
+    const y = examYearOf(r, stage);
+    if (y === null) return null;
+    return { year: y, delta: num(birth.year) === null ? null : y - num(birth.year) };
+  };
   const education = {
-    middleBase: by === null ? null : by + 15,
-    highBase: by === null ? null : by + 18,
-    middleAges: by === null ? null : solarAgeSpan(by + 15, birth),
-    highAges: by === null ? null : solarAgeSpan(by + 18, birth),
+    enrollYear: enrollYearOf(r),
+    middle: examOf('middle'),
+    high: examOf('high'),
     birthMonthDay: `${num(birth.month) || '?'}-${num(birth.day) || '?'}`,
   };
 
@@ -198,6 +226,11 @@ export function auditCase(c, opts = {}) {
     const kept = allWins.filter((w) => !w.past && (w.score === null || w.score >= thr)).map((w) => w.year).sort((a, b) => a - b);
     return { threshold: thr, firstFuture: kept.length ? kept[0] : null, count: kept.length };
   });
+  // 首个未来窗是不是「贴线进的」：是就说明那一年换个权重就会跳，别当定论
+  const firstFutureWin = (allWins || []).filter((w) => !w.past).sort((a, b) => a.year - b.year)[0] || null;
+
+  // ⑥ 层 B：外部事实（用户在验前事里勾过「准」的年份）
+  const facts = (Array.isArray(c.facts) ? c.facts : []).map(normalizeFact).filter(Boolean);
 
   return {
     id: c.id,
@@ -215,7 +248,14 @@ export function auditCase(c, opts = {}) {
     marriage,
     education,
     ablation,
-    factsUsed: Array.isArray(c.facts) ? c.facts.length : 0,
+    firstFutureWin: firstFutureWin
+      ? { year: num(firstFutureWin.year), score: num(firstFutureWin.score), critical: !!firstFutureWin.critical, margin: num(firstFutureWin.margin) }
+      : null,
+    factsUsed: facts.length,
+    // 层 B：拿这张盘**过去十年**的信号排名，对「用户确认发生过的事」。
+    // 默认盘只排未来十年（2026 起），所以有事实时才另算一张带 verifyPast 的盘，
+    // 不动主链路——婚姻/大运那些口径都建立在默认盘上。
+    layerB: facts.length ? layerBOf(c, facts) : scoreCase([], []),
     notes: c.notes || '',
   };
 }
@@ -227,7 +267,7 @@ export function runAudit(cases, opts = {}) {
     try {
       return auditCase(c, { nowYear });
     } catch (e) {
-      return { id: c.id, error: String((e && e.message) || e), input: c.birth, factsUsed: 0 };
+      return { id: c.id, error: String((e && e.message) || e), input: c.birth, factsUsed: 0, layerB: null };
     }
   });
   const ok = rows.filter((r) => !r.error);
@@ -270,6 +310,7 @@ export function runAudit(cases, opts = {}) {
   });
 
   const factsTotal = rows.reduce((a, r) => a + (r.factsUsed || 0), 0);
+  const layerB = aggregateFacts(ok.map((r) => ({ id: r.id, ...r.layerB })));
 
   return {
     generatedFor: nowYear,
@@ -292,6 +333,7 @@ export function runAudit(cases, opts = {}) {
     education: ok.map((r) => ({ id: r.id, birth: r.birth, ...r.education })),
     ablation: ok.map((r) => ({ id: r.id, rows: r.ablation })),
     factsTotal,
+    layerB,
     rows,
   };
 }
@@ -361,38 +403,84 @@ export function buildMarkdown(rep, cases) {
   const cnt = (side) => brk.filter((m) => m.break[side] !== null).length;
   L.push(`**负向窗**（断裂 / 异地 / 分开）：八字全解 ${cnt('bazi')} 盘有未来负向窗，marriage.js ${cnt('engine')} 盘有冲突年，紫微 ${cnt('ziwei')} 盘。0.90.5 起三处输出都带 \`verdict\`（成 / 散 / 动），表里按同一套词分列，不再靠标题措辞去猜；紫微这一版的判据只有「宫位被引动」，不判散，所以它那一列恒空——这是判据缺的，不是盘里没有。`);
   L.push('');
-  L.push('### 4. 学历基准：年份锚的宽度');
+  L.push('### 4. 学历基准：入学截止日推考试年');
   L.push('');
-  L.push('`bagua-profile.js` 用 `birth + 15` / `birth + 18` 的年份当年龄锚，与生日无关。年份锚天生带 ±1：同一年里周岁可能是 14 也可能是 15，看生日过没过。所以这一栏量的是「该年份跨了几档周岁」，不是「偏了几年」——写成偏差恒等于 0，那是自我循环。');
+  L.push('0.90.5 起不再用「出生年 + 15 / + 18」的年份锚（与生日无关）。改为按入学截止日推：**8 月 31 日（含）前满 6 周岁**当年入学，之后顺延一年；中考＝入学年 + 9、高考＝入学年 + 12。等价说法：生日在 8/31 前 → 中考在出生年 + 15，之后 → +16；两者高考都比中考晚 3 年。');
+  L.push('');
+  L.push('（不要把「考试那年的周岁」写成恒 15：中考在 6 月，7–8 月出生的人那天还差一个月，周岁是 14——那是对的，不是算错。）');
   L.push('');
   L.push(mdTable(
-    ['盘', '出生月日', '中段锚点年', '该年周岁区间', '高中锚点年', '该年周岁区间'],
+    ['盘', '出生月日', '入学年', '中考年', '距出生年', '高考年', '距出生年'],
     rep.education.map((e) => [
-      e.id, e.birthMonthDay, e.middleBase,
-      e.middleAges ? `${e.middleAges[0]}–${e.middleAges[1]}` : '—',
-      e.highBase,
-      e.highAges ? `${e.highAges[0]}–${e.highAges[1]}` : '—',
+      e.id, e.birthMonthDay, e.enrollYear ?? '—',
+      e.middle ? e.middle.year : '—', e.middle ? e.middle.delta : '—',
+      e.high ? e.high.year : '—', e.high ? e.high.delta : '—',
     ]),
   ));
   L.push('');
+  const badExam = rep.education.filter((e) => {
+    if (!e.middle || !e.high) return true;
+    const okDelta = [15, 16].includes(e.middle.delta) && [18, 19].includes(e.high.delta);
+    return !okDelta || e.high.year - e.middle.year !== 3;
+  });
+  L.push(badExam.length
+    ? `**有 ${badExam.length} 盘考试年对不上学制**：${badExam.map((e) => e.id).join('、')}——中考应在出生年 + 15/+16，高考比中考晚 3 年。`
+    : `全 ${rep.education.length} 盘都对得上学制：中考在出生年 + 15（8/31 后出生则 +16），高考晚 3 年。旧口径对 9–12 月出生的盘会整整早一年。`);
+  L.push('');
   L.push('### 5. 消融：婚姻阈值');
   L.push('');
-  L.push('同一批窗口，只改分数门槛，看首个未来窗会不会跳年。跳年说明结论对阈值敏感，M5 定权重前必须先压这个。');
+  L.push('同一批窗口，只改分数门槛，看首个未来窗会不会跳年。跳年说明结论对阈值敏感——这种年份不该当定论给，所以窗口带 `critical`（分数离进窗口线 < 0.5 分），界面标「临界」。');
   L.push('');
   L.push(mdTable(
-    ['盘', '阈值 2.0', '阈值 2.5', '阈值 3.0', '跳年'],
+    ['盘', '阈值 2.0', '阈值 2.5', '阈值 3.0', '跳年', '首个未来窗分数', '临界'],
     rep.ablation.map((a) => {
       const f = a.rows.map((x) => x.firstFuture);
       const uniq = [...new Set(f.filter((x) => x !== null))];
-      return [a.id, ...f.map((x) => x ?? '—'), uniq.length > 1 ? `是（${uniq.join(' / ')}）` : '否'];
+      const w = rep.rows.find((r) => r.id === a.id);
+      const ff = (w && w.firstFutureWin) || null;
+      return [
+        a.id, ...f.map((x) => x ?? '—'), uniq.length > 1 ? `是（${uniq.join(' / ')}）` : '否',
+        ff ? ff.score : '—', ff ? (ff.critical ? `是（+${ff.margin}）` : '否') : '—',
+      ];
     }),
   ));
   L.push('');
-  L.push('## 二、层 B：外部事实对拍');
+  const critCount = rep.rows.filter((r) => r.firstFutureWin && r.firstFutureWin.critical).length;
+  L.push(`首个未来窗标「临界」的盘：**${critCount} / ${rep.rows.filter((r) => r.firstFutureWin).length}**。这些盘的首选年份本来就贴着线，换一套权重就会挪——标出来比装作算准更诚实。`);
   L.push('');
-  L.push(`fixtures 里已填事实：**${rep.factsTotal} 条**。`);
+  L.push('## 二、层 B：外部事实命中率');
   L.push('');
-  L.push('分母为 0，所以 hit@1 / hit@2 / signedError 一律不出数——现在出任何一个数字都是拿预测跟自己比。要出这一层，得往 `test/fixtures/accuracy-cases.json` 的 `facts` 里填真实经历，`certainty` 标 `confirmed` 才算数，`approx` 单列，`unverified` 不计入分母。');
+  const lb = rep.layerB;
+  L.push(`事实条数：**${lb.confirmed.n}**（confirmed，进分母）、${lb.approx.n}（approx，单列）、fixture 里合计 ${rep.factsTotal} 条。`);
+  L.push('');
+  L.push('口径：把这张盘过去十年的流年按**动象强度**排名（冲 3 / 刑·害·破 2 / 合 1.5 / 吉忌取绝对值），看用户确认发生的那一年排第几。hit@1 = 正好排第一，hit@3 = 进前三，baseline = 1/年数（随机乱猜的期望）。只排「动没动」，不排「好不好」——事实说的是这年有事，不是这年顺。');
+  L.push('');
+  if (lb.confirmed.n) {
+    L.push(mdTable(
+      ['盘', '事实', 'hit@1', 'hit@3', '平均排名', '随机基线'],
+      lb.cases.filter((c) => c.facts > 0).map((c) => [
+        c.id,
+        String(c.facts),
+        c.hit1 === null ? '—' : `${Math.round(c.hit1 * 100)}%`,
+        c.hit3 === null ? '—' : `${Math.round(c.hit3 * 100)}%`,
+        c.mrr === null ? '—' : c.mrr.toFixed(2),
+        c.baseline === null ? '—' : `${Math.round(c.baseline * 100)}%`,
+      ]),
+    ));
+    L.push('');
+    L.push(`合计：hit@1 **${lb.confirmed.hit1 === null ? '—' : `${Math.round(lb.confirmed.hit1 * 100)}%`}**、hit@3 ${lb.confirmed.hit3 === null ? '—' : `${Math.round(lb.confirmed.hit3 * 100)}%`}、MRR ${lb.confirmed.mrr === null ? '—' : lb.confirmed.mrr.toFixed(2)}；随机基线 ${Math.round((lb.baseline || 0) * 100)}%。`);
+    L.push('');
+    const off = lb.confirmed.signedErrors.filter((x) => x !== null);
+    if (off.length) {
+      const abs = off.map(Math.abs).sort((a, b) => a - b);
+      L.push(`年份偏差（事实年 − 排名第一那年）：中位 ${abs[Math.floor((abs.length - 1) / 2)]} 年，最大 ${abs[abs.length - 1]} 年，共 ${off.length} 条。偏差大不代表盘错，只说明「最动的一年」不一定是「出事的一年」。`);
+      L.push('');
+    }
+  } else {
+    L.push('分母为 0：算法已就绪（`tools/accuracy-layerb.mjs`，`test/accuracy-layerb.test.mjs` 用合成盘钉死 hit@1 / hit@3 / MRR 的算法），但 fixtures 里还没有一条真实经历，所以一个命中率都不出——现在出任何数字都是拿预测跟自己比。');
+    L.push('');
+    L.push('怎么让它出数：在验前事里勾过的年份，用面板或网页版的「导出核对记录」导出 JSON，把每个 case 的 `facts` 贴进 `test/fixtures/accuracy-cases.json` 对应盘；`certainty: confirmed` 才进分母，`approx` 单列，`unverified` 只留档。');
+  }
   L.push('');
   L.push('## 三、逐盘明细');
   L.push('');
@@ -416,8 +504,12 @@ export function buildMarkdown(rep, cases) {
   const worstBind = worstOf('bind');
   L.push(`1. 大运起点：${rep.drift.totalSteps} 步里 ${rep.drift.shiftedSteps} 步按年比会差 1 年——那是起运月份跨过生日后的固定结果，不是两套算法。按天比，整月表达最多 ${rep.drift.maxDaysFromStartAge} 天、截断表达最多 ${rep.drift.maxDaysFromExact} 天；0.90.5 起 \`startAge\` 由交运时刻反推，只有一个源头。要精确到日，看 \`fromDate\`。`);
   if (worstSignal) L.push(`2. 婚姻宽口径（signal）最大分歧在 ${worstSignal.id}，差 ${worstSignal.signal.maxGap} 年；紧口径（bind）最大分歧在 ${worstBind ? worstBind.id : '—'}${worstBind ? `，差 ${worstBind.bind.maxGap} 年` : ''}。两个口径的差不一样，说明分歧不只在阈值，而在「什么算动婚」这件事本身没定义清楚。`);
-  L.push('3. 学历锚点是年份不是年龄：同一个「中段」年里周岁跨 14–15 两档，所以只能说「哪一年」，不能说「几岁那年」。要精确到岁，得把生日带进公式。');
-  L.push('4. 层 B 分母为 0：这一版的台账只能证明「口径没统一」，不能证明「算得准」。');
+  L.push(badExam.length
+    ? `3. 学历：${badExam.length} 盘考试年对不上学制（${badExam.map((e) => e.id).join('、')}）。`
+    : '3. 学历：按入学截止日（8/31）推考试年后，全部盘的考试年都对得上学制（中考出生年 + 15/+16、高考晚 3 年）——旧口径对 9–12 月出生的盘会早一年，这一版接上了。');
+  L.push(lb.confirmed.n
+    ? `4. 层 B：${lb.confirmed.n} 条确认事实，hit@1 ${Math.round((lb.confirmed.hit1 || 0) * 100)}%（随机基线 ${Math.round((lb.baseline || 0) * 100)}%）。样本这么少，只能看方向，不能当结论。`
+    : '4. 层 B 分母为 0：这一版的台账只能证明「口径统一了」，不能证明「算得准」。命中率算法已就绪，等 `facts` 里出现第一条 confirmed 经历才出数。');
   L.push('');
   L.push('> 本报告由 `tools/accuracy-audit.mjs` 生成，改了 engine 就重跑，不要把数字手抄进来。');
   return L.join('\n') + '\n';
@@ -441,7 +533,8 @@ if (isMain) {
         `　bind: eng=${b.engine ?? '—'} bz=${b.bazi ?? '—'} zw=${b.ziwei ?? '—'} gap=${b.maxGap ?? '—'}` +
         `　断: eng=${m.break.engine ?? '—'} bz=${m.break.bazi ?? '—'} zw=${m.break.ziwei ?? '—'}`);
     });
-    console.log(`层 B 事实条数：${rep.factsTotal}（分母为 0，不出命中率）`);
+    console.log(`层 B：confirmed ${rep.layerB.confirmed.n} 条 / approx ${rep.layerB.approx.n} 条` +
+      (rep.layerB.confirmed.n ? `，hit@1 ${Math.round((rep.layerB.confirmed.hit1 || 0) * 100)}%、hit@3 ${Math.round((rep.layerB.confirmed.hit3 || 0) * 100)}%、基线 ${Math.round((rep.layerB.baseline || 0) * 100)}%` : '（分母为 0，不出命中率）'));
     const md = buildMarkdown(rep, cases);
     const out = path.join(ROOT, 'docs', 'accuracy-audit-0.90.md');
     fs.mkdirSync(path.dirname(out), { recursive: true });

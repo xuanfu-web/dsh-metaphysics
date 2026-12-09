@@ -7,7 +7,7 @@ import { compute } from '../engine/index.js';
 import {
   buildOrigin, buildEducation, screenChildhood, originFacts, scoreOfOrigin, levelOfOrigin,
   confidenceOfOrigin, educationFacts, rangeOfEducation, confidenceOfEducation,
-  examNodeYear, hasWenShu, ORIGIN_LEVELS,
+  examNodeYear, hasWenShu, ORIGIN_LEVELS, examYearOf, enrollYearOf,
 } from '../engine/bagua-profile.js';
 import { yearContext, buildDayunSections } from '../engine/bagua-year.js';
 import {
@@ -60,9 +60,13 @@ for (const { name, natal } of charts) {
   const mid = e.examYears.find((x) => x.stage === 'middle');
   const high = e.examYears.find((x) => x.stage === 'high');
   const birth = natal.input.civil.year;
-  ok(`${name} 中考落点＝出生年+15（或顺延一年）`, [birth + 15, birth + 16].includes(mid.year), `${mid.year}`);
-  ok(`${name} 高考落点＝出生年+18（或顺延一年）`, [birth + 18, birth + 19].includes(high.year), `${high.year}`);
-  ok(`${name} 顺延标记与落点一致`, mid.shifted === (mid.year !== birth + 15) && high.shifted === (high.year !== birth + 18), JSON.stringify([mid.shifted, high.shifted]));
+  // 学年基准不再写死「出生年 + 15」，一律走 examYearOf（入学截止日 8/31 → 中考 +9 / 高考 +12）；
+  // 生日在 9–12 月的盘本来就晚一年入学，硬套 +15 会整整早一岁。
+  const midBase = examYearOf(natal, 'middle');
+  const highBase = examYearOf(natal, 'high');
+  ok(`${name} 中考落点＝入学年+9（或顺延一年）`, [midBase, midBase + 1].includes(mid.year), `${mid.year} / 基准 ${midBase}`);
+  ok(`${name} 高考落点＝入学年+12（或顺延一年）`, [highBase, highBase + 1].includes(high.year), `${high.year} / 基准 ${highBase}`);
+  ok(`${name} 顺延标记与落点一致`, mid.shifted === (mid.year !== midBase) && high.shifted === (high.year !== highBase), JSON.stringify([mid.shifted, high.shifted]));
   ok(`${name} 考运 evidence 每 stage ≥3 条`, e.examYears.every((x) => Array.isArray(x.evidence) && x.evidence.length >= 3));
   const pg = e.examYears.find((x) => x.stage === 'postgrad');
   eq(`${name} postgrad 起点＝出生年+22`, pg.from, birth + 22);
@@ -77,8 +81,11 @@ for (const { name, natal } of charts) {
   eq('目标盘学历置信度＝中', e.confidence, '中');
   const mid = e.examYears.find((x) => x.stage === 'middle');
   const high = e.examYears.find((x) => x.stage === 'high');
-  eq('目标盘中考查运 2012', mid.year, 2012);
-  eq('目标盘高考 2015', high.year, 2015);
+  // 目标盘 1997-09-19：生日在 8/31 之后，按标准学制晚一年入学（2004），
+  // 中考 2013、高考 2016。旧的「出生年 +15/+18」给 2012/2015，正是稽核里说的 ±1。
+  eq('目标盘入学年 2004', enrollYearOf(charts[1].natal), 2004);
+  eq('目标盘中考查运 2013', mid.year, 2013);
+  eq('目标盘高考 2016', high.year, 2016);
 }
 
 // ── 三、童年：命中集合可复算、未命中不进 years、background 三项带依据 ──
@@ -223,14 +230,14 @@ for (const { name, args } of charts) {
   ok('文书象：流年见印即算有象', hasWenShu(noFacts, yinCtx));
   ok('文书象：本命与流年皆无则无象', !hasWenShu(noFacts, plainCtx));
 
-  // ② 目标盘：2015 流年不见印，但本命文昌在月＋官印相生 → 不得顺延
-  //    （否则与 v7 示例「1997 生→高考 2015」直接冲突）
+  // ② 目标盘：高考基准 2016 流年不见印，但本命文昌在月＋官印相生 → 不得顺延
+  //    （v7 示例按出生年说「1997 生→高考 2015」，那是年份锚；按生日算标准学制是 2016）
   const tf = educationFacts(charts[1].natal);
-  const t2015 = yearContext(charts[1].natal, 2015, target);
-  ok('目标盘 2015 流年确实无印（对照组）',
-    !(t2015.relations || []).some((x) => x.A.tg === '正印' || x.A.tg === '偏印' || x.B.tg === '正印' || x.B.tg === '偏印'));
-  ok('目标盘本命有文书象，故 2015 不延', hasWenShu(tf, t2015));
-  eq('目标盘高考仍落 2015', buildEducation(charts[1].natal).examYears.find((x) => x.stage === 'high').year, 2015);
+  const t2016 = yearContext(charts[1].natal, 2016, target);
+  ok('目标盘 2016 流年确实无印（对照组）',
+    !(t2016.relations || []).some((x) => x.A.tg === '正印' || x.A.tg === '偏印' || x.B.tg === '正印' || x.B.tg === '偏印'));
+  ok('目标盘本命有文书象，故 2016 不延', hasWenShu(tf, t2016));
+  eq('目标盘高考仍落 2016', buildEducation(charts[1].natal).examYears.find((x) => x.stage === 'high').year, 2016);
 
   // ③ 判据分岔的实锤盘：1992-03-15 中考原落点 2007 **评级大吉**但无文书象，2008 见印
   //    旧判据（评级）给 2007，方案（象）给 2008 —— 这条断言专防「退回按评级判」
@@ -281,4 +288,33 @@ for (const { name, args } of charts) {
   const line = t.split('\n').find((l) => l.includes('【事业线】')) || '';
   ok('文本出【事业线】', !!line, '');
   ok('文本带 进/守/退 与边界', /进|退|守/.test(line) && /不报公司、职位与雇主/.test(line), line.slice(0, 80));
+}
+
+// ── 学制：入学年 / 考运年只有一处定义 ────────────────────────────
+// 以前 bagua-profile.examNodeYear 与 bagua-year.examBlock 各写一份「出生年 +15/+18」，
+// 改一处不改另一处，就会出现「学历段说高考 2016、考运块按 2015 找不到」——整块不渲染。
+{
+  const { stageOfExamYear } = await import('../engine/school-year.js');
+  const { examBlock } = await import('../engine/bagua-year.js');
+  for (const { name, args, natal } of charts) {
+    const mid = examYearOf(natal, 'middle');
+    const high = examYearOf(natal, 'high');
+    eq(`${name} 高考比中考晚 3 年`, high - mid, 3);
+    eq(`${name} 中考年能被考运块认出`, stageOfExamYear(natal, mid), 'middle');
+    eq(`${name} 高考年能被考运块认出`, stageOfExamYear(natal, high), 'high');
+    ok(`${name} 考运块在该年确实存在`, !!examBlock(natal, mid) && !!examBlock(natal, high), `${mid}/${high}`);
+    // 顺延那一年的块不该凭空生成：stage 只认原落点
+    eq(`${name} 顺延年不算落点`, stageOfExamYear(natal, mid + 1), null);
+  }
+  // 8/31 是分界：8-31 当年入学，9-1 顺延一年
+  const civil = (m, d) => ({ year: 2000, month: m, day: d });
+  eq('8-31 出生当年入学', examYearOf(civil(8, 31), 'middle'), 2015);
+  eq('9-1 出生顺延一年', examYearOf(civil(9, 1), 'middle'), 2016);
+  eq('缺月日退回出生年 + 6 入学', enrollYearOf({ year: 2000 }), 2006);
+
+  // 源码守卫：两处都不许再手写「出生年 + 15 / + 18」
+  for (const f of ['bagua-profile.js', 'bagua-year.js']) {
+    const src = fs.readFileSync(new URL('../engine/' + f, import.meta.url), 'utf8');
+    ok(`${f} 不再手写出生年+15/18`, !/birthYear \+ 15|birth \+ 15|birthYear \+ 18|birth \+ 18/.test(src));
+  }
 }

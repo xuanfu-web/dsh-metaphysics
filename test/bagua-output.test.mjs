@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { ok, eq } from './_harness.mjs';
 import { apply } from '../index.js';
 import { compute } from '../engine/index.js';
+import { examYearOf } from '../engine/school-year.js';
 
 const target = JSON.parse(fs.readFileSync('test/fixtures/bagua/target-chart.json', 'utf8')).args;
 const tools = [];
@@ -27,7 +28,8 @@ const text = (a, v) => chart.output.render(a, v).map((x) => x.text).join('\n');
   ok('auto 挂上 years', !!r.bagua && !!r.bagua.years && !r.baguaError, r.baguaError || '');
   const y = r.bagua.years;
   const birth = compute(target).input.civil.year;
-  eq('auto 起点＝出生年+15', y.from, birth + 15);
+  // 起点＝中考年（按入学截止日推，生日在 8/31 后会晚一年），不再写死出生年 + 15
+  eq('auto 起点＝中考年', y.from, examYearOf(compute(target), 'middle') ?? birth + 15);
   eq('auto 区间长度可复算', y.items.length, y.to - y.from + 1);
   eq('逐年卡与区间对齐', y.items[0].year, y.from);
   eq('末年为今年', y.items[y.items.length - 1].year, y.to);

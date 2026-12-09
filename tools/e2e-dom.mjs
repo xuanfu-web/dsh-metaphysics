@@ -848,6 +848,27 @@ for (const t of TABS) {
 
   // 清空入口：点掉后存储与提示一起消失
   await openBazi('1990-05-12', '14:30');
+
+  // 导出：只验「存储能转成台账 facts」与按钮在位——真下载在无头里拦不到，
+  // 拦不到就别假装验了，转成 facts 这一步才是会出错的地方。
+  const exp8 = await p8.evaluate(() => {
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem('mp.verify.v1') || '{}'); } catch (e) { raw = {}; }
+    if (!window.Engine || !window.Engine.exportCases) return { built: false };
+    const dump = window.Engine.exportCases(raw, { at: '2026-12-09' });
+    return {
+      built: true, cases: dump.cases.length, confirmed: dump.summary.confirmed,
+      carriesRows: dump.cases.some((c) => 'rows' in c),
+      kinds: [...new Set(dump.cases.flatMap((c) => c.facts.map((f) => f.kind)))],
+    };
+  });
+  ok(exp8.built, '单页 · 分块里带 exportCases');
+  ok(exp8.cases === 1 && exp8.confirmed >= 1, '单页 · 导出把勾选转成 facts', JSON.stringify(exp8));
+  ok(!exp8.carriesRows, '单页 · 导出不夹带整张盘', JSON.stringify(exp8));
+  ok((exp8.kinds || []).length > 0 && exp8.kinds.every((k) => ['career', 'wealth', 'love', 'move', 'health', 'other'].includes(k)),
+    '单页 · 导出的事实类别合法', JSON.stringify(exp8.kinds));
+  ok((await p8.locator('#out [data-exportpast]').count()) === 1, '单页 · 有「导出核对记录」按钮');
+
   const clr = p8.locator('#out [data-clrpast]');
   ok((await clr.count()) === 1, '单页 · 有「清空已存」按钮');
   if (await clr.count()) {

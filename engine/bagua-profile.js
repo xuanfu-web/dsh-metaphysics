@@ -11,6 +11,7 @@
 import { relationsWithPillars } from './bagua-relate.js';
 import { ziweiIndexOf, toneOfPalace } from './bagua-ziwei.js';
 import { yearContext, PILLARS, shangYinOf } from './bagua-year.js';
+import { enrollYearOf, examYearOf } from './school-year.js';
 
 const DESTRUCTIVE = new Set(['冲', '刑', '自刑', '害', '破', '克']);
 const YIN = new Set(['正印', '偏印']);
@@ -208,16 +209,16 @@ export function hasWenShu(facts, ctx) {
   return natalSign || yearSign;
 }
 
+// 入学截止日与考运年只在 engine/school-year.js 定义一次（bagua-year 的 examBlock 也从那里取）。
+export { enrollYearOf, examYearOf };
+
 /**
- * 考运节点年（学年制）：中考＝出生年+15、高考＝出生年+18。
- * 顺延判据（写死，按 v7 原意）：**无文书象则顺延一年**；记 shifted/originalYear。
+ * 考运节点年 + 顺延判据（写死，按 v7 原意）：**无文书象则顺延一年**；记 shifted/originalYear。
  * 本命与流年任一处有象即不延——否则 1997 盘高考（2015 流年无印但本命文昌在月、官印相生）
  * 会被误延到 2016，与 v7 示例「1997 生→高考 2015」直接冲突。
  */
 export function examNodeYear(natal, stage, natalArgs, facts) {
-  const birth = birthYearOf(natal);
-  if (!birth) return null;
-  const base = stage === 'middle' ? birth + 15 : stage === 'high' ? birth + 18 : null;
+  const base = examYearOf(natal, stage);
   if (!base) return null;
   const args = natalArgs || natalInputArgs(natal);
   const f = facts || educationFacts(natal);
@@ -247,7 +248,9 @@ export function postgradWindow(natal, stage, natalArgs) {
   return {
     stage, from, to, ages: [from - birth, to - birth], years: rows, yinRun,
     evidence: [
-      `${from}–${to} 岁（${from}–${to} 年）`,
+      // 这里原来把年份当岁印（「2012–2015 岁（2012–2015 年）」），
+      // interpret.js 另写了一遍格式化才没露出来——两处各写一遍的两个数，坏了一个也看不见。
+      `${from - birth}–${to - birth} 岁（${from}–${to} 年）`,
       rows.length ? `区间大运：${[...new Set(rows.map((r) => r.dayun))].join('/')}` : '区间大运未取',
       yinRun ? '关系里可见印星，可续读' : '未见印星互动，续读多靠自己调剂',
     ],
@@ -342,7 +345,8 @@ export function screenChildhood(natal, opts = {}) {
   const birth = birthYearOf(natal);
   if (!birth) return null;
   const node = examNodeYear(natal, 'middle', args);
-  const to = node ? node.year : birth + 15;
+  // 终点就是中考年（顺延则晚一年）；examYearOf 缺月日也有值，不再需要「出生年 + 15」的兜底
+  const to = node ? node.year : examYearOf(natal, 'middle');
   const rows = [];
   for (let y = birth; y <= to; y += 1) {
     const c = yearContext(natal, y, args);

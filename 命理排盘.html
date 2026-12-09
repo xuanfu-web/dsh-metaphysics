@@ -891,7 +891,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：258 个测试文件 / 22877 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：259 个测试文件 / 22964 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -8457,9 +8457,28 @@ const MARRIAGE_THRESHOLDS = Object.freeze({
   window: 2,
   bind: 3,
   strong: 4,
+  /**
+   * 临界带：分数离进窗口线不到这个数，就是「临界」。
+   * 台账层 A-5 的消融摆着：C01 阈值 2.0 给 2030、2.5 给 2032，C10 从 2026 跳到 2033。
+   * 结论对阈值这么敏感时，硬给一个年份是在装准；标出「临界」，让读者知道换个权重就会变。
+   */
+  criticalMargin: 0.5,
   /** 两个体系的首年相差不超过这几年，算「同向」。超过就并列摆出来，不做取舍。 */
   agreeYears: 2,
 });
+
+/** 离进窗口线还有多少分（负数表示还没进，不会出现在窗口里） */
+function marginOfScore(score) {
+  const n = Number(score);
+  if (!Number.isFinite(n)) return null;
+  return Math.round((n - MARRIAGE_THRESHOLDS.window) * 10) / 10;
+}
+
+/** 分数进窗口了，但是贴着线进的：阈值或权重一动，这一年就可能掉出去。 */
+function isCriticalScore(score) {
+  const m = marginOfScore(score);
+  return m !== null && m >= 0 && m < MARRIAGE_THRESHOLDS.criticalMargin;
+}
 
 /**
  * 规则制 / 宫位制的映射表：产者把自己的 kind 翻成统一词。
@@ -8547,7 +8566,7 @@ function compareVerdicts(sources, fromYear) {
 
 // 单行 default export：分块打包器按行剥 `export default { … };`，跨行会把花括号留下变成语法错。
 
-return { MARRIAGE_VERDICTS, MARRIAGE_VERDICT_TEXT, MARRIAGE_VERDICT_SHORT, MARRIAGE_THRESHOLDS, VERDICT_BY_KIND, verdictOfKind, verdictOfScore, tagVerdicts, firstYear, compareVerdicts };
+return { MARRIAGE_VERDICTS, MARRIAGE_VERDICT_TEXT, MARRIAGE_VERDICT_SHORT, MARRIAGE_THRESHOLDS, marginOfScore, isCriticalScore, VERDICT_BY_KIND, verdictOfKind, verdictOfScore, tagVerdicts, firstYear, compareVerdicts };
 })();
 
 __mods.marriage = (function () {
@@ -8568,7 +8587,7 @@ __mods.marriage = (function () {
 const { STEMS, BRANCHES } = (__mods.calendar || {});
 const { tenGod } = (__mods.bazi || {});
 const { fail } = (__mods.fail || {});
-const { MARRIAGE_THRESHOLDS, MARRIAGE_VERDICT_SHORT, verdictOfScore } = (__mods['marriage-verdict'] || {});
+const { MARRIAGE_THRESHOLDS, MARRIAGE_VERDICT_SHORT, verdictOfScore, marginOfScore, isCriticalScore } = (__mods['marriage-verdict'] || {});
 
 const SPOUSE_GODS = { male: ['正财', '偏财'], female: ['正官', '七杀'] };
 
@@ -8820,6 +8839,9 @@ function buildMarriage(chart, opts = {}) {
           verdict,
           verdictText: MARRIAGE_VERDICT_SHORT[verdict] || '',
           kind: score >= MARRIAGE_THRESHOLDS.strong ? '最容易动' : score >= MARRIAGE_THRESHOLDS.bind ? '容易动' : '有动静',
+          // 贴着进窗口线的年份：阈值一动就会掉出去，标出来而不是当定论
+          margin: marginOfScore(score),
+          critical: isCriticalScore(score),
           past: nowYear > 0 && year < nowYear,
           conflict,
           reasons,
@@ -8878,9 +8900,14 @@ function buildMarriage(chart, opts = {}) {
   lines.push(`${starLine}；日支${dayBranch}${palaceHidden.tenGod ? `坐${palaceHidden.tenGod}` : ''}，${spousePortrait.relation}。`);
   const future = picked.filter((w) => !w.past);
   const pastOnes = picked.filter((w) => w.past);
-  const fmt = (w) => `${w.year}（周岁 ${w.age}，${w.verdictText || w.kind}）`;
+  const fmt = (w) => `${w.year}（周岁 ${w.age}，${w.verdictText || w.kind}${w.critical ? '·临界' : ''}）`;
   if (future.length) {
-    lines.push(`往后看，最容易动的是 ${future.slice(0, 3).map(fmt).join('、')}${pastOnes.length ? `；此前 ${pastOnes.map((w) => w.year).join('、')} 也有过动静` : ''}，这几个年份前后多留意身边的人。`);
+    // 「临界」的说明并进这一句，不另起一行——人话段有句数上限（测试守着 3–5 句），
+    // 为一句可靠性标注多占一行，等于把正文挤没了。
+    const crit = future.some((w) => w.critical)
+      ? '（标「临界」的年份分数只贴着进窗口线，权重一动就挪到前后一两年，当提醒、别当定论）'
+      : '';
+    lines.push(`往后看，最容易动的是 ${future.slice(0, 3).map(fmt).join('、')}${pastOnes.length ? `；此前 ${pastOnes.map((w) => w.year).join('、')} 也有过动静` : ''}${crit}，这几个年份前后多留意身边的人。`);
   } else if (pastOnes.length) {
     lines.push(`此前 ${pastOnes.map(fmt).join('、')} 有过动静；到 ${toAge} 岁之前没有更强的信号，等大运换步再看。`);
   } else {
@@ -33356,8 +33383,74 @@ function mergeMarks(prev, next) {
   return out;
 }
 
+// ── 导出给准确度台账（层 B）────────────────────────────────────
+//
+// 勾选只在浏览器里，台账在仓库里，两边不通就等于白核对。这里把记录转成
+// `test/fixtures/accuracy-cases.json` 认得的 facts：
+//   准 → confirmed（进分母）  不确定 → unverified（留档，不进分母）
+//   不准 → denied（这年盘说有、实际没有，单独记，不混进命中率）
+// 只搬「用户说过的话」，不补任何推断——日期、地点、事件全不带。
 
-return { RECORD_VERSION, MARK_TEXT, themeGroupOf, normalizeMarks, buildRecord, digestsOf, recordSummary, reusable, marksFrom, mergeMarks };
+const KIND_OF_GROUP = {
+  事业: 'career', 财运: 'wealth', 感情: 'love', 变动: 'move', 健康: 'health', 其他: 'other',
+};
+
+/** 一条记录 → 事实 / 否认两组；没勾过的年份不出现 */
+function recordFacts(record) {
+  const rows = record && Array.isArray(record.rows) ? record.rows : [];
+  const facts = [];
+  const denied = [];
+  rows.forEach((r) => {
+    const year = yearOf(r && r.year);
+    if (!year) return;
+    const kind = KIND_OF_GROUP[r.group || themeGroupOf(r.theme)] || 'other';
+    const note = String((r && r.theme) || '');
+    if (r.mark === 'yes') facts.push({ year, kind, certainty: 'confirmed', note });
+    else if (r.mark === 'unsure') facts.push({ year, kind, certainty: 'unverified', note });
+    else if (r.mark === 'no') denied.push({ year, kind, note });
+  });
+  return { facts, denied };
+}
+
+/** 一条记录 → 台账里的一盘（字段名对齐 accuracy-cases：address 记作 place） */
+function toFactCase(record) {
+  const rec = record && typeof record === 'object' ? record : {};
+  const { facts, denied } = recordFacts(rec);
+  const birth = rec.birth && typeof rec.birth === 'object' ? rec.birth : {};
+  return {
+    id: String(rec.shortId || ''),
+    birth: {
+      datetime: String(birth.datetime || ''),
+      gender: String(birth.gender || ''),
+      place: String(birth.address || ''),
+    },
+    facts,
+    denied,
+    at: String(rec.at || ''),
+  };
+}
+
+/** 整个存储 → 一份可回填的导出；只保留真有事实的盘，空记录不占位 */
+function exportCases(map, opts = {}) {
+  const src = map && typeof map === 'object' ? map : {};
+  const cases = Object.keys(src)
+    .map((k) => toFactCase(src[k]))
+    .filter((c) => c.facts.length > 0)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const confirmed = cases.reduce((a, c) => a + c.facts.filter((f) => f.certainty === 'confirmed').length, 0);
+  const unverified = cases.reduce((a, c) => a + c.facts.filter((f) => f.certainty === 'unverified').length, 0);
+  const denied = cases.reduce((a, c) => a + c.denied.length, 0);
+  return {
+    v: RECORD_VERSION,
+    source: 'mp.verify.v1',
+    generatedAt: String((opts && opts.at) || ''),
+    summary: { cases: cases.length, confirmed, unverified, denied },
+    cases,
+  };
+}
+
+
+return { RECORD_VERSION, MARK_TEXT, themeGroupOf, normalizeMarks, buildRecord, digestsOf, recordSummary, reusable, marksFrom, mergeMarks, KIND_OF_GROUP, recordFacts, toFactCase, exportCases };
 })();
 
 __mods.verify = (function () {
@@ -42627,7 +42720,7 @@ const { interpret, DIRECTIONS, DIRECTION_DEFAULT, baguaSections } = (__mods.inte
 const { followup, askPrompt } = (__mods.followup || {});
 const { crossCheck, crossText, crossSection } = (__mods.crosscheck || {});
 const { pastSignals, verifyFit } = (__mods.verify || {});
-const { buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf } = (__mods['verify-record'] || {});
+const { buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP } = (__mods['verify-record'] || {});
 const { rectifyBirth } = (__mods.rectify || {});
 const { buildAlmanac } = (__mods.almanac || {});
 const { buildZeri } = (__mods.zeri || {});
@@ -45041,7 +45134,7 @@ const { factHeadline } = (__mods.headline || {});
 
 
 
-return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
+return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, DIRECTIONS, DIRECTION_DEFAULT, BRIGHTNESS, flowOf, buildFullRead, buildZiweiFullRead, buildOverview, parseDateTime, geocodeAddress, resolveAddress, buildBazi, buildLiuyao, tossLines, followup, askPrompt, pastSignals, verifyFit, buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP, rectifyBirth, crossCheck, crossText, crossSection, buildAlmanac, buildZeri, buildChenggu, buildXiaoliuren, buildQian, buildGuanyin, buildStar, buildConvert, buildTrend, buildFengshui, buildName, buildMarriage, buildFacets, buildConstitution, buildWuyunliuqi, buildTaiyi, buildTrace, traceMarkdown, encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys, askLink, parseAskLink, formOf, restNote, askPackages, buildEventPrompt, ASK_KINDS, chartFingerprint, shadowSnapshot, shadowDiff, compute, interpretText, caliberCompare, normalizeLongitudes, renderText };
 })();
 
 window.Engine = __mods.index;
@@ -46401,6 +46494,7 @@ window.__MP_VER = "0.90.4";
 .mp-mar-y{font-size:12px;padding:2px 9px;border:1px solid color-mix(in srgb,var(--red) 38%,var(--line));border-radius:99px;color:var(--ink)}
 .mp-mar-y em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:4px}
 .mp-mar-y.past{opacity:.5}
+.mp-mar-y.crit{border-style:dashed}
 .mp-mar-key{margin:-1px 0 7px;font-size:11px;line-height:1.6;color:var(--muted)}
 .mp-mar-lines{margin:0;padding-left:18px;font-size:12.5px;line-height:1.85;color:var(--ink2)}
 .mp-mar-b{margin-top:7px;font-size:11px;color:var(--muted)}
@@ -49136,10 +49230,11 @@ h3.mp-env-adv-h{display:block}
     const marHTML = marOpt ? (() => {
       const m = marOpt;
       const chips = (m.windows || []).map((w) =>
-        `<span class="mp-mar-y${w.past ? ' past' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.verdictText ? `${w.verdictText}·` : ''}周岁 ${w.age}</em></span>`).join('');
+        `<span class="mp-mar-y${w.past ? ' past' : ''}${w.critical ? ' crit' : ''}" title="${esc(`${w.ganzhi}年 · ${w.dayun ? w.dayun + '运 · ' : ''}${w.critical ? `分数 ${w.score}，只高出进窗口线 ${w.margin} 分，换权重会跳年 · ` : ''}${(w.reasons || []).join('；')}`)}">${w.year}<em>${w.verdictText ? `${w.verdictText}·` : ''}周岁 ${w.age}${w.critical ? ' · 临界' : ''}</em></span>`).join('');
       // 三档是同一套词（engine/marriage-verdict.js）：以前只写「最容易动 / 有动静」，
       // 读者分不清哪年是成、哪年是散，也分不清「动」是不是「成」。
-      const keys = `<div class="mp-mar-key">成＝明确落定（定关系 / 见家长 / 结婚）；散＝断裂或异地；动＝只被引动，方向未定</div>`;
+      // 「临界」不是第四档，是「这一年贴线进窗口，阈值一动就跳年」的可靠性标注。
+      const keys = `<div class="mp-mar-key">成＝明确落定（定关系 / 见家长 / 结婚）；散＝断裂或异地；动＝只被引动，方向未定；临界＝分数贴着进窗口线，换权重会跳年</div>`;
       return `<section class="mp-mar" aria-label="婚姻">
         <div class="mp-mar-h"><b>婚姻</b><i class="mp-mar-tag">${esc((m.type && m.type.label) || '')}</i></div>
         <div class="mp-mar-yrs">${chips || '<span class="pp-dim">20–45 岁未见明显动婚年份</span>'}</div>
@@ -56390,7 +56485,39 @@ if (window.__MP_FULL) window.__MP_FULL.install();
       ${rows.map(row).join('')}
       <div class="mp-verify-foot"><button type="button" class="mp-btn ghost" data-calfit="1">算贴合度</button>
       <span id="fitout" class="mp-verify-fit">${pastFit ? `命中 ${pastFit.yes}/${pastFit.answered}（${pastFit.level}）：${pastFit.advice}` : ''}</span>
-      ${rec ? '<button type="button" class="mp-btn ghost" data-clrpast="1">清空已存</button>' : ''}</div></div>`;
+      ${rec ? '<button type="button" class="mp-btn ghost" data-clrpast="1">清空已存</button>' : ''}
+      ${rec ? '<button type="button" class="mp-btn ghost" data-exportpast="1">导出核对记录</button>' : ''}</div></div>`;
+  }
+
+  /**
+   * 导出核对记录：勾选只在浏览器里，台账在仓库里，两边不通就等于白核对。
+   * 导出的是 facts（准=confirmed / 不确定=unverified / 不准=denied），不是整张盘。
+   */
+  function exportVerify(btn) {
+    const idle = btn.textContent;
+    const done = (msg) => {
+      btn.textContent = msg;
+      setTimeout(() => { btn.textContent = idle; }, 2000);
+    };
+    const dump = window.Engine.exportCases
+      ? window.Engine.exportCases(readVerifyMap(), { at: new Date().toISOString().slice(0, 10) })
+      : null;
+    if (!dump || !dump.cases.length) { done('还没有勾选'); return; }
+    const text = JSON.stringify(dump, null, 2);
+    try {
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `烛微核对记录-${dump.summary.confirmed}条.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      done(`已导出 ${dump.summary.confirmed} 条`);
+    } catch (e) {
+      // 宿主不让下载就退回复制：至少别让人拿不到自己的勾选
+      copyPlain(btn, text, idle);
+    }
   }
 
   function rectifyHTML() {
@@ -57819,6 +57946,8 @@ if (window.__MP_FULL) window.__MP_FULL.install();
         const vb = el('vbox'); if (vb) vb.innerHTML = verifyHTML();
         return;
       }
+      const ex = e.target && e.target.closest ? e.target.closest('[data-exportpast]') : null;
+      if (ex) { exportVerify(ex); return; }
       const cf = e.target && e.target.closest ? e.target.closest('[data-calfit]') : null;
       if (cf) {
         if (last && last.r && last.r.past && window.Engine.verifyFit) {

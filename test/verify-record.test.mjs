@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {
   buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, mergeMarks,
   themeGroupOf, digestsOf, RECORD_VERSION, MARK_TEXT,
+  recordFacts, toFactCase, exportCases,
 } from '../engine/verify-record.js';
 import { verifyFit } from '../engine/verify.js';
 import { compute } from '../engine/index.js';
@@ -169,4 +170,48 @@ const ROWS = [
   ok('面板链有清空入口', /clearPast/.test(app) && /清空已存/.test(app));
   ok('独立页有清空入口', /data-clrpast/.test(web) && /清空已存/.test(web));
   eq('标记文案只有三档', Object.keys(MARK_TEXT).sort(), ['no', 'unsure', 'yes']);
+}
+
+// ── 导出给准确度台账（层 B）──────────────────────────────────
+// 勾选留在浏览器里、台账在仓库里，两边不通就等于白核对。这一组只验「搬得干净」：
+// 准→confirmed、不确定→unverified、不准→denied，且不夹带整张盘的任何字段。
+{
+  const rec = buildRecord({
+    shortId: 'abc123', input: { datetime: '1990-05-12T14:30', gender: 'male', address: '上海' },
+    rows: ROWS, marks: { 2021: 'yes', 2022: 'no', 2023: 'unsure' }, at: '2026-12-09',
+  });
+  const { facts, denied } = recordFacts(rec);
+  eq('准 → confirmed', facts.filter((f) => f.certainty === 'confirmed').map((f) => f.year), [2021]);
+  eq('不确定 → unverified', facts.filter((f) => f.certainty === 'unverified').map((f) => f.year), [2023]);
+  eq('不准 → denied，不混进事实', denied.map((d) => d.year), [2022]);
+  eq('没勾的年份不出现', facts.length + denied.length, 3);
+  ok('导出只带已知 kind', facts.concat(denied).every((f) => ['career', 'wealth', 'love', 'move', 'health', 'other'].includes(f.kind)),
+    JSON.stringify(facts.concat(denied).map((f) => f.kind)));
+  ok('事实不带整行', facts.every((f) => !('ganzhi' in f) && !('tier' in f) && !('mark' in f)));
+
+  const one = toFactCase(rec);
+  eq('case id 用盘指纹', one.id, 'abc123');
+  eq('地址字段对齐台账的 place', one.birth.place, '上海');
+  ok('case 不带 rows（不搬整张盘）', !('rows' in one), Object.keys(one).join(','));
+  eq('certainty 只三档', [...new Set(facts.concat(denied).map((f) => f.certainty || 'denied'))].sort().join(','), 'confirmed,denied,unverified');
+
+  // 空记录（一条没勾）不进导出，免得台账里多出一堆空盘
+  const empty = buildRecord({ shortId: 'zzz', input: {}, rows: ROWS, marks: {} });
+  const dump = exportCases({ abc123: rec, zzz: empty }, { at: '2026-12-09' });
+  eq('只导出有事实的盘', dump.cases.map((c) => c.id), ['abc123']);
+  eq('摘要数确认事实', dump.summary.confirmed, 1);
+  eq('摘要数不确定', dump.summary.unverified, 1);
+  eq('摘要数否认', dump.summary.denied, 1);
+  eq('导出版本号跟记录一致', dump.v, RECORD_VERSION);
+  eq('空 map 导出空数组', exportCases({}).cases.length, 0);
+  eq('非对象入参不炸', exportCases(null).cases.length, 0);
+}
+
+// 两链都要有导出入口，否则只有一边能用
+{
+  const app = read('src/app.js');
+  const web = read('src/web-ui.js');
+  ok('面板链有导出入口', /exportVerify/.test(app) && /导出核对记录/.test(app));
+  ok('独立页有导出入口', /exportVerify/.test(web) && /data-exportpast/.test(web));
+  ok('两链都走同一个导函数', /Engine\.exportCases/.test(app) && /window\.Engine\.exportCases/.test(web));
 }

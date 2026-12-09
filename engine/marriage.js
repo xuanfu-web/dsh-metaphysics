@@ -15,7 +15,7 @@
 import { STEMS, BRANCHES } from './calendar.js';
 import { tenGod } from './bazi.js';
 import { fail } from './fail.js';
-import { MARRIAGE_THRESHOLDS, MARRIAGE_VERDICT_SHORT, verdictOfScore } from './marriage-verdict.js';
+import { MARRIAGE_THRESHOLDS, MARRIAGE_VERDICT_SHORT, verdictOfScore, marginOfScore, isCriticalScore } from './marriage-verdict.js';
 
 const SPOUSE_GODS = { male: ['正财', '偏财'], female: ['正官', '七杀'] };
 
@@ -267,6 +267,9 @@ export function buildMarriage(chart, opts = {}) {
           verdict,
           verdictText: MARRIAGE_VERDICT_SHORT[verdict] || '',
           kind: score >= MARRIAGE_THRESHOLDS.strong ? '最容易动' : score >= MARRIAGE_THRESHOLDS.bind ? '容易动' : '有动静',
+          // 贴着进窗口线的年份：阈值一动就会掉出去，标出来而不是当定论
+          margin: marginOfScore(score),
+          critical: isCriticalScore(score),
           past: nowYear > 0 && year < nowYear,
           conflict,
           reasons,
@@ -325,9 +328,14 @@ export function buildMarriage(chart, opts = {}) {
   lines.push(`${starLine}；日支${dayBranch}${palaceHidden.tenGod ? `坐${palaceHidden.tenGod}` : ''}，${spousePortrait.relation}。`);
   const future = picked.filter((w) => !w.past);
   const pastOnes = picked.filter((w) => w.past);
-  const fmt = (w) => `${w.year}（周岁 ${w.age}，${w.verdictText || w.kind}）`;
+  const fmt = (w) => `${w.year}（周岁 ${w.age}，${w.verdictText || w.kind}${w.critical ? '·临界' : ''}）`;
   if (future.length) {
-    lines.push(`往后看，最容易动的是 ${future.slice(0, 3).map(fmt).join('、')}${pastOnes.length ? `；此前 ${pastOnes.map((w) => w.year).join('、')} 也有过动静` : ''}，这几个年份前后多留意身边的人。`);
+    // 「临界」的说明并进这一句，不另起一行——人话段有句数上限（测试守着 3–5 句），
+    // 为一句可靠性标注多占一行，等于把正文挤没了。
+    const crit = future.some((w) => w.critical)
+      ? '（标「临界」的年份分数只贴着进窗口线，权重一动就挪到前后一两年，当提醒、别当定论）'
+      : '';
+    lines.push(`往后看，最容易动的是 ${future.slice(0, 3).map(fmt).join('、')}${pastOnes.length ? `；此前 ${pastOnes.map((w) => w.year).join('、')} 也有过动静` : ''}${crit}，这几个年份前后多留意身边的人。`);
   } else if (pastOnes.length) {
     lines.push(`此前 ${pastOnes.map(fmt).join('、')} 有过动静；到 ${toAge} 岁之前没有更强的信号，等大运换步再看。`);
   } else {

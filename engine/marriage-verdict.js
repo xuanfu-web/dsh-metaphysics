@@ -32,9 +32,28 @@ export const MARRIAGE_THRESHOLDS = Object.freeze({
   window: 2,
   bind: 3,
   strong: 4,
+  /**
+   * 临界带：分数离进窗口线不到这个数，就是「临界」。
+   * 台账层 A-5 的消融摆着：C01 阈值 2.0 给 2030、2.5 给 2032，C10 从 2026 跳到 2033。
+   * 结论对阈值这么敏感时，硬给一个年份是在装准；标出「临界」，让读者知道换个权重就会变。
+   */
+  criticalMargin: 0.5,
   /** 两个体系的首年相差不超过这几年，算「同向」。超过就并列摆出来，不做取舍。 */
   agreeYears: 2,
 });
+
+/** 离进窗口线还有多少分（负数表示还没进，不会出现在窗口里） */
+export function marginOfScore(score) {
+  const n = Number(score);
+  if (!Number.isFinite(n)) return null;
+  return Math.round((n - MARRIAGE_THRESHOLDS.window) * 10) / 10;
+}
+
+/** 分数进窗口了，但是贴着线进的：阈值或权重一动，这一年就可能掉出去。 */
+export function isCriticalScore(score) {
+  const m = marginOfScore(score);
+  return m !== null && m >= 0 && m < MARRIAGE_THRESHOLDS.criticalMargin;
+}
 
 /**
  * 规则制 / 宫位制的映射表：产者把自己的 kind 翻成统一词。
