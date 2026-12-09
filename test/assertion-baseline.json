@@ -1,6 +1,6 @@
 {
   "note": "各测试文件的 PASS 条数基线；少于基线即失败。更新请跑 node tools/check-assertions.mjs --update 并在提交信息里说明理由。",
-  "total": 22742,
+  "total": 22756,
   "files": {
     "a11y-semantic.test.mjs": {
       "pass": 26,
@@ -859,7 +859,7 @@
       "fail": 0
     },
     "timing.test.mjs": {
-      "pass": 40,
+      "pass": 54,
       "fail": 0
     },
     "tongguan.test.mjs": {

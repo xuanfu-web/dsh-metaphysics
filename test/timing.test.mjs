@@ -1,11 +1,15 @@
 // 年龄轴与应期：三套口径混用是全项目最大的口径债，这里把每一处都钉住。
 // 钉的是「换算规则」，不是某个盘的结论——所以用例全部用手算能验的整数。
 import { ok, eq } from './_harness.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as Engine from '../engine/index.js';
 import {
-  AGE_CONVENTIONS, ageAtDate, ageAtYear, solarAgeSpan, dayunListOf,
+  AGE_CONVENTIONS, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunListOf,
   dayunStartYear, driftOf, driftReport, windowOf, mergeNearby, buildTimeline,
 } from '../engine/timing.js';
+
+const root = path.resolve(import.meta.dirname, '..');
 
 const birth = { year: 1990, month: 5, day: 12 };
 
@@ -71,3 +75,42 @@ ok('大运节点带来源标记', tl.events.every((e) => Array.isArray(e.sourceI
 const withClaim = buildTimeline({ r, nowYear: 2026, claims: [{ id: 'c1', domain: 'love', title: '关系', window: { primary: 2030 }, confidence: 72, source: [{ type: 'judge' }] }] });
 eq('claim 接进同一根轴', withClaim.events.filter((e) => e.kind === 'claim').length, 1);
 eq('claim 没给 range 时按置信度补', withClaim.events.find((e) => e.kind === 'claim').range, [2029, 2031]);
+
+// —— ageAxis：展示层只从这里取，一次给齐三种年龄 ——
+const axis = ageAxis(2026, birth);
+eq('ageAxis 虚岁', axis.zhxu, 37);
+eq('ageAxis 周岁（生日当天）', axis.solar, 36);
+eq('ageAxis 年初周岁', axis.jan1, 35);
+ok('虚岁恒等于周岁 + 1', axis.zhxu === axis.solar + 1);
+ok('年初周岁只比周岁小 0 或 1', [0, 1].includes(axis.solar - axis.jan1), `差 ${axis.solar - axis.jan1}`);
+eq('缺出生年时三个都是 null', ageAxis(2026, {}), { zhxu: null, solar: null, jan1: null });
+
+// —— 紫微大限：两个模块必须选到同一格 ——
+// C03（1985-02-04 23:30）是边界盘：2026 年虚岁 42、周岁 41，正好跨在大限接缝上，
+// 修复前 full-read 用周岁选到 32–41、envelope 用虚岁选到 42–51，用户两处看到两个「当前大限」。
+const c03 = { datetime: '1985-02-04T23:30', gender: 'female', place: '上海', trueSolar: true, lateZi: false };
+const z3 = Engine.compute({ system: 'ziwei', ...c03 });
+const dxList = z3.daxianList || [];
+const pickDx = (age) => dxList.find((d) => Array.isArray(d.ages) && age >= d.ages[0] && age <= d.ages[1]) || null;
+const axis3 = ageAxis(2026, { year: 1985, month: 2, day: 4 });
+const dxZhxu = pickDx(axis3.zhxu);
+const dxSolar = pickDx(axis3.solar);
+ok('C03 的虚岁与周岁确实跨大限（否则这条测不到）',
+  !!(dxZhxu && dxSolar && dxZhxu.ages[0] !== dxSolar.ages[0]),
+  `虚岁 ${axis3.zhxu}→${dxZhxu && dxZhxu.ages} / 周岁 ${axis3.solar}→${dxSolar && dxSolar.ages}`);
+
+const b3 = Engine.compute({ system: 'bazi', ...c03 });
+const fr3 = Engine.buildFullRead(b3, { zw: z3, asOf: '2026-12-09' });
+const fr3Text = JSON.stringify(fr3);
+ok('全解的大限取虚岁那一格',
+  fr3Text.includes(`大限 ${dxZhxu.ages[0]}–${dxZhxu.ages[1]}`),
+  `期望 大限 ${dxZhxu.ages[0]}–${dxZhxu.ages[1]}`);
+ok('全解不再出现周岁那一格',
+  !fr3Text.includes(`大限 ${dxSolar.ages[0]}–${dxSolar.ages[1]} ·`),
+  `不该出现 大限 ${dxSolar.ages[0]}–${dxSolar.ages[1]}`);
+
+// —— 源码守卫：年龄一律从 timing.js 取，别处不许再手写减法 ——
+for (const f of ['full-read.js', 'trend.js', 'envelope.js', 'overview.js', 'bagua-events.js']) {
+  const src = fs.readFileSync(path.join(root, 'engine', f), 'utf8');
+  ok(`${f} 从 timing.js 取年龄`, /from '\.\/timing\.js'/.test(src));
+}

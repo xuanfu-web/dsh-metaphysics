@@ -12,6 +12,8 @@
 import { yearContext } from './bagua-year.js';
 import { tenGod } from './bazi.js';
 import { SCENE_OF_GUA } from './bagua-lexicon.js';
+// 年龄分档（未成年 / 学生 / 成人）只要年份差，走统一口径的 solar，不手写减法。
+import { ageAtYear } from './timing.js';
 
 export const PROB = ['高', '中', '低'];
 export const SCALE = ['大', '中', '小'];
@@ -126,7 +128,7 @@ export function eventsOfYear(natal, ctx, facts = {}) {
   const tg = tenGod(natal.pillars.day.stem, stem);
   const caiYong = !facts.caiAvoid;
   const birthYear = natal.input && natal.input.civil ? natal.input.civil.year : null;
-  const age = birthYear ? ctx.year - birthYear : null;
+  const age = birthYear ? ageAtYear(ctx.year, { year: birthYear }, 'solar') : null;
   const unknownAge = age === null;
   const minor = unknownAge ? false : age < ADULT;
   const student = unknownAge ? true : age < STUDENT_MAX;

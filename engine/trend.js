@@ -7,6 +7,8 @@ import { buildBazi, HIDDEN_STEMS, tenGod } from './bazi.js';
 import { bool } from './bool.js';
 import { ganzhiName, sexagenaryIndex, STEMS, BRANCHES } from './calendar.js';
 import { fail } from './fail.js';
+// K 线按虚岁标「第几限」，与紫微大限同轴；不再手写 startYear − birthYear + 1。
+import { ageAtYear } from './timing.js';
 
 // ── 十神计分表 ────────────────────────────────────────────────
 // 三张表各自求和接近 0，保证分数有正负双向起伏；符号随日主旺衰方向翻转：
@@ -69,12 +71,17 @@ function buildSegments(list, direction, birthYear, toAge) {
     years.push({ ganZhi: g.name, startYear: last.startYear + 10 });
     guard++;
   }
+  const birth = { year: birthYear };
   return years
-    .map((s, i) => ({
-      ganZhi: s.ganZhi,
-      startAge: s.startYear - birthYear + 1,
-      endAge: (years[i + 1] ? years[i + 1].startYear : s.startYear + 10) - birthYear,
-    }))
+    .map((s, i) => {
+      const nextYear = years[i + 1] ? years[i + 1].startYear : s.startYear + 10;
+      return {
+        ganZhi: s.ganZhi,
+        // 虚岁口径：与紫微大限一致（同一「第几限」在两处不能差一格）
+        startAge: ageAtYear(s.startYear, birth, 'zhxu'),
+        endAge: ageAtYear(nextYear, birth, 'zhxu') - 1,
+      };
+    })
     .filter((s) => s.startAge <= toAge);
 }
 

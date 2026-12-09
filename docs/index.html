@@ -890,7 +890,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     <h3>对拍：把典籍当期望值</h3>
     <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
-    <ul><li>测试：256 个测试文件 / 22742 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
+    <ul><li>测试：256 个测试文件 / 22756 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     
     <h3>已知边界（不猜）</h3>
     <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
@@ -14922,6 +14922,260 @@ function buildHepan(input) {
 return { tripleOf, buildHepan };
 })();
 
+__mods.timing = (function () {
+// 统一时间轴（0.90 M0）。
+//
+// 以前三处各算各的：
+//   · engine/full-read.js 用 `y - birthY` 当年龄、用 `birthY + startAge` 当年份；
+//   · engine/trend.js 已经踩过坑，改用 `fromDate` 的年份、年龄走虚岁；
+//   · engine/marriage.js 又是 `birthYear + age`。
+// 结果同一张盘在复盘、婚姻、健康里能差一年。这里把这三种口径收成一处，
+// 只做「算」，不改任何现有输出——谁切换过来由后续里程碑决定，台账先量差多少。
+//
+// 约定：本模块不读挂钟，nowYear 一律由调用方传入。
+
+const AGE_CONVENTIONS = Object.freeze(['zhxu', 'solar']);
+
+const num = (x) => {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+};
+
+const pick = (birth, key) => {
+  const n = num(birth && birth[key]);
+  return n === null ? null : n;
+};
+
+/**
+ * 从结果对象里抠出大运数组。
+ * 实测 `r.dayun` 是对象：`{ direction, rule, startAge, startAgeExact, toNextJieDays, jiao, list }`，
+ * 全部大运在 `list` 里；早期调用方也可能直接传数组，两种都认。
+ */
+function dayunListOf(r) {
+  const d = (r && r.dayun) || r || {};
+  if (Array.isArray(d)) return d;
+  if (Array.isArray(d.list)) return d.list;
+  if (Array.isArray(d.steps)) return d.steps;
+  return [];
+}
+
+/**
+ * 精确周岁：到某个具体日期为止过了几个生日。
+ * birth 只需要 year/month/day；date 的月日缺省按年内第一天算。
+ */
+function ageAtDate(date, birth) {
+  const by = pick(birth, 'year');
+  if (by === null) return null;
+  const y = num(date && date.year);
+  if (y === null) return null;
+  const bm = pick(birth, 'month') || 1;
+  const bd = pick(birth, 'day') || 1;
+  const m = num(date && date.month) || 1;
+  const d = num(date && date.day) || 1;
+  let age = y - by;
+  if (m < bm || (m === bm && d < bd)) age -= 1;
+  return age;
+}
+
+/**
+ * 某一年的年龄。两种口径都给，别混用：
+ *   zhxu  虚岁，= 年份 − 出生年 + 1（与流年表、K 线同一根轴）
+ *   solar 周岁，取「这一年生日当天」的值，= 年份 − 出生年
+ * 年内实际周岁会在这两个值之间跨一格，要看区间用 solarAgeSpan。
+ */
+function ageAtYear(year, birth, convention = 'zhxu') {
+  const by = pick(birth, 'year');
+  const y = num(year);
+  if (by === null || y === null) return null;
+  if (convention === 'solar') return y - by;
+  return y - by + 1;
+}
+
+/**
+ * 展示用的一次性读数：某一年这人的三种年龄同时给出，避免各处各取一个。
+ *
+ *   zhxu  虚岁 —— 紫微大限区间、民间说法，= 年份 − 出生年 + 1
+ *   solar 周岁（按生日当天） —— 八字「N 岁起运」、报告封面
+ *   jan1  年初周岁 —— 这一年里最小的周岁，判断「还没过生日」用
+ *
+ * 恒定关系：zhxu = solar + 1；jan1 ∈ {solar − 1, solar}。
+ * 两个体系的口径不同是流派差异，不是错——但**同一个体系内部只能有一种**，
+ * 所以紫微大限一律认 zhxu、八字大运一律认精确交运日（见 solar 注释）。
+ */
+function ageAxis(year, birth) {
+  const y = num(year);
+  const by = pick(birth, 'year');
+  if (y === null || by === null) return { zhxu: null, solar: null, jan1: null };
+  return {
+    zhxu: y - by + 1,
+    solar: y - by,
+    jan1: ageAtDate({ year: y, month: 1, day: 1 }, birth),
+  };
+}
+
+/** 这一年里周岁会经过的区间（1 月 1 日 → 12 月 31 日）。 */
+function solarAgeSpan(year, birth) {
+  const y = num(year);
+  const by = pick(birth, 'year');
+  if (y === null || by === null) return null;
+  return [y - by - 1, y - by];
+}
+
+/**
+ * 大运从哪一年开始：优先 fromDate（交运日期的精确表达），回退才用 birth + startAge。
+ * 回退时 approximated=true，台账会把它单列出来。
+ */
+function dayunStartYear(d, birth) {
+  const raw = d && d.fromDate != null ? String(d.fromDate) : '';
+  const y = num(raw.slice(0, 4));
+  if (y !== null && y > 1000) return { year: y, from: 'fromDate', approximated: false };
+  const by = pick(birth, 'year');
+  const sa = num(d && d.startAge);
+  if (by === null || sa === null) return { year: null, from: 'none', approximated: true };
+  return { year: by + sa, from: 'startAge', approximated: true };
+}
+
+/**
+ * 两种算法的差：旧写法 birth + startAge 减掉 fromDate 年份。
+ * delta > 0 表示旧写法把大运往后推了一年（复盘/婚姻/健康整体提前）。
+ */
+function driftOf(d, birth) {
+  const by = pick(birth, 'year');
+  const sa = num(d && d.startAge);
+  const exact = dayunStartYear(d, birth);
+  if (by === null || sa === null || exact.year === null) {
+    return { ganZhi: (d && d.ganzhi) || '', fromDateYear: exact.year, startAgeYear: null, delta: null };
+  }
+  return {
+    ganZhi: (d && d.ganzhi) || '',
+    fromDateYear: exact.year,
+    startAgeYear: by + sa,
+    delta: by + sa - exact.year,
+  };
+}
+
+/** 整条大运的漂移汇总，给台账用。 */
+function driftReport(dayun, birth) {
+  const list = dayunListOf(dayun);
+  const rows = list.map((d) => driftOf(d, birth));
+  const shifted = rows.filter((r) => r.delta);
+  return {
+    total: rows.length,
+    shifted: shifted.length,
+    maxAbs: rows.reduce((m, r) => Math.max(m, Math.abs(r.delta || 0)), 0),
+    rows,
+  };
+}
+
+/**
+ * 应期窗口：高置信只前后一年，低置信放到两年。
+ * 精度不够就放宽，不允许「就是这一年」。
+ */
+function windowOf(year, confidence) {
+  const y = num(year);
+  if (y === null) return null;
+  const conf = num(confidence);
+  const spread = conf !== null && conf >= 70 ? 1 : 2;
+  return {
+    primary: y,
+    range: [y - spread, y + spread],
+    label: spread === 1 ? '前后一年' : '前后两年',
+    confidence: conf,
+  };
+}
+
+/**
+ * 相邻窗口合并：差 ≤ gap 的年份并成一段，避免「2026、2027、2028 各说一次」。
+ */
+function mergeNearby(years, gap = 2) {
+  const list = [...new Set((years || []).map(num).filter((n) => n !== null))].sort((a, b) => a - b);
+  if (!list.length) return [];
+  const out = [];
+  let cur = { from: list[0], to: list[0], members: [list[0]] };
+  for (let i = 1; i < list.length; i += 1) {
+    const y = list[i];
+    if (y - cur.to <= gap) {
+      cur.to = y;
+      cur.members.push(y);
+    } else {
+      out.push(cur);
+      cur = { from: y, to: y, members: [y] };
+    }
+  }
+  out.push(cur);
+  return out.map((s) => ({ ...s, label: s.from === s.to ? `${s.from}` : `${s.from}–${s.to}` }));
+}
+
+/**
+ * 时间轴：大运节点 + 外部传入的应期（claim 窗口）。
+ * 只做归一与合并，不产生新判断。
+ */
+function buildTimeline(input = {}) {
+  const r = input.r || {};
+  const birth = r.birth || input.birth || (r.input && r.input.civil) || {};
+  const convention = AGE_CONVENTIONS.includes(input.ageConvention) ? input.ageConvention : 'zhxu';
+  const nowYear = num(input.nowYear);
+  const dayun = dayunListOf(r);
+  const events = [];
+
+  dayun.forEach((d, i) => {
+    const start = dayunStartYear(d, birth);
+    if (start.year === null) return;
+    const end = (() => {
+      const next = dayun[i + 1] ? dayunStartYear(dayun[i + 1], birth).year : null;
+      return next ? next - 1 : start.year + 9;
+    })();
+    events.push({
+      id: `dayun.${i + 1}`,
+      domain: 'luck',
+      kind: 'dayun',
+      title: `${d.ganzhi || ''} 大运`,
+      year: start.year,
+      range: [start.year, end],
+      confidence: start.approximated ? 70 : 92,
+      age: ageAtYear(start.year, birth, convention),
+      sourceIds: [start.from],
+    });
+  });
+
+  const extra = Array.isArray(input.claims) ? input.claims : [];
+  extra.forEach((c) => {
+    if (!c || !c.window || !Number.isFinite(Number(c.window.primary))) return;
+    events.push({
+      id: c.id || `claim.${events.length + 1}`,
+      domain: c.domain || 'other',
+      kind: 'claim',
+      title: c.title || '',
+      year: Number(c.window.primary),
+      range: Array.isArray(c.window.range) ? c.window.range : windowOf(c.window.primary, c.confidence).range,
+      confidence: num(c.confidence),
+      age: ageAtYear(c.window.primary, birth, convention),
+      sourceIds: (c.source || []).map((s) => (s && (s.ref || s.type)) || '').filter(Boolean),
+    });
+  });
+
+  events.sort((a, b) => (a.year - b.year) || String(a.id).localeCompare(String(b.id)));
+
+  const byYear = {};
+  events.forEach((e) => {
+    const k = String(e.year);
+    (byYear[k] = byYear[k] || []).push(e.id);
+  });
+
+  return {
+    ageConvention: convention,
+    birth: { year: pick(birth, 'year'), month: pick(birth, 'month'), day: pick(birth, 'day') },
+    nowYear,
+    events,
+    byYear,
+    drift: driftReport(dayun, birth),
+  };
+}
+
+
+return { AGE_CONVENTIONS, dayunListOf, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunStartYear, driftOf, driftReport, windowOf, mergeNearby, buildTimeline };
+})();
+
 __mods.trend = (function () {
 // 人生 K 线：把「大运 + 流年」的十神对日主的影响折算成逐年 0–100 分，
 // 再画成开高低收的蜡烛形态与 ASCII 迷你图。
@@ -14932,6 +15186,8 @@ const { buildBazi, HIDDEN_STEMS, tenGod } = (__mods.bazi || {});
 const { bool } = (__mods.bool || {});
 const { ganzhiName, sexagenaryIndex, STEMS, BRANCHES } = (__mods.calendar || {});
 const { fail } = (__mods.fail || {});
+// K 线按虚岁标「第几限」，与紫微大限同轴；不再手写 startYear − birthYear + 1。
+const { ageAtYear } = (__mods.timing || {});
 
 // ── 十神计分表 ────────────────────────────────────────────────
 // 三张表各自求和接近 0，保证分数有正负双向起伏；符号随日主旺衰方向翻转：
@@ -14994,12 +15250,17 @@ function buildSegments(list, direction, birthYear, toAge) {
     years.push({ ganZhi: g.name, startYear: last.startYear + 10 });
     guard++;
   }
+  const birth = { year: birthYear };
   return years
-    .map((s, i) => ({
-      ganZhi: s.ganZhi,
-      startAge: s.startYear - birthYear + 1,
-      endAge: (years[i + 1] ? years[i + 1].startYear : s.startYear + 10) - birthYear,
-    }))
+    .map((s, i) => {
+      const nextYear = years[i + 1] ? years[i + 1].startYear : s.startYear + 10;
+      return {
+        ganZhi: s.ganZhi,
+        // 虚岁口径：与紫微大限一致（同一「第几限」在两处不能差一格）
+        startAge: ageAtYear(s.startYear, birth, 'zhxu'),
+        endAge: ageAtYear(nextYear, birth, 'zhxu') - 1,
+      };
+    })
     .filter((s) => s.startAge <= toAge);
 }
 
@@ -27874,6 +28135,8 @@ __mods.envelope = (function () {
 
 const { shortHash, GENDER_NEUTRAL } = (__mods.fingerprint || {});
 const { scanTerms, termPlain, synonymKey, termsByTier, hasDict } = (__mods['term-dict'] || {});
+// 紫微大限的 ages 是虚岁区间，这里取 age 一律走 zhxu（与 full-read 同轴）。
+const { ageAtYear } = (__mods.timing || {});
 
 const SCHEMA_VERSION = '1.0.0';
 const DIRECTIONS = ['positive', 'negative', 'mixed', 'undetermined'];
@@ -28565,7 +28828,7 @@ function ziweiAdapter(r, opts) {
   const yParsed = Number(nowStr.slice(0, 4));
   const yearNow = Number.isFinite(yParsed) && yParsed > 1000 ? yParsed : 0;
   const birthYear = num(r.input && r.input.year, yearNow);
-  const age = yearNow && birthYear ? yearNow - birthYear + 1 : 0;
+  const age = yearNow && birthYear ? ageAtYear(yearNow, { year: birthYear }, 'zhxu') : 0;
 
   const palaces = r.palaces || [];
   const soulPalace = palaces.find((p) => p && p.isSoul) || {};
@@ -35992,238 +36255,6 @@ const BAGUA_VERSION = 'b2';
 return { BAGUA_VERSION };
 })();
 
-__mods.timing = (function () {
-// 统一时间轴（0.90 M0）。
-//
-// 以前三处各算各的：
-//   · engine/full-read.js 用 `y - birthY` 当年龄、用 `birthY + startAge` 当年份；
-//   · engine/trend.js 已经踩过坑，改用 `fromDate` 的年份、年龄走虚岁；
-//   · engine/marriage.js 又是 `birthYear + age`。
-// 结果同一张盘在复盘、婚姻、健康里能差一年。这里把这三种口径收成一处，
-// 只做「算」，不改任何现有输出——谁切换过来由后续里程碑决定，台账先量差多少。
-//
-// 约定：本模块不读挂钟，nowYear 一律由调用方传入。
-
-const AGE_CONVENTIONS = Object.freeze(['zhxu', 'solar']);
-
-const num = (x) => {
-  const n = Number(x);
-  return Number.isFinite(n) ? n : null;
-};
-
-const pick = (birth, key) => {
-  const n = num(birth && birth[key]);
-  return n === null ? null : n;
-};
-
-/**
- * 从结果对象里抠出大运数组。
- * 实测 `r.dayun` 是对象：`{ direction, rule, startAge, startAgeExact, toNextJieDays, jiao, list }`，
- * 全部大运在 `list` 里；早期调用方也可能直接传数组，两种都认。
- */
-function dayunListOf(r) {
-  const d = (r && r.dayun) || r || {};
-  if (Array.isArray(d)) return d;
-  if (Array.isArray(d.list)) return d.list;
-  if (Array.isArray(d.steps)) return d.steps;
-  return [];
-}
-
-/**
- * 精确周岁：到某个具体日期为止过了几个生日。
- * birth 只需要 year/month/day；date 的月日缺省按年内第一天算。
- */
-function ageAtDate(date, birth) {
-  const by = pick(birth, 'year');
-  if (by === null) return null;
-  const y = num(date && date.year);
-  if (y === null) return null;
-  const bm = pick(birth, 'month') || 1;
-  const bd = pick(birth, 'day') || 1;
-  const m = num(date && date.month) || 1;
-  const d = num(date && date.day) || 1;
-  let age = y - by;
-  if (m < bm || (m === bm && d < bd)) age -= 1;
-  return age;
-}
-
-/**
- * 某一年的年龄。两种口径都给，别混用：
- *   zhxu  虚岁，= 年份 − 出生年 + 1（与流年表、K 线同一根轴）
- *   solar 周岁，取「这一年生日当天」的值，= 年份 − 出生年
- * 年内实际周岁会在这两个值之间跨一格，要看区间用 solarAgeSpan。
- */
-function ageAtYear(year, birth, convention = 'zhxu') {
-  const by = pick(birth, 'year');
-  const y = num(year);
-  if (by === null || y === null) return null;
-  if (convention === 'solar') return y - by;
-  return y - by + 1;
-}
-
-/** 这一年里周岁会经过的区间（1 月 1 日 → 12 月 31 日）。 */
-function solarAgeSpan(year, birth) {
-  const y = num(year);
-  const by = pick(birth, 'year');
-  if (y === null || by === null) return null;
-  return [y - by - 1, y - by];
-}
-
-/**
- * 大运从哪一年开始：优先 fromDate（交运日期的精确表达），回退才用 birth + startAge。
- * 回退时 approximated=true，台账会把它单列出来。
- */
-function dayunStartYear(d, birth) {
-  const raw = d && d.fromDate != null ? String(d.fromDate) : '';
-  const y = num(raw.slice(0, 4));
-  if (y !== null && y > 1000) return { year: y, from: 'fromDate', approximated: false };
-  const by = pick(birth, 'year');
-  const sa = num(d && d.startAge);
-  if (by === null || sa === null) return { year: null, from: 'none', approximated: true };
-  return { year: by + sa, from: 'startAge', approximated: true };
-}
-
-/**
- * 两种算法的差：旧写法 birth + startAge 减掉 fromDate 年份。
- * delta > 0 表示旧写法把大运往后推了一年（复盘/婚姻/健康整体提前）。
- */
-function driftOf(d, birth) {
-  const by = pick(birth, 'year');
-  const sa = num(d && d.startAge);
-  const exact = dayunStartYear(d, birth);
-  if (by === null || sa === null || exact.year === null) {
-    return { ganZhi: (d && d.ganzhi) || '', fromDateYear: exact.year, startAgeYear: null, delta: null };
-  }
-  return {
-    ganZhi: (d && d.ganzhi) || '',
-    fromDateYear: exact.year,
-    startAgeYear: by + sa,
-    delta: by + sa - exact.year,
-  };
-}
-
-/** 整条大运的漂移汇总，给台账用。 */
-function driftReport(dayun, birth) {
-  const list = dayunListOf(dayun);
-  const rows = list.map((d) => driftOf(d, birth));
-  const shifted = rows.filter((r) => r.delta);
-  return {
-    total: rows.length,
-    shifted: shifted.length,
-    maxAbs: rows.reduce((m, r) => Math.max(m, Math.abs(r.delta || 0)), 0),
-    rows,
-  };
-}
-
-/**
- * 应期窗口：高置信只前后一年，低置信放到两年。
- * 精度不够就放宽，不允许「就是这一年」。
- */
-function windowOf(year, confidence) {
-  const y = num(year);
-  if (y === null) return null;
-  const conf = num(confidence);
-  const spread = conf !== null && conf >= 70 ? 1 : 2;
-  return {
-    primary: y,
-    range: [y - spread, y + spread],
-    label: spread === 1 ? '前后一年' : '前后两年',
-    confidence: conf,
-  };
-}
-
-/**
- * 相邻窗口合并：差 ≤ gap 的年份并成一段，避免「2026、2027、2028 各说一次」。
- */
-function mergeNearby(years, gap = 2) {
-  const list = [...new Set((years || []).map(num).filter((n) => n !== null))].sort((a, b) => a - b);
-  if (!list.length) return [];
-  const out = [];
-  let cur = { from: list[0], to: list[0], members: [list[0]] };
-  for (let i = 1; i < list.length; i += 1) {
-    const y = list[i];
-    if (y - cur.to <= gap) {
-      cur.to = y;
-      cur.members.push(y);
-    } else {
-      out.push(cur);
-      cur = { from: y, to: y, members: [y] };
-    }
-  }
-  out.push(cur);
-  return out.map((s) => ({ ...s, label: s.from === s.to ? `${s.from}` : `${s.from}–${s.to}` }));
-}
-
-/**
- * 时间轴：大运节点 + 外部传入的应期（claim 窗口）。
- * 只做归一与合并，不产生新判断。
- */
-function buildTimeline(input = {}) {
-  const r = input.r || {};
-  const birth = r.birth || input.birth || (r.input && r.input.civil) || {};
-  const convention = AGE_CONVENTIONS.includes(input.ageConvention) ? input.ageConvention : 'zhxu';
-  const nowYear = num(input.nowYear);
-  const dayun = dayunListOf(r);
-  const events = [];
-
-  dayun.forEach((d, i) => {
-    const start = dayunStartYear(d, birth);
-    if (start.year === null) return;
-    const end = (() => {
-      const next = dayun[i + 1] ? dayunStartYear(dayun[i + 1], birth).year : null;
-      return next ? next - 1 : start.year + 9;
-    })();
-    events.push({
-      id: `dayun.${i + 1}`,
-      domain: 'luck',
-      kind: 'dayun',
-      title: `${d.ganzhi || ''} 大运`,
-      year: start.year,
-      range: [start.year, end],
-      confidence: start.approximated ? 70 : 92,
-      age: ageAtYear(start.year, birth, convention),
-      sourceIds: [start.from],
-    });
-  });
-
-  const extra = Array.isArray(input.claims) ? input.claims : [];
-  extra.forEach((c) => {
-    if (!c || !c.window || !Number.isFinite(Number(c.window.primary))) return;
-    events.push({
-      id: c.id || `claim.${events.length + 1}`,
-      domain: c.domain || 'other',
-      kind: 'claim',
-      title: c.title || '',
-      year: Number(c.window.primary),
-      range: Array.isArray(c.window.range) ? c.window.range : windowOf(c.window.primary, c.confidence).range,
-      confidence: num(c.confidence),
-      age: ageAtYear(c.window.primary, birth, convention),
-      sourceIds: (c.source || []).map((s) => (s && (s.ref || s.type)) || '').filter(Boolean),
-    });
-  });
-
-  events.sort((a, b) => (a.year - b.year) || String(a.id).localeCompare(String(b.id)));
-
-  const byYear = {};
-  events.forEach((e) => {
-    const k = String(e.year);
-    (byYear[k] = byYear[k] || []).push(e.id);
-  });
-
-  return {
-    ageConvention: convention,
-    birth: { year: pick(birth, 'year'), month: pick(birth, 'month'), day: pick(birth, 'day') },
-    nowYear,
-    events,
-    byYear,
-    drift: driftReport(dayun, birth),
-  };
-}
-
-
-return { AGE_CONVENTIONS, dayunListOf, ageAtDate, ageAtYear, solarAgeSpan, dayunStartYear, driftOf, driftReport, windowOf, mergeNearby, buildTimeline };
-})();
-
 __mods.claims = (function () {
 // 统一 claim 源（0.90 M0）。
 //
@@ -38311,7 +38342,7 @@ __mods.overview = (function () {
  * 分数是「结构清晰度」，不是概率。每个分都带 inputs，能追到盘面的哪一条。
  */
 
-const { buildTimeline, dayunListOf, ageAtDate } = (__mods.timing || {});
+const { buildTimeline, dayunListOf, ageAtDate, ageAtYear } = (__mods.timing || {});
 const { tenGodWeights } = (__mods.geju || {});
 const { normalizeClaim, predictViolations, godPlain, levelPlain, patternPlain, shareWord } = (__mods.claims || {});
 
@@ -38464,7 +38495,7 @@ function dayunByStage(bazi) {
     // 归段用交运日算周岁，不拿年月日硬比字符串
     const md = String(d.fromDate || '');
     const age = ageAtDate({ year: y, month: Number(md.slice(5, 7)) || 1, day: Number(md.slice(8, 10)) || 1 }, birth);
-    const a = age == null ? y - birthY : Math.floor(age);
+    const a = age == null ? ageAtYear(y, birth, 'solar') : Math.floor(age);
     const stage = STAGES.find((s) => a >= s.from && a <= s.to);
     if (stage) map[stage.id].push({ ...d, startYear: y, startAge: a });
   }
@@ -38934,6 +38965,9 @@ const { buildOverview, zwPalaceStrength } = (__mods.overview || {});
 const { claimsFromSeven, GOD_PLAIN, levelPlain, patternPlain } = (__mods.claims || {});
 const { applyEdition } = (__mods['claims-plain'] || {});
 const { withPlateCites } = (__mods.citations || {});
+// 年龄口径一律走 timing.js：以前这里自己写「y − 出生年」当周岁，trend 用虚岁、
+// envelope 用 +1，同一张盘三处能差一年（C03 连紫微大限都选到不同一格）。
+const { ageAtDate, ageAtYear } = (__mods.timing || {});
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -39123,10 +39157,15 @@ function buildContext(r, opts) {
   const now = opts.now instanceof Date ? opts.now : new Date(); // allow-clock: 报告基准日
   const nowY = now.getFullYear();
   const birthY = Number(birth.year) || nowY;
-  const ageNow = nowY - birthY - (now.getMonth() + 1 < (birth.month || 1) ? 1 : (now.getMonth() + 1 === (birth.month || 1) && now.getDate() < (birth.day || 1) ? 1 : 0));
+  // 三个年龄全部来自 timing.js，不再在这里手写减法：
+  //   ageNow   报告基准日的周岁（按当天月日比较，未过生日就是前一年）
+  //   ageZhxu  当前虚岁，只给紫微大限用（daxianList 的 ages 是虚岁区间）
+  //   ageAt(y) y 年生日当天的周岁，流年表与各类窗口用
+  const ageNow = ageAtDate({ year: nowY, month: now.getMonth() + 1, day: now.getDate() }, birth) ?? 0;
+  const ageZhxu = ageAtYear(nowY, birth, 'zhxu') ?? 0;
   // 2099 年的盘在 2026 年算出来是 −73 岁，原来原样印进流年表的「周岁」列。
   // 出生之前一律回 null，由调用处写「—」。
-  const ageAt = (y) => (Number(y) < birthY ? null : Number(y) - birthY);
+  const ageAt = (y) => (Number(y) < birthY ? null : ageAtYear(y, birth, 'solar'));
 
   const ps = ['year', 'month', 'day', 'hour'].map((k) => ({ key: k, label: PILLAR_LABEL[k], ...(r.pillars && r.pillars[k] ? r.pillars[k] : {}) })).filter((p) => p.ganzhi);
   const byBranch = {};
@@ -39263,7 +39302,7 @@ function buildContext(r, opts) {
   };
 
   return {
-    r, opts, birth, now, nowY, birthY, ageNow, ageAt, curPast, curSpan, curNext, ps, byBranch, wx, wxPct, wxSorted, strongest, weakest,
+    r, opts, birth, now, nowY, birthY, ageNow, ageZhxu, ageAt, curPast, curSpan, curNext, ps, byBranch, wx, wxPct, wxSorted, strongest, weakest,
     f, ys, st, by, g, godRank, favor, avoid, godAt, posOfGod, dayBranch, dayHidden, spouseGod, spouseW,
     dayun, cur, curIdx, liunian, curYear, rel, relList, selfXing, hasRen, renAtDay, yinInDay, zw, zwPalace, zwStars, zwStarText, zwHasSha, zwDaxian, meta,
     dm: (r.dayMaster && r.dayMaster.stem) || ((r.pillars && r.pillars.day && r.pillars.day.stem) || ''),
@@ -39409,7 +39448,10 @@ function plateSkeleton(c) {
     const fuqiSha = c.zwHasSha('夫妻');
     const guanStars = c.zwStarText('官禄');
     const jiStars = c.zwStarText('疾厄');
-    const daxian = c.zwDaxian(c.ageNow);
+    // 紫微大限的 ages 是虚岁区间（iztro 对拍口径：戌 5、酉 15、申 25…），
+    // 这里必须用 ageZhxu；用 ageNow（周岁）会在生日未到的那一年选到上一格——
+    // C03 实测：周岁 41 → 32–41，虚岁 42 → 42–51，与 envelope 的取法相反。
+    const daxian = c.zwDaxian(c.ageZhxu);
     const rows = [
       ['内耗', `印 ${n1(c.g.印 * 10)}%${c.selfXing ? ' · 自刑' : ''}`, `命宫 ${c.zwStarText('命宫') || '—'}${mingJi ? ' · 化忌' : ''}${mingSha ? ' · 带煞' : ''}`,
         (c.g.印 >= 2.5 && (mingJi || mingSha)) ? '一致' : (c.g.印 >= 2.5 ? '同向' : '各有侧重')],

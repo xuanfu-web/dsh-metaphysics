@@ -66,6 +66,28 @@ export function ageAtYear(year, birth, convention = 'zhxu') {
   return y - by + 1;
 }
 
+/**
+ * 展示用的一次性读数：某一年这人的三种年龄同时给出，避免各处各取一个。
+ *
+ *   zhxu  虚岁 —— 紫微大限区间、民间说法，= 年份 − 出生年 + 1
+ *   solar 周岁（按生日当天） —— 八字「N 岁起运」、报告封面
+ *   jan1  年初周岁 —— 这一年里最小的周岁，判断「还没过生日」用
+ *
+ * 恒定关系：zhxu = solar + 1；jan1 ∈ {solar − 1, solar}。
+ * 两个体系的口径不同是流派差异，不是错——但**同一个体系内部只能有一种**，
+ * 所以紫微大限一律认 zhxu、八字大运一律认精确交运日（见 solar 注释）。
+ */
+export function ageAxis(year, birth) {
+  const y = num(year);
+  const by = pick(birth, 'year');
+  if (y === null || by === null) return { zhxu: null, solar: null, jan1: null };
+  return {
+    zhxu: y - by + 1,
+    solar: y - by,
+    jan1: ageAtDate({ year: y, month: 1, day: 1 }, birth),
+  };
+}
+
 /** 这一年里周岁会经过的区间（1 月 1 日 → 12 月 31 日）。 */
 export function solarAgeSpan(year, birth) {
   const y = num(year);
@@ -225,4 +247,4 @@ export function buildTimeline(input = {}) {
   };
 }
 
-export default { AGE_CONVENTIONS, buildTimeline, ageAtDate, ageAtYear, solarAgeSpan, dayunListOf, dayunStartYear, driftOf, driftReport, windowOf, mergeNearby };
+export default { AGE_CONVENTIONS, buildTimeline, ageAtDate, ageAtYear, ageAxis, solarAgeSpan, dayunListOf, dayunStartYear, driftOf, driftReport, windowOf, mergeNearby };

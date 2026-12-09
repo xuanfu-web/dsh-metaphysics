@@ -12,6 +12,8 @@
 
 import { shortHash, GENDER_NEUTRAL } from './fingerprint.js';
 import { scanTerms, termPlain, synonymKey, termsByTier, hasDict } from './term-dict.js';
+// 紫微大限的 ages 是虚岁区间，这里取 age 一律走 zhxu（与 full-read 同轴）。
+import { ageAtYear } from './timing.js';
 
 export const SCHEMA_VERSION = '1.0.0';
 export const DIRECTIONS = ['positive', 'negative', 'mixed', 'undetermined'];
@@ -703,7 +705,7 @@ function ziweiAdapter(r, opts) {
   const yParsed = Number(nowStr.slice(0, 4));
   const yearNow = Number.isFinite(yParsed) && yParsed > 1000 ? yParsed : 0;
   const birthYear = num(r.input && r.input.year, yearNow);
-  const age = yearNow && birthYear ? yearNow - birthYear + 1 : 0;
+  const age = yearNow && birthYear ? ageAtYear(yearNow, { year: birthYear }, 'zhxu') : 0;
 
   const palaces = r.palaces || [];
   const soulPalace = palaces.find((p) => p && p.isSoul) || {};

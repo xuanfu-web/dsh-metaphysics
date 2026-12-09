@@ -13,6 +13,9 @@ import { buildOverview, zwPalaceStrength } from './overview.js';
 import { claimsFromSeven, GOD_PLAIN, levelPlain, patternPlain } from './claims.js';
 import { applyEdition } from './claims-plain.js';
 import { withPlateCites } from './citations.js';
+// 年龄口径一律走 timing.js：以前这里自己写「y − 出生年」当周岁，trend 用虚岁、
+// envelope 用 +1，同一张盘三处能差一年（C03 连紫微大限都选到不同一格）。
+import { ageAtDate, ageAtYear } from './timing.js';
 
 const STEMS = '甲乙丙丁戊己庚辛壬癸';
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
@@ -202,10 +205,15 @@ function buildContext(r, opts) {
   const now = opts.now instanceof Date ? opts.now : new Date(); // allow-clock: 报告基准日
   const nowY = now.getFullYear();
   const birthY = Number(birth.year) || nowY;
-  const ageNow = nowY - birthY - (now.getMonth() + 1 < (birth.month || 1) ? 1 : (now.getMonth() + 1 === (birth.month || 1) && now.getDate() < (birth.day || 1) ? 1 : 0));
+  // 三个年龄全部来自 timing.js，不再在这里手写减法：
+  //   ageNow   报告基准日的周岁（按当天月日比较，未过生日就是前一年）
+  //   ageZhxu  当前虚岁，只给紫微大限用（daxianList 的 ages 是虚岁区间）
+  //   ageAt(y) y 年生日当天的周岁，流年表与各类窗口用
+  const ageNow = ageAtDate({ year: nowY, month: now.getMonth() + 1, day: now.getDate() }, birth) ?? 0;
+  const ageZhxu = ageAtYear(nowY, birth, 'zhxu') ?? 0;
   // 2099 年的盘在 2026 年算出来是 −73 岁，原来原样印进流年表的「周岁」列。
   // 出生之前一律回 null，由调用处写「—」。
-  const ageAt = (y) => (Number(y) < birthY ? null : Number(y) - birthY);
+  const ageAt = (y) => (Number(y) < birthY ? null : ageAtYear(y, birth, 'solar'));
 
   const ps = ['year', 'month', 'day', 'hour'].map((k) => ({ key: k, label: PILLAR_LABEL[k], ...(r.pillars && r.pillars[k] ? r.pillars[k] : {}) })).filter((p) => p.ganzhi);
   const byBranch = {};
@@ -342,7 +350,7 @@ function buildContext(r, opts) {
   };
 
   return {
-    r, opts, birth, now, nowY, birthY, ageNow, ageAt, curPast, curSpan, curNext, ps, byBranch, wx, wxPct, wxSorted, strongest, weakest,
+    r, opts, birth, now, nowY, birthY, ageNow, ageZhxu, ageAt, curPast, curSpan, curNext, ps, byBranch, wx, wxPct, wxSorted, strongest, weakest,
     f, ys, st, by, g, godRank, favor, avoid, godAt, posOfGod, dayBranch, dayHidden, spouseGod, spouseW,
     dayun, cur, curIdx, liunian, curYear, rel, relList, selfXing, hasRen, renAtDay, yinInDay, zw, zwPalace, zwStars, zwStarText, zwHasSha, zwDaxian, meta,
     dm: (r.dayMaster && r.dayMaster.stem) || ((r.pillars && r.pillars.day && r.pillars.day.stem) || ''),
@@ -488,7 +496,10 @@ function plateSkeleton(c) {
     const fuqiSha = c.zwHasSha('夫妻');
     const guanStars = c.zwStarText('官禄');
     const jiStars = c.zwStarText('疾厄');
-    const daxian = c.zwDaxian(c.ageNow);
+    // 紫微大限的 ages 是虚岁区间（iztro 对拍口径：戌 5、酉 15、申 25…），
+    // 这里必须用 ageZhxu；用 ageNow（周岁）会在生日未到的那一年选到上一格——
+    // C03 实测：周岁 41 → 32–41，虚岁 42 → 42–51，与 envelope 的取法相反。
+    const daxian = c.zwDaxian(c.ageZhxu);
     const rows = [
       ['内耗', `印 ${n1(c.g.印 * 10)}%${c.selfXing ? ' · 自刑' : ''}`, `命宫 ${c.zwStarText('命宫') || '—'}${mingJi ? ' · 化忌' : ''}${mingSha ? ' · 带煞' : ''}`,
         (c.g.印 >= 2.5 && (mingJi || mingSha)) ? '一致' : (c.g.印 >= 2.5 ? '同向' : '各有侧重')],

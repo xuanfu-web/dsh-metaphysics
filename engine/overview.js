@@ -10,7 +10,7 @@
  * 分数是「结构清晰度」，不是概率。每个分都带 inputs，能追到盘面的哪一条。
  */
 
-import { buildTimeline, dayunListOf, ageAtDate } from './timing.js';
+import { buildTimeline, dayunListOf, ageAtDate, ageAtYear } from './timing.js';
 import { tenGodWeights } from './geju.js';
 import { normalizeClaim, predictViolations, godPlain, levelPlain, patternPlain, shareWord } from './claims.js';
 
@@ -163,7 +163,7 @@ function dayunByStage(bazi) {
     // 归段用交运日算周岁，不拿年月日硬比字符串
     const md = String(d.fromDate || '');
     const age = ageAtDate({ year: y, month: Number(md.slice(5, 7)) || 1, day: Number(md.slice(8, 10)) || 1 }, birth);
-    const a = age == null ? y - birthY : Math.floor(age);
+    const a = age == null ? ageAtYear(y, birth, 'solar') : Math.floor(age);
     const stage = STAGES.find((s) => a >= s.from && a <= s.to);
     if (stage) map[stage.id].push({ ...d, startYear: y, startAge: a });
   }
