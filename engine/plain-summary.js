@@ -588,6 +588,23 @@ function meihuaSummary(r) {
   const bu = r.bodyUse;
   if (!bu || !bu.body || !bu.use) return null;
   const q = String(r.question || '').trim();
+  // 体用生克 → 一句能落地的话。以前三家 advice 写死，换什么盘都一样；
+  // 这里把 relation 里的生克方向翻成「谁给谁、该不该主动」，随盘走。
+  const relTone = String(bu.relation || '');
+  const mhAdvice = [];
+  if (/用生体/.test(relTone)) {
+    mhAdvice.push(`体用是「用生体」——外面有条件在往你这边送，先把送到手边的接住，别急着另起炉灶。`);
+  } else if (/体生用/.test(relTone)) {
+    mhAdvice.push(`体用是「体生用」——这事要你先付出（时间、钱、人情）才推得动，先算清这份耗你能不能担。`);
+  } else if (/用克体/.test(relTone)) {
+    mhAdvice.push(`体用是「用克体」——眼下有东西压着你，硬顶不划算，先绕开压制你的那一环。`);
+  } else if (/体克用/.test(relTone)) {
+    mhAdvice.push(`体用是「体克用」——你能拿住这事，但要费力气；动作做小一点，先拿到一个确定的结果。`);
+  } else {
+    mhAdvice.push(`体用是「${relTone.split('，')[0] || '同气'}」——双方力量相当，先定一个最小动作试探，别一次压满。`);
+  }
+  const buEl = `${bu.body.element || ''}与${bu.use.element || ''}`;
+  mhAdvice.push(`你是${bu.body.trigram || '体'}（${bu.body.element || ''}）、这事是${bu.use.trigram || '用'}（${bu.use.element || ''}）：${buEl}谁生谁，决定这局该等还是该动。`);
   return {
     system: 'meihua',
     title: '先看这一卦：方向大致在哪',
@@ -600,10 +617,7 @@ function meihuaSummary(r) {
       { h: '过程与结果', t: `过程看互卦「${(r.hu && r.hu.name) || '—'}」，结果看变卦「${(r.bian && r.bian.name) || '—'}」。梅花给的是方向，不是细节——它不会告诉你几号、多少钱。` },
       { h: '盘面给的分量', t: `这一卦的体用关系被标成「${bu.level}」。注意：这是条件层面的判断，不是结果已经发生；条件好但不动，一样没有结果。` },
     ],
-    advice: [
-      '把它当「换个角度看这件事」：体用只分「谁在给、谁在耗」，剩下要你自己补具体动作。',
-      '如果要推进，先定一个最小动作（打个电话、发条消息），别等条件齐了再动。',
-    ],
+    advice: mhAdvice,
     caveat: '梅花取象的自由度大：同一卦，不同人读出的细节可以不同。本插件只取体用生克这一层。',
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
@@ -615,6 +629,21 @@ function daliurenSummary(r) {
   const q = String(r.question || '').trim();
   const say = (c) => `${c.zhi}（${c.liuQin || ''}·${c.jiangFull || ''}）`;
   const plain = (c) => (LIUQIN_PLAIN[c.liuQin] ? `——${LIUQIN_PLAIN[c.liuQin]}` : '');
+  // 末传六亲 → 落地方向。三传讲形态，建议就落到「这类事具体先动哪一步」，随盘走。
+  const MO_ADVICE = {
+    妻财: '末传是妻财——落点在钱和资源上，先把账算清、把该收回的数额定下来，再谈别的。',
+    官鬼: '末传是官鬼——落点在职位、压力和管你的人上，先把规则、审批、对上沟通这条线理顺。',
+    父母: '末传是父母——落点在文书、答复和流程上，先把材料备齐、把该问的回复催到手。',
+    子孙: '末传是子孙——落点在结果本身，别再加码，先把已有的成果收拢、让它落稳。',
+    兄弟: '末传是兄弟——落点在同辈、分利和竞争上，先把利益怎么分说清楚，别含糊。',
+  };
+  const moKey = sc.mo.liuQin;
+  const dlAdvice = [];
+  dlAdvice.push(MO_ADVICE[moKey] || `末传落 ${sc.mo.zhi}${plain(sc.mo)}——先看这个落点在人话里指哪类事，再定动作。`);
+  const midSame = sc.zhong.zhi === sc.chu.zhi || sc.zhong.liuQin === sc.chu.liuQin;
+  dlAdvice.push(midSame
+    ? '中传和初传同支或同六亲——事情中途不太改道，可以把节奏定稳，照开头那步往下走。'
+    : `中传 ${sc.zhong.zhi}（${sc.zhong.liuQin || ''}）和初传 ${sc.chu.zhi}（${sc.chu.liuQin || ''}）不一样——中途会换一种形态，别把计划定死，留一步余地。`);
   return {
     system: 'daliuren',
     title: '先看这一课：事情怎么走到这一步',
@@ -626,10 +655,7 @@ function daliurenSummary(r) {
       { h: '转折（中传）', t: `${say(sc.zhong)}${plain(sc.zhong)}。中间会经过这一段，也是容易改道的地方。` },
       { h: '落点（末传）', t: `${say(sc.mo)}${plain(sc.mo)}。末传比初传更接近结果——但也只是「照现在这样走下去会到哪」。` },
     ],
-    advice: [
-      '先看初传：事情是从哪儿起的？把那个起点找出来，比猜结果有用。',
-      '中传若与初传相冲相克，说明中途会变；这时别把计划定死。',
-    ],
+    advice: dlAdvice,
     caveat: '三传讲的是传变形态，不给具体日期；同一课不同流派对课体的命名也有差异。',
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
@@ -675,6 +701,20 @@ function qimenSummary(r) {
     }
     return `门与宫是${p.gateRelation.type}（${p.gateRelation.note || ''}）`;
   };
+  // 门名落到具体动作。以前奇门 advice 写死两句，换盘不变；
+  // 这里直接点名事情宫和我宫的门，把门形态翻成「现在该等还是该推」。
+  const gateAdvice = (p, who) => {
+    if (!p || !p.gate) return `${who}的门没取到（中宫或空亡），这一层先按下，看别的盘面。`;
+    const mean = GATES[p.gate] || '门名只说明形态';
+    return `${who}落${p.gate}——${mean}。这是「现在是什么形态」，不是好坏判决。`;
+  };
+  const qmAdvice = [
+    gateAdvice(thing, '事情那边'),
+    gateAdvice(mine, '你这边'),
+  ];
+  if (mine && mine.gateRelation && mine.gateRelation.type && mine.gateRelation.type !== 'unknown') {
+    qmAdvice.push(`你这边门宫是${mine.gateRelation.type}——${/生/.test(mine.gateRelation.type) ? '这一宫的条件在给门加力，这层是顺着走的' : /制|克|迫/.test(mine.gateRelation.type) ? '宫和门互相拉扯，硬推费力，先解这一层' : '按盘面的生克看，别急着下判断'}。`);
+  }
   return {
     system: 'qimen',
     title: '先看这一局：条件和位置在哪',
@@ -691,10 +731,7 @@ function qimenSummary(r) {
         : '时干落在中宫或取不到，同样按寄宫看，别当成坤二本宫。' },
       { h: '门名不是吉凶', t: '开门主启动、生门主生长、休门主等待、伤门主损耗、杜门主隐藏——这些说的是「这件事现在是什么形态」，不是好坏判决。要看它与日干宫、时干宫的生克。' },
     ],
-    advice: [
-      '把「我这边」和「事情那边」的宫位对一下：两边相距越远，越需要中间人、流程或时间。',
-      '如果门名是伤门、死门，不是叫你别做，而是提醒这件事的代价和收尾要先想清楚。',
-    ],
+    advice: qmAdvice,
     caveat: uniq([r.juMethodNote || '', '奇门重方位与时机；本插件不给具体方位建议，只把宫位与门星神摊开。']).join(''),
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };

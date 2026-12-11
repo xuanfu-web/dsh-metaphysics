@@ -247,6 +247,31 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
   }
 }
 
+// ── 七·七、冷门体系建议随盘走：大六壬 / 梅花 / 奇门不再写死 ──
+{
+  // 同一体系换盘，advice 必须变；写死模板时三条断言全挂
+  const pairs = [
+    ['daliuren', { system: 'daliuren', datetime: '2026-11-01T22:10', question: '钱能不能收回来' },
+      { system: 'daliuren', datetime: '2026-11-15T09:00', question: '工作调动' },
+      /末传是(妻财|官鬼|父母|子孙|兄弟)/],
+    ['meihua', { system: 'meihua', mode: 'time', datetime: '2026-11-01T22:10', question: '能否谈成' },
+      { system: 'meihua', mode: 'time', datetime: '2026-11-15T09:00', question: '出行' },
+      /体用是「(用生体|体生用|用克体|体克用|)/],
+    ['qimen', { system: 'qimen', datetime: '2026-11-01T22:10', question: '出差' },
+      { system: 'qimen', datetime: '2026-11-15T09:00', question: '求财' },
+      /事情那边落(休|生|伤|杜|景|死|开|惊)门/],
+  ];
+  for (const [name, a, b, re] of pairs) {
+    const ba = compute(a).brief, bb = compute(b).brief;
+    ok(re.test(ba.advice.join('')), `${name}：建议点出盘面事实（不是死模板）`);
+    ok(ba.advice.join('') !== bb.advice.join(''), `${name}：换盘后建议跟着变`);
+    ok(ba.advice.length >= 2 && ba.advice.every((s) => s.length >= 8), `${name}：建议条数与长度够`);
+  }
+  // 大六壬末传六亲翻成对应方向：末传父母 → 文书流程
+  const fu = compute({ system: 'daliuren', datetime: '2026-11-15T09:00', question: '工作调动' }).brief;
+  ok(/父母/.test(fu.advice[0]) && /文书|材料|答复/.test(fu.advice[0]), '大六壬：末传父母的建议落到文书流程');
+}
+
 if (fails.length) {
   console.log(`\nFAIL ${fails.length} 项：`);
   for (const f of fails.slice(0, 12)) console.log('  -', f);
