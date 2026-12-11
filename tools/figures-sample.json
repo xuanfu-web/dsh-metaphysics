@@ -1,0 +1,23 @@
+[
+  { "name": "康熙", "era": "清", "role": "顺治第三子", "birthday": "1654-05-04", "hour": null, "source": "清实录·顺治十一年三月十八（通行公历换算）" },
+  { "name": "雍正", "era": "清", "role": "康熙第四子", "birthday": "1678-12-13", "hour": 12, "source": "清实录·康熙十七年十月三十午时", "claim": "戊午 甲子 丁酉 丙午" },
+  { "name": "乾隆", "era": "清", "role": "雍正第四子", "birthday": "1711-09-25", "hour": 0, "source": "清实录·康熙五十年八月十三子时", "claim": "辛卯 丁酉 庚午 丙子" },
+  { "name": "嘉庆", "era": "清", "role": "乾隆第十五子", "birthday": "1760-11-13", "hour": null, "source": "清实录·乾隆二十五年十月初六" },
+  { "name": "道光", "era": "清", "role": "嘉庆第二子", "birthday": "1782-09-16", "hour": null, "source": "清实录·乾隆四十七年八月初十" },
+  { "name": "咸丰", "era": "清", "role": "道光第四子", "birthday": "1831-07-17", "hour": null, "source": "清实录·道光十一年六月初九" },
+  { "name": "同治", "era": "清", "role": "咸丰长子", "birthday": "1856-04-27", "hour": null, "source": "清实录·咸丰六年三月廿三" },
+  { "name": "光绪", "era": "清", "role": "醇亲王之子", "birthday": "1871-08-14", "hour": null, "source": "清实录·同治十年六月廿八" },
+  { "name": "宣统", "era": "清", "role": "光绪侄", "birthday": "1906-02-07", "hour": null, "source": "清实录·光绪三十二年正月十四" },
+  { "name": "曾国藩", "era": "清", "role": "湘军统帅", "birthday": "1811-11-26", "hour": null, "source": "年谱·嘉庆十六年十月十一" },
+  { "name": "左宗棠", "era": "清", "role": "湘军统帅", "birthday": "1812-11-10", "hour": null, "source": "年谱·嘉庆十七年十月初七" },
+  { "name": "李鸿章", "era": "清", "role": "淮军统帅", "birthday": "1823-02-15", "hour": null, "source": "年谱·道光三年正月初五" },
+  { "name": "张之洞", "era": "清", "role": "洋务派", "birthday": "1837-09-02", "hour": null, "source": "年谱·道光十七年八月初三" },
+  { "name": "袁世凯", "era": "清/民国", "role": "北洋首领", "birthday": "1859-09-16", "hour": null, "source": "年谱·咸丰九年八月二十" },
+  { "name": "孙中山", "era": "民国", "role": "同盟会总理", "birthday": "1866-11-12", "hour": null, "source": "年谱·同治五年十月初六" },
+  { "name": "蔡元培", "era": "民国", "role": "北大校长", "birthday": "1868-01-11", "hour": null, "source": "年谱·同治六年十二月十七" },
+  { "name": "鲁迅", "era": "民国", "role": "作家", "birthday": "1881-09-25", "hour": null, "source": "年谱·光绪七年八月初三" },
+  { "name": "蒋介石", "era": "民国", "role": "国民政府主席", "birthday": "1887-10-31", "hour": null, "source": "年谱·光绪十三年九月十五" },
+  { "name": "胡适", "era": "民国", "role": "学者", "birthday": "1891-12-17", "hour": null, "source": "年谱·光绪十七年十一月十七" },
+  { "name": "毛泽东", "era": "民国/共和国", "role": "革命家", "birthday": "1893-12-26", "hour": null, "source": "年谱·光绪十九年十一月十九" },
+  { "name": "孔子", "era": "春秋", "role": "儒家创始人", "birthday": "前551-09-28", "hour": null, "source": "史记·孔子世家（公元前，引擎不覆盖，用来演示剔除）" }
+]
