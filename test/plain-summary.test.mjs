@@ -141,6 +141,22 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
   }
 }
 
+// ── 七·五补、奇门甲日：甲隐六仪，日干要遁成旬首六仪才落宫，不能留残句 ──
+{
+  // 甲辰日、庚午时：日干甲在盘面上不出现，须按旬首遁到壬（甲辰壬）落离宫。
+  const jia = compute({ system: 'qimen', datetime: '2000-06-15T12:00', question: '今年事业' }).brief;
+  ok(!!jia && /甲（遁壬）/.test(jia.lead), '日干甲标出遁壬，读者能对回盘面', jia && jia.lead);
+  ok(!/门与宫的关系没算到|盘中取不到/.test(jia.lead), '甲日总纲不再出残句', jia && jia.lead);
+  ok(/落在离宫/.test(jia.lead), '遁壬落到离宫（甲辰旬首壬）', jia && jia.lead);
+  ok(/你这边门与宫是宫生门/.test(jia.lead), '甲这一侧给出门宫关系', jia && jia.lead);
+
+  // 甲子日遁戊；顺带确认非甲的日子不变。
+  const jiazi = compute({ system: 'qimen', datetime: '2024-01-01T06:00' }).brief;
+  ok(/甲（遁戊）/.test(jiazi.lead) && /落在兑宫/.test(jiazi.lead), '甲子日遁戊落兑宫', jiazi && jiazi.lead);
+  const normal = compute({ system: 'qimen', datetime: '2026-11-01T22:10' }).brief;
+  ok(/日干 己 /.test(normal.lead) && /你这边门与宫是宫生门/.test(normal.lead), '非甲日文案保持原样', normal && normal.lead);
+}
+
 // ── 七·六、六爻停在「综合」：没有用神也要给世应版，并说清为什么 ──
 {
   const base = { system: 'liuyao', datetime: '2026-11-01T22:10', lines: [9, 7, 8, 8, 7, 6], question: '今年能换个岗位吗' };

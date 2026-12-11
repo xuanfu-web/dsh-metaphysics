@@ -36507,6 +36507,7 @@ __mods['plain-summary'] = (function () {
 const { ASK_KINDS } = (__mods['event-prompt'] || {});
 const { congFavorOf } = (__mods.geju || {});
 const { PALACE_FIELD, GATE_MEANING } = (__mods['qimen-prompt'] || {});
+const { xunShouLiuYi } = (__mods.qimen || {});
 
 const ASK = ASK_KINDS || {};
 const PALACE = PALACE_FIELD || {};
@@ -37131,14 +37132,22 @@ function daliurenSummary(r) {
 }
 
 function qimenSummary(r) {
-  const dayGan = r.siZhu && r.siZhu.day ? String(r.siZhu.day)[0] : '';
-  const hourGan = r.siZhu && r.siZhu.time ? String(r.siZhu.time)[0] : '';
   const palaces = r.palaces || [];
   if (!palaces.length) return null;
-  const findStem = (g) => palaces.find((p) => p.tianPan === g)
-    || (r.centerPalace && r.centerPalace.tianPan === g ? r.centerPalace : null);
-  const mine = findStem(dayGan);
-  const thing = findStem(hourGan);
+  // 奇门盘面「甲隐于六仪」，天盘/地盘都不出现甲：日干或时干是甲时，
+  // 先按该干支的旬首折成遁仪（甲子戊、甲戌己…），拿遁仪去落宫。
+  const asGan = (gz) => {
+    const g = String(gz || '')[0];
+    if (g === '甲') return xunShouLiuYi(String(gz)) || '';
+    return g;
+  };
+  const findStem = (gz) => {
+    const g = asGan(gz);
+    return palaces.find((p) => p.tianPan === g)
+      || (r.centerPalace && r.centerPalace.tianPan === g ? r.centerPalace : null);
+  };
+  const mine = findStem(r.siZhu && r.siZhu.day);
+  const thing = findStem(r.siZhu && r.siZhu.time);
   const q = String(r.question || '').trim();
   // 「6宫」是给人看的界面里最别扭的一种写法：读奇门的人认的是乾宫、巽宫。
   // 宫名从 PALACE_FIELD 的释义里取（「乾宫：…」），取不到再退回数字。
@@ -37147,18 +37156,28 @@ function qimenSummary(r) {
     return f ? f.split('：')[0] : (p ? `${p.palace}宫` : '盘中取不到');
   };
   const pDir = (p) => (p && PALACE[p.palace] && PALACE[p.palace].dir ? `（${PALACE[p.palace].dir}）` : '');
-  const cell = (p) => (p ? `${pName(p)}${pDir(p)}｜${p.gate || '—'}·${p.star || '—'}·${p.god || '—'}` : '盘中取不到');
+  const cell = (p) => (p && !p.center ? `${pName(p)}${pDir(p)}｜${p.gate || '—'}·${p.star || '—'}·${p.god || '—'}` : '中宫（无门无神，按寄宫看）');
+  // 甲隐于六仪：写「日干甲」读者回盘找不到甲，标出遁的那一仪才对得上盘面。
+  const stemLabel = (gz) => {
+    const g = String(gz || '')[0];
+    if (g === '甲') return `甲（遁${xunShouLiuYi(String(gz)) || '仪'}）`;
+    return g;
+  };
   const rel = (p) => {
-    if (!p || !p.gateRelation || !p.gateRelation.type) return '门与宫的关系没算到';
-    return `${p.gateRelation.type}（${p.gateRelation.note || ''}）`;
+    if (!p) return '天盘上找不到这一干，门宫关系无从判断';
+    if (p.center) return '落在中宫，中宫无门，门宫关系无从判断';
+    if (!p.gateRelation || !p.gateRelation.type || p.gateRelation.type === 'unknown') {
+      return '这一宫没有门，门宫关系无从判断';
+    }
+    return `门与宫是${p.gateRelation.type}（${p.gateRelation.note || ''}）`;
   };
   return {
     system: 'qimen',
     title: '先看这一局：条件和位置在哪',
     // r.ju 已经含「阴遁/阳遁」，再单列一个「阴遁」标签是重复信息，占位置不增信息
     chips: uniq([r.ju, r.zhiFu && `值符${r.zhiFu.star}`]),
-    lead: `${q ? `你问的是「${q}」。` : ''}日干 ${dayGan} 落在${cell(mine)}，时干 ${hourGan} 落在${cell(thing)}——前者代表你，后者代表这件事。`
-      + `你这边门与宫是${rel(mine)}；事情那边是${rel(thing)}。`,
+    lead: `${q ? `你问的是「${q}」。` : ''}日干 ${stemLabel(r.siZhu && r.siZhu.day)} 落在${cell(mine)}，时干 ${stemLabel(r.siZhu && r.siZhu.time)} 落在${cell(thing)}——前者代表你，后者代表这件事。`
+      + `你这边${rel(mine)}；事情那边${rel(thing)}。`,
     sections: [
       { h: '你这边的条件', t: mine
         ? `你在${PALACE[mine.palace] ? PALACE[mine.palace].field : mine.palace + '宫'}；门是${mine.gate || '—'}——${GATES[mine.gate] || '门名只说明形态'}。`
