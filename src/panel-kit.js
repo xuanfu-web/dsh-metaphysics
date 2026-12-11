@@ -836,6 +836,13 @@
 .mp-br-sec{margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--hair)}
 .mp-br-sec b{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
 .mp-br-sec p{margin:0;font-size:12.5px;line-height:1.75;color:var(--ink2)}
+/* 考据段折叠：首屏留人话，细节点开才铺 */
+.mp-br-more{margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--hair)}
+.mp-br-more>summary{cursor:pointer;font-size:12px;color:var(--label);list-style:none}
+.mp-br-more>summary::-webkit-details-marker{display:none}
+.mp-br-more>summary::before{content:'▸ ';color:var(--red)}
+.mp-br-more[open]>summary::before{content:'▾ '}
+.mp-br-more .mp-br-sec{margin-top:10px}
 .mp-br-adv{margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--hair)}
 .mp-br-adv b{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px}
 .mp-br-adv ul{margin:0;padding-left:17px;font-size:12.5px;line-height:1.7;color:var(--ink2)}
@@ -3919,7 +3926,12 @@ h3.mp-env-adv-h{display:block}
 
   pp.summaryHTML = function (b) {
     if (!b || !b.lead) return '';
-    const secs = (b.sections || []).map((x) => `<div class="mp-br-sec"><b>${esc(x.h)}</b><p>${esc(x.t)}</p></div>`).join('');
+    const secHTML = (x) => `<div class="mp-br-sec"><b>${esc(x.h)}</b><p>${esc(x.t)}</p></div>`;
+  const secs = (b.sections || []).filter((x) => !x.fold).map(secHTML).join('');
+  const more = (b.sections || []).filter((x) => x.fold);
+  const moreHTML = more.length
+    ? `<details class="mp-br-more"><summary>展开其余 ${more.length} 段考据</summary>${more.map(secHTML).join('')}</details>`
+    : '';
     const adv = (b.advice && b.advice.length)
       ? `<div class="mp-br-adv"><b>可以试着做的</b><ul>${b.advice.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>`
       : '';
@@ -3929,7 +3941,7 @@ h3.mp-env-adv-h{display:block}
     return `<section class="mp-br" aria-label="先说结论">
       <div class="mp-br-h"><b>${esc(b.title || '先看这一张')}</b>${chips}</div>
       <p class="mp-br-lead">${esc(b.lead)}</p>
-      ${secs}
+      ${secs}${moreHTML}
       ${adv}
       ${b.caveat ? `<p class="mp-br-cav">※ ${esc(b.caveat)}</p>` : ''}
       ${b.footer ? `<p class="mp-br-foot">${esc(b.footer)}</p>` : ''}

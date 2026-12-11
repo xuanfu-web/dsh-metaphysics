@@ -238,6 +238,24 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
   ok(PP.summaryHTML(null) === '' && PP.summaryHTML({}) === '', '没有总结时不渲染空壳');
   ok(PP.briefHTML(null) === '' && PP.briefHTML({}) === '', 'briefHTML 对空结果返回空串');
 
+  // 太乙首屏只留人话段，考据段（含积年）收进折叠；别的体系没有 fold 就照旧全铺
+  {
+    const ty = compute({ system: 'taiyi', datetime: '2026-12-11T12:00' }).brief;
+    const folded = ty.sections.filter((s) => s.fold);
+    const shown = ty.sections.filter((s) => !s.fold);
+    ok(folded.length >= 4, `太乙：${folded.length} 段考据标了折叠`);
+    ok(shown.some((s) => /落在哪一宫/.test(s.h)) && shown.some((s) => /卦象吉凶/.test(s.h)), '太乙：落宫与卦象吉凶留在首屏');
+    ok(folded.some((s) => /积年/.test(s.t)) && folded.some((s) => /定目|三基/.test(s.h)), '太乙：积年与定目三基收进折叠');
+    const html = PP.summaryHTML(ty);
+    ok(/<details class="mp-br-more">/.test(html), '太乙：渲染出折叠区');
+    ok(!/<details[^>]*open/.test(html), '太乙：折叠默认收起');
+    const foldBlock = html.slice(html.indexOf('<details class="mp-br-more">'));
+    ok(/积年/.test(foldBlock) && html.indexOf('mp-br-lead') < html.indexOf('<details'), '太乙：考据在折叠区、总纲在前');
+    // 别的体系不该凭空多出折叠区
+    const mhHtml = PP.summaryHTML(compute({ system: 'meihua', mode: 'time', datetime: '2026-11-01T22:10' }).brief);
+    ok(!/mp-br-more/.test(mhHtml), '梅花：没有 fold 字段就不出折叠区');
+  }
+
   // 八字页把 K 线整块接在下面：那一页最上面已经有八字本人话，K 线不能再顶一个方框
   {
     const t = compute({ system: 'trend', datetime: '1990-05-12T14:30', gender: 'female', asOf: '2026-11-02' });
