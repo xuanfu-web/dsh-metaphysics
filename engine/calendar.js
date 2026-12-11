@@ -208,8 +208,14 @@ function computeTermInstantJd(year, index) {
   }
   TERM_GUESS_CACHE.set(index, jd);
   // TT -> UT -> 当时本地时间轴（1929 前是北京地方平时，之后是东八区）
+  //
+  // 时区按 TT 轴判（2026-12-11 修）：曾经拿 jdUt = jd − ΔT 去调 localOffsetFor。
+  // 1750–1928 这 178 年整段都在 CUTOVER_JD 之前，理应处处用北京地方平时，
+  // 但只要 ΔT 把 jdUt 推过 1928-12-31 16:00 那条线，切点附近就误取东八区，
+  // 时刻差 14.33 分钟——交节落在 00:00–00:14 的日子月柱整柱错一格。
+  // TT 轴与 UT 轴在 1929 年前后都远在切换点同一侧，用它判不会有这个死角。
   const jdUt = jd - deltaTSeconds(year) / 86400;
-  return jdUt + localOffsetFor(jdUt);
+  return jdUt + localOffsetFor(jd);
 }
 
 export function termInstantJd(year, index) {
