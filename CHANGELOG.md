@@ -6,8 +6,8 @@ DSH 内核升到 0.3.0-rc.2 后，本包 `engines.dsh` 还写着 `<0.3.0`，装�
 
 - `package.json`：`engines.dsh` 改为 `>=0.2.2-alpha.2 <0.4.0`；`dsh.compatibility.dshReleases` 增列 `0.3.0-rc.2`，状态记 `unknown`——宿主半只用 `ctx.tools` / `ctx.skills`，客户端只吃 `react` 与 `slots` 注入，两边接口在 0.3.0 里都还在，但没有真机验收前不写 `compatible`。
 - 版本号 0.90.5 → 0.90.6。
-- `test/fixtures/bagua/off-baseline.json` 用 `tools/gen-bagua-off-baseline.mjs` 重生成：星座多出的 `sign.text`、太乙折叠标记、梅花 / 大六壬 / 奇门随盘建议都在本节与上一批提交的预期内，逐条核完差异才落盘。
-- **回归**：`node tools/build-all.mjs --gate` 全闸通过，266/266 测试文件绿灯，含全闸用时 53.9s。
+- `test/fixtures/bagua/off-baseline.json` 用 `tools/gen-bagua-off-baseline.mjs` 重生成：星座多出的 `sign.text`、太乙折叠标记、梅花 / 大六壬 / 奇门随盘建议都在本节与 0.90.6 待发清单的预期内，逐条核完差异才落盘。
+- **回归**：`node tools/build-all.mjs --gate` 全闸通过，266/266 测试文件绿灯，含全闸用时 53.1s。
 
 ### 星座补太阳落座基调：12 座各配一句，与月亮基调分开
 
