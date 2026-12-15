@@ -15,18 +15,18 @@ import { sunLongitude, deltaTSeconds, localOffsetFor, partsToJd, jdToParts } fro
  * 这里**不存日期区间**——区间由真实过宫时刻算出（见 buildStar 的 sign.range）。
  */
 export const SIGNS = [
-  { name: '白羊座', element: '火象', planet: '火星', keywords: '热血、开拓、直来直往', compatible: '狮子、射手、天秤' },
-  { name: '金牛座', element: '土象', planet: '金星', keywords: '沉稳、务实、惜物恋旧', compatible: '处女、摩羯、巨蟹' },
-  { name: '双子座', element: '风象', planet: '水星', keywords: '灵动、好奇、能言善变', compatible: '天秤、水瓶、白羊' },
-  { name: '巨蟹座', element: '水象', planet: '月亮', keywords: '顾家、念旧、外柔内韧', compatible: '天蝎、双鱼、金牛' },
-  { name: '狮子座', element: '火象', planet: '太阳', keywords: '大方、自信、天生舞台感', compatible: '白羊、射手、天秤' },
-  { name: '处女座', element: '土象', planet: '水星', keywords: '细致、挑剔、完美主义', compatible: '金牛、摩羯、巨蟹' },
-  { name: '天秤座', element: '风象', planet: '金星', keywords: '优雅、权衡、社交高手', compatible: '双子、水瓶、狮子' },
-  { name: '天蝎座', element: '水象', planet: '冥王星', keywords: '深挚、洞察、爱憎分明', compatible: '巨蟹、双鱼、处女' },
-  { name: '射手座', element: '火象', planet: '木星', keywords: '乐观、自由、远方体质', compatible: '白羊、狮子、水瓶' },
-  { name: '摩羯座', element: '土象', planet: '土星', keywords: '自律、坚忍、大器晚成', compatible: '金牛、处女、天蝎' },
-  { name: '水瓶座', element: '风象', planet: '天王星', keywords: '独立、前卫、脑洞担当', compatible: '双子、天秤、射手' },
-  { name: '双鱼座', element: '水象', planet: '海王星', keywords: '温柔、共情、浪漫滤镜', compatible: '巨蟹、天蝎、金牛' },
+  { name: '白羊座', element: '火象', planet: '火星', keywords: '热血、开拓、直来直往', compatible: '狮子、射手、天秤', text: '做事靠一股冲劲起头，先动起来再想退路；被抢了先机会急，但过去就过去了。' },
+  { name: '金牛座', element: '土象', planet: '金星', keywords: '沉稳、务实、惜物恋旧', compatible: '处女、摩羯、巨蟹', text: '认准了就慢慢积累，讨厌被催；看重手上有把握的东西，变动来得太快会本能地往外推。' },
+  { name: '双子座', element: '风象', planet: '水星', keywords: '灵动、好奇、能言善变', compatible: '天秤、水瓶、白羊', text: '靠好奇和新鲜信息喂着自己，一件事能同时开好几个头；闷在一个题目太久会失血。' },
+  { name: '巨蟹座', element: '水象', planet: '月亮', keywords: '顾家、念旧、外柔内韧', compatible: '天蝎、双鱼、金牛', text: '把关系和安全感放在前面，记得住细节；对外柔软，护起自己人来寸步不让。' },
+  { name: '狮子座', element: '火象', planet: '太阳', keywords: '大方、自信、天生舞台感', compatible: '白羊、射手、天秤', text: '做事大方又带点表演感，站在台中央才顺手；肯认人也肯让利，最见不得自己被晾在一边。' },
+  { name: '处女座', element: '土象', planet: '水星', keywords: '细致、挑剔、完美主义', compatible: '金牛、摩羯、巨蟹', text: '做事先挑刺再动手，标准定得高；别人眼里的挑剔，其实是把「做对」看得比「做完」重。' },
+  { name: '天秤座', element: '风象', planet: '金星', keywords: '优雅、权衡、社交高手', compatible: '双子、水瓶、狮子', text: '靠权衡和体面立身，怕把关系搞僵；决定难下是因为每一面都看得见，不是没主见。' },
+  { name: '天蝎座', element: '水象', planet: '冥王星', keywords: '深挚、洞察、爱憎分明', compatible: '巨蟹、双鱼、处女', text: '看人看事往深里钻，不轻易表态；认准了就全力投入，翻脸也是真的，半吊子关系最受不了。' },
+  { name: '射手座', element: '火象', planet: '木星', keywords: '乐观、自由、远方体质', compatible: '白羊、狮子、水瓶', text: '靠「还有更大的世界」给自己打气，闲不住；被框住就烦，难受时最想买张票走人。' },
+  { name: '摩羯座', element: '土象', planet: '土星', keywords: '自律、坚忍、大器晚成', compatible: '金牛、处女、天蝎', text: '习惯把长远目标拆成一步步去走，能扛事；别人看到的是稳和克制，成效多半来得比旁人晚。' },
+  { name: '水瓶座', element: '风象', planet: '天王星', keywords: '独立、前卫、脑洞担当', compatible: '双子、天秤、射手', text: '靠独立和「跟别人不一样」来确认自己；讨厌被套进常规，再亲近也得留一块自己的地。' },
+  { name: '双鱼座', element: '水象', planet: '海王星', keywords: '温柔、共情、浪漫滤镜', compatible: '巨蟹、天蝎、金牛', text: '做事凭感觉多过凭计划，容易把事往好处想；待人柔软、留余地，代价是该说硬话时常常没说出口。' },
 ];
 
 /** 太阳每天平均走 0.9856°：牛顿迭代的步长用它，与节气求解同一套迭代。 */
@@ -181,6 +181,7 @@ export function buildStar(input) {
       planet: sign.planet,
       keywords: sign.keywords,
       compatible: sign.compatible,
+      text: sign.text,
       longitude: Math.round(lon * 100) / 100,
       degree: Math.round((lon - idx * 30) * 100) / 100,
       range: `${start.text}–${end.text}`,

@@ -22,8 +22,9 @@ const TERM_OF_SIGN = [5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 1, 3];
   eq('12 星座', SIGNS.length, 12);
   eq('顺序即黄经顺序（白羊起）', SIGNS.map((s) => s.name).join(''), '白羊座金牛座双子座巨蟹座狮子座处女座天秤座天蝎座射手座摩羯座水瓶座双鱼座');
   // 每条都得有四要素，否则卡面会印出「undefined」
-  const missing = SIGNS.filter((s) => !s.name || !s.element || !s.planet || !s.keywords || !s.compatible);
-  eq('每条星座都有名称/元素/守护星/关键词/契合', missing.map((s) => s.name).join(','), '');
+  const missing = SIGNS.filter((s) => !s.name || !s.element || !s.planet || !s.keywords || !s.compatible || !s.text);
+  eq('每条星座都有名称/元素/守护星/关键词/契合/基调', missing.map((s) => s.name).join(','), '');
+  ok('基调各不相同（12 条不重复）', new Set(SIGNS.map((s) => s.text)).size === 12);
   // 星级序列必须是 12 个不同名字，否则「合得来」会指向自己
   eq('星座名唯一', new Set(SIGNS.map((s) => s.name)).size, 12);
 }
@@ -237,4 +238,15 @@ const TERM_OF_SIGN = [5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 1, 3];
   ok('跨宫日三行里头卡写两种可能', plain.factHead.facts.length === 3 && prov.factHead.facts[1].v.includes('此前天秤座、此后天蝎座'), prov.factHead.facts[1].v);
   ok('「契合」没被挤掉，仍在正文里', String(plain.summary).includes('契合：'), '');
   ok('头卡说明里点明星级是哈希', plain.factHead.note.includes('哈希'), plain.factHead.note);
+}
+
+// ── 十三、太阳落座基调：12 座各有正文，随盘进摘要 ────────────
+{
+  const plain = compute({ system: 'star', datetime: '1996-01-19' });
+  ok('sign 带 text 基调', typeof plain.sign.text === 'string' && plain.sign.text.length > 10, String(plain.sign.text));
+  eq('基调取的是本座那条', plain.sign.text, SIGNS.find((s) => s.name === plain.sign.name).text);
+  ok('摘要里印出基调', String(plain.summary).includes(`基调：${SIGNS.find((s) => s.name === plain.sign.name).text}`), String(plain.summary).slice(0, 80));
+  // 换一座，基调必须跟着换（不是写死一句）
+  const other = compute({ system: 'star', datetime: '2000-07-15' });
+  ok('换座基调跟着变', other.sign.text !== plain.sign.text, `${plain.sign.name} / ${other.sign.name}`);
 }

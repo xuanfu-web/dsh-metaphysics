@@ -2130,6 +2130,7 @@ function starText(r) {
       ? `※ 这一${r.meta.precision === 'hour' ? '小时' : '天'}里太阳在 ${s.alternatives[0].at} 换宫：此前是${s.alternatives[0].name}，此后是${s.alternatives[1].name}；补到分钟才能定。`
       : '',
     `关键词：${s.keywords}　契合：${s.compatible}`,
+    `基调：${s.text}`,
   ];
   if (a) {
     const m = a.moon;

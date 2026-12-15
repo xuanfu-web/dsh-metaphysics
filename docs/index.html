@@ -546,7 +546,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
 <div class="wrap">
   <header>
     <div class="brand-row">
-      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.5</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
+      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.6</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
       <div class="view-switch">
         <span class="hint">熟练了可以换回平铺</span>
         <span class="seg" role="group" aria-label="首屏样式">
@@ -2225,8 +2225,14 @@ function computeTermInstantJd(year, index) {
   }
   TERM_GUESS_CACHE.set(index, jd);
   // TT -> UT -> 当时本地时间轴（1929 前是北京地方平时，之后是东八区）
+  //
+  // 时区按 TT 轴判（2026-12-11 修）：曾经拿 jdUt = jd − ΔT 去调 localOffsetFor。
+  // 1750–1928 这 178 年整段都在 CUTOVER_JD 之前，理应处处用北京地方平时，
+  // 但只要 ΔT 把 jdUt 推过 1928-12-31 16:00 那条线，切点附近就误取东八区，
+  // 时刻差 14.33 分钟——交节落在 00:00–00:14 的日子月柱整柱错一格。
+  // TT 轴与 UT 轴在 1929 年前后都远在切换点同一侧，用它判不会有这个死角。
   const jdUt = jd - deltaTSeconds(year) / 86400;
-  return jdUt + localOffsetFor(jdUt);
+  return jdUt + localOffsetFor(jd);
 }
 
 function termInstantJd(year, index) {
@@ -20996,18 +21002,18 @@ const { sunLongitude, deltaTSeconds, localOffsetFor, partsToJd, jdToParts } = (_
  * 这里**不存日期区间**——区间由真实过宫时刻算出（见 buildStar 的 sign.range）。
  */
 const SIGNS = [
-  { name: '白羊座', element: '火象', planet: '火星', keywords: '热血、开拓、直来直往', compatible: '狮子、射手、天秤' },
-  { name: '金牛座', element: '土象', planet: '金星', keywords: '沉稳、务实、惜物恋旧', compatible: '处女、摩羯、巨蟹' },
-  { name: '双子座', element: '风象', planet: '水星', keywords: '灵动、好奇、能言善变', compatible: '天秤、水瓶、白羊' },
-  { name: '巨蟹座', element: '水象', planet: '月亮', keywords: '顾家、念旧、外柔内韧', compatible: '天蝎、双鱼、金牛' },
-  { name: '狮子座', element: '火象', planet: '太阳', keywords: '大方、自信、天生舞台感', compatible: '白羊、射手、天秤' },
-  { name: '处女座', element: '土象', planet: '水星', keywords: '细致、挑剔、完美主义', compatible: '金牛、摩羯、巨蟹' },
-  { name: '天秤座', element: '风象', planet: '金星', keywords: '优雅、权衡、社交高手', compatible: '双子、水瓶、狮子' },
-  { name: '天蝎座', element: '水象', planet: '冥王星', keywords: '深挚、洞察、爱憎分明', compatible: '巨蟹、双鱼、处女' },
-  { name: '射手座', element: '火象', planet: '木星', keywords: '乐观、自由、远方体质', compatible: '白羊、狮子、水瓶' },
-  { name: '摩羯座', element: '土象', planet: '土星', keywords: '自律、坚忍、大器晚成', compatible: '金牛、处女、天蝎' },
-  { name: '水瓶座', element: '风象', planet: '天王星', keywords: '独立、前卫、脑洞担当', compatible: '双子、天秤、射手' },
-  { name: '双鱼座', element: '水象', planet: '海王星', keywords: '温柔、共情、浪漫滤镜', compatible: '巨蟹、天蝎、金牛' },
+  { name: '白羊座', element: '火象', planet: '火星', keywords: '热血、开拓、直来直往', compatible: '狮子、射手、天秤', text: '做事靠一股冲劲起头，先动起来再想退路；被抢了先机会急，但过去就过去了。' },
+  { name: '金牛座', element: '土象', planet: '金星', keywords: '沉稳、务实、惜物恋旧', compatible: '处女、摩羯、巨蟹', text: '认准了就慢慢积累，讨厌被催；看重手上有把握的东西，变动来得太快会本能地往外推。' },
+  { name: '双子座', element: '风象', planet: '水星', keywords: '灵动、好奇、能言善变', compatible: '天秤、水瓶、白羊', text: '靠好奇和新鲜信息喂着自己，一件事能同时开好几个头；闷在一个题目太久会失血。' },
+  { name: '巨蟹座', element: '水象', planet: '月亮', keywords: '顾家、念旧、外柔内韧', compatible: '天蝎、双鱼、金牛', text: '把关系和安全感放在前面，记得住细节；对外柔软，护起自己人来寸步不让。' },
+  { name: '狮子座', element: '火象', planet: '太阳', keywords: '大方、自信、天生舞台感', compatible: '白羊、射手、天秤', text: '做事大方又带点表演感，站在台中央才顺手；肯认人也肯让利，最见不得自己被晾在一边。' },
+  { name: '处女座', element: '土象', planet: '水星', keywords: '细致、挑剔、完美主义', compatible: '金牛、摩羯、巨蟹', text: '做事先挑刺再动手，标准定得高；别人眼里的挑剔，其实是把「做对」看得比「做完」重。' },
+  { name: '天秤座', element: '风象', planet: '金星', keywords: '优雅、权衡、社交高手', compatible: '双子、水瓶、狮子', text: '靠权衡和体面立身，怕把关系搞僵；决定难下是因为每一面都看得见，不是没主见。' },
+  { name: '天蝎座', element: '水象', planet: '冥王星', keywords: '深挚、洞察、爱憎分明', compatible: '巨蟹、双鱼、处女', text: '看人看事往深里钻，不轻易表态；认准了就全力投入，翻脸也是真的，半吊子关系最受不了。' },
+  { name: '射手座', element: '火象', planet: '木星', keywords: '乐观、自由、远方体质', compatible: '白羊、狮子、水瓶', text: '靠「还有更大的世界」给自己打气，闲不住；被框住就烦，难受时最想买张票走人。' },
+  { name: '摩羯座', element: '土象', planet: '土星', keywords: '自律、坚忍、大器晚成', compatible: '金牛、处女、天蝎', text: '习惯把长远目标拆成一步步去走，能扛事；别人看到的是稳和克制，成效多半来得比旁人晚。' },
+  { name: '水瓶座', element: '风象', planet: '天王星', keywords: '独立、前卫、脑洞担当', compatible: '双子、天秤、射手', text: '靠独立和「跟别人不一样」来确认自己；讨厌被套进常规，再亲近也得留一块自己的地。' },
+  { name: '双鱼座', element: '水象', planet: '海王星', keywords: '温柔、共情、浪漫滤镜', compatible: '巨蟹、天蝎、金牛', text: '做事凭感觉多过凭计划，容易把事往好处想；待人柔软、留余地，代价是该说硬话时常常没说出口。' },
 ];
 
 /** 太阳每天平均走 0.9856°：牛顿迭代的步长用它，与节气求解同一套迭代。 */
@@ -21162,6 +21168,7 @@ function buildStar(input) {
       planet: sign.planet,
       keywords: sign.keywords,
       compatible: sign.compatible,
+      text: sign.text,
       longitude: Math.round(lon * 100) / 100,
       degree: Math.round((lon - idx * 30) * 100) / 100,
       range: `${start.text}–${end.text}`,
@@ -36501,6 +36508,7 @@ __mods['plain-summary'] = (function () {
 const { ASK_KINDS } = (__mods['event-prompt'] || {});
 const { congFavorOf } = (__mods.geju || {});
 const { PALACE_FIELD, GATE_MEANING } = (__mods['qimen-prompt'] || {});
+const { xunShouLiuYi } = (__mods.qimen || {});
 
 const ASK = ASK_KINDS || {};
 const PALACE = PALACE_FIELD || {};
@@ -37077,6 +37085,23 @@ function meihuaSummary(r) {
   const bu = r.bodyUse;
   if (!bu || !bu.body || !bu.use) return null;
   const q = String(r.question || '').trim();
+  // 体用生克 → 一句能落地的话。以前三家 advice 写死，换什么盘都一样；
+  // 这里把 relation 里的生克方向翻成「谁给谁、该不该主动」，随盘走。
+  const relTone = String(bu.relation || '');
+  const mhAdvice = [];
+  if (/用生体/.test(relTone)) {
+    mhAdvice.push(`体用是「用生体」——外面有条件在往你这边送，先把送到手边的接住，别急着另起炉灶。`);
+  } else if (/体生用/.test(relTone)) {
+    mhAdvice.push(`体用是「体生用」——这事要你先付出（时间、钱、人情）才推得动，先算清这份耗你能不能担。`);
+  } else if (/用克体/.test(relTone)) {
+    mhAdvice.push(`体用是「用克体」——眼下有东西压着你，硬顶不划算，先绕开压制你的那一环。`);
+  } else if (/体克用/.test(relTone)) {
+    mhAdvice.push(`体用是「体克用」——你能拿住这事，但要费力气；动作做小一点，先拿到一个确定的结果。`);
+  } else {
+    mhAdvice.push(`体用是「${relTone.split('，')[0] || '同气'}」——双方力量相当，先定一个最小动作试探，别一次压满。`);
+  }
+  const buEl = `${bu.body.element || ''}与${bu.use.element || ''}`;
+  mhAdvice.push(`你是${bu.body.trigram || '体'}（${bu.body.element || ''}）、这事是${bu.use.trigram || '用'}（${bu.use.element || ''}）：${buEl}谁生谁，决定这局该等还是该动。`);
   return {
     system: 'meihua',
     title: '先看这一卦：方向大致在哪',
@@ -37089,10 +37114,7 @@ function meihuaSummary(r) {
       { h: '过程与结果', t: `过程看互卦「${(r.hu && r.hu.name) || '—'}」，结果看变卦「${(r.bian && r.bian.name) || '—'}」。梅花给的是方向，不是细节——它不会告诉你几号、多少钱。` },
       { h: '盘面给的分量', t: `这一卦的体用关系被标成「${bu.level}」。注意：这是条件层面的判断，不是结果已经发生；条件好但不动，一样没有结果。` },
     ],
-    advice: [
-      '把它当「换个角度看这件事」：体用只分「谁在给、谁在耗」，剩下要你自己补具体动作。',
-      '如果要推进，先定一个最小动作（打个电话、发条消息），别等条件齐了再动。',
-    ],
+    advice: mhAdvice,
     caveat: '梅花取象的自由度大：同一卦，不同人读出的细节可以不同。本插件只取体用生克这一层。',
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
@@ -37104,6 +37126,21 @@ function daliurenSummary(r) {
   const q = String(r.question || '').trim();
   const say = (c) => `${c.zhi}（${c.liuQin || ''}·${c.jiangFull || ''}）`;
   const plain = (c) => (LIUQIN_PLAIN[c.liuQin] ? `——${LIUQIN_PLAIN[c.liuQin]}` : '');
+  // 末传六亲 → 落地方向。三传讲形态，建议就落到「这类事具体先动哪一步」，随盘走。
+  const MO_ADVICE = {
+    妻财: '末传是妻财——落点在钱和资源上，先把账算清、把该收回的数额定下来，再谈别的。',
+    官鬼: '末传是官鬼——落点在职位、压力和管你的人上，先把规则、审批、对上沟通这条线理顺。',
+    父母: '末传是父母——落点在文书、答复和流程上，先把材料备齐、把该问的回复催到手。',
+    子孙: '末传是子孙——落点在结果本身，别再加码，先把已有的成果收拢、让它落稳。',
+    兄弟: '末传是兄弟——落点在同辈、分利和竞争上，先把利益怎么分说清楚，别含糊。',
+  };
+  const moKey = sc.mo.liuQin;
+  const dlAdvice = [];
+  dlAdvice.push(MO_ADVICE[moKey] || `末传落 ${sc.mo.zhi}${plain(sc.mo)}——先看这个落点在人话里指哪类事，再定动作。`);
+  const midSame = sc.zhong.zhi === sc.chu.zhi || sc.zhong.liuQin === sc.chu.liuQin;
+  dlAdvice.push(midSame
+    ? '中传和初传同支或同六亲——事情中途不太改道，可以把节奏定稳，照开头那步往下走。'
+    : `中传 ${sc.zhong.zhi}（${sc.zhong.liuQin || ''}）和初传 ${sc.chu.zhi}（${sc.chu.liuQin || ''}）不一样——中途会换一种形态，别把计划定死，留一步余地。`);
   return {
     system: 'daliuren',
     title: '先看这一课：事情怎么走到这一步',
@@ -37115,24 +37152,29 @@ function daliurenSummary(r) {
       { h: '转折（中传）', t: `${say(sc.zhong)}${plain(sc.zhong)}。中间会经过这一段，也是容易改道的地方。` },
       { h: '落点（末传）', t: `${say(sc.mo)}${plain(sc.mo)}。末传比初传更接近结果——但也只是「照现在这样走下去会到哪」。` },
     ],
-    advice: [
-      '先看初传：事情是从哪儿起的？把那个起点找出来，比猜结果有用。',
-      '中传若与初传相冲相克，说明中途会变；这时别把计划定死。',
-    ],
+    advice: dlAdvice,
     caveat: '三传讲的是传变形态，不给具体日期；同一课不同流派对课体的命名也有差异。',
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
 }
 
 function qimenSummary(r) {
-  const dayGan = r.siZhu && r.siZhu.day ? String(r.siZhu.day)[0] : '';
-  const hourGan = r.siZhu && r.siZhu.time ? String(r.siZhu.time)[0] : '';
   const palaces = r.palaces || [];
   if (!palaces.length) return null;
-  const findStem = (g) => palaces.find((p) => p.tianPan === g)
-    || (r.centerPalace && r.centerPalace.tianPan === g ? r.centerPalace : null);
-  const mine = findStem(dayGan);
-  const thing = findStem(hourGan);
+  // 奇门盘面「甲隐于六仪」，天盘/地盘都不出现甲：日干或时干是甲时，
+  // 先按该干支的旬首折成遁仪（甲子戊、甲戌己…），拿遁仪去落宫。
+  const asGan = (gz) => {
+    const g = String(gz || '')[0];
+    if (g === '甲') return xunShouLiuYi(String(gz)) || '';
+    return g;
+  };
+  const findStem = (gz) => {
+    const g = asGan(gz);
+    return palaces.find((p) => p.tianPan === g)
+      || (r.centerPalace && r.centerPalace.tianPan === g ? r.centerPalace : null);
+  };
+  const mine = findStem(r.siZhu && r.siZhu.day);
+  const thing = findStem(r.siZhu && r.siZhu.time);
   const q = String(r.question || '').trim();
   // 「6宫」是给人看的界面里最别扭的一种写法：读奇门的人认的是乾宫、巽宫。
   // 宫名从 PALACE_FIELD 的释义里取（「乾宫：…」），取不到再退回数字。
@@ -37141,18 +37183,42 @@ function qimenSummary(r) {
     return f ? f.split('：')[0] : (p ? `${p.palace}宫` : '盘中取不到');
   };
   const pDir = (p) => (p && PALACE[p.palace] && PALACE[p.palace].dir ? `（${PALACE[p.palace].dir}）` : '');
-  const cell = (p) => (p ? `${pName(p)}${pDir(p)}｜${p.gate || '—'}·${p.star || '—'}·${p.god || '—'}` : '盘中取不到');
-  const rel = (p) => {
-    if (!p || !p.gateRelation || !p.gateRelation.type) return '门与宫的关系没算到';
-    return `${p.gateRelation.type}（${p.gateRelation.note || ''}）`;
+  const cell = (p) => (p && !p.center ? `${pName(p)}${pDir(p)}｜${p.gate || '—'}·${p.star || '—'}·${p.god || '—'}` : '中宫（无门无神，按寄宫看）');
+  // 甲隐于六仪：写「日干甲」读者回盘找不到甲，标出遁的那一仪才对得上盘面。
+  const stemLabel = (gz) => {
+    const g = String(gz || '')[0];
+    if (g === '甲') return `甲（遁${xunShouLiuYi(String(gz)) || '仪'}）`;
+    return g;
   };
+  const rel = (p) => {
+    if (!p) return '天盘上找不到这一干，门宫关系无从判断';
+    if (p.center) return '落在中宫，中宫无门，门宫关系无从判断';
+    if (!p.gateRelation || !p.gateRelation.type || p.gateRelation.type === 'unknown') {
+      return '这一宫没有门，门宫关系无从判断';
+    }
+    return `门与宫是${p.gateRelation.type}（${p.gateRelation.note || ''}）`;
+  };
+  // 门名落到具体动作。以前奇门 advice 写死两句，换盘不变；
+  // 这里直接点名事情宫和我宫的门，把门形态翻成「现在该等还是该推」。
+  const gateAdvice = (p, who) => {
+    if (!p || !p.gate) return `${who}的门没取到（中宫或空亡），这一层先按下，看别的盘面。`;
+    const mean = GATES[p.gate] || '门名只说明形态';
+    return `${who}落${p.gate}——${mean}。这是「现在是什么形态」，不是好坏判决。`;
+  };
+  const qmAdvice = [
+    gateAdvice(thing, '事情那边'),
+    gateAdvice(mine, '你这边'),
+  ];
+  if (mine && mine.gateRelation && mine.gateRelation.type && mine.gateRelation.type !== 'unknown') {
+    qmAdvice.push(`你这边门宫是${mine.gateRelation.type}——${/生/.test(mine.gateRelation.type) ? '这一宫的条件在给门加力，这层是顺着走的' : /制|克|迫/.test(mine.gateRelation.type) ? '宫和门互相拉扯，硬推费力，先解这一层' : '按盘面的生克看，别急着下判断'}。`);
+  }
   return {
     system: 'qimen',
     title: '先看这一局：条件和位置在哪',
     // r.ju 已经含「阴遁/阳遁」，再单列一个「阴遁」标签是重复信息，占位置不增信息
     chips: uniq([r.ju, r.zhiFu && `值符${r.zhiFu.star}`]),
-    lead: `${q ? `你问的是「${q}」。` : ''}日干 ${dayGan} 落在${cell(mine)}，时干 ${hourGan} 落在${cell(thing)}——前者代表你，后者代表这件事。`
-      + `你这边门与宫是${rel(mine)}；事情那边是${rel(thing)}。`,
+    lead: `${q ? `你问的是「${q}」。` : ''}日干 ${stemLabel(r.siZhu && r.siZhu.day)} 落在${cell(mine)}，时干 ${stemLabel(r.siZhu && r.siZhu.time)} 落在${cell(thing)}——前者代表你，后者代表这件事。`
+      + `你这边${rel(mine)}；事情那边${rel(thing)}。`,
     sections: [
       { h: '你这边的条件', t: mine
         ? `你在${PALACE[mine.palace] ? PALACE[mine.palace].field : mine.palace + '宫'}；门是${mine.gate || '—'}——${GATES[mine.gate] || '门名只说明形态'}。`
@@ -37162,10 +37228,7 @@ function qimenSummary(r) {
         : '时干落在中宫或取不到，同样按寄宫看，别当成坤二本宫。' },
       { h: '门名不是吉凶', t: '开门主启动、生门主生长、休门主等待、伤门主损耗、杜门主隐藏——这些说的是「这件事现在是什么形态」，不是好坏判决。要看它与日干宫、时干宫的生克。' },
     ],
-    advice: [
-      '把「我这边」和「事情那边」的宫位对一下：两边相距越远，越需要中间人、流程或时间。',
-      '如果门名是伤门、死门，不是叫你别做，而是提醒这件事的代价和收尾要先想清楚。',
-    ],
+    advice: qmAdvice,
     caveat: uniq([r.juMethodNote || '', '奇门重方位与时机；本插件不给具体方位建议，只把宫位与门星神摊开。']).join(''),
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
@@ -37310,18 +37373,22 @@ function taiyiSummary(r) {
     },
     {
       h: '文昌在哪',
+      fold: true,
       t: `文昌在${r.wenchang.pos}（${r.wenchang.god}，${r.wenchang.palaceName}宫）。文昌十八年一周，阳局从申起、阴局从寅起，路上遇乾、坤各数两次，所以要数满十八步才回到原点。`,
     },
     {
       h: '计神、始击与主客算',
+      fold: true,
       t: `计神在${r.jishen.branch}，始击在${r.shiji.pos}（${r.shiji.god}）。主算 ${r.suan.zhu}、客算 ${r.suan.ke}：大将按算数的个位落宫（整十归一），参将是大将乘三的个位。四个将分别落在${r.jiang.zhuDaName}、${r.jiang.keDaName}、${r.jiang.zhuCanName}、${r.jiang.keCanName}宫。`,
     },
     {
       h: '定目、三基与五福',
+      fold: true,
       t: `定目在${r.dingmu.pos}（${r.dingmu.god}）：淘金歌讲「以合神加太岁」，把合神搬到太岁处，天目跟着转过去，落点就是定目。三基——君基${r.sanji.jun}（三十年一移）、臣基${r.sanji.chen}（三年一移）、民基${r.sanji.min}（一年一移）；五福在${r.wufu.palaceName}宫（四十五年一移），大游在${r.dayou.palaceName}宫（三十六年一移、逆数）。十精另五位：天乙${r.shijing.tianyi}、地乙${r.shijing.diyi}、直符${r.shijing.zhifu}、四神${r.shijing.sishen}、小游${r.shijing.xiaoyou}。`,
     },
     {
       h: '阴阳数和',
+      fold: true,
       t: `主算：${r.heshu.zhu.text}客算：${r.heshu.ke.text}这一段只说「和不和」，上和、次和、下和是算数落在特定数上的分级，不据此断胜负。`,
     },
     {
@@ -37330,6 +37397,7 @@ function taiyiSummary(r) {
     },
     {
       h: '神将与判辞',
+      fold: true,
       t: (() => {
         const sj = r.shenjiang;
         if (!sj || !sj.rows) return '这一盘没有排神将。';
@@ -37341,6 +37409,7 @@ function taiyiSummary(r) {
     },
     {
       h: '这一盘算到哪一层',
+      fold: true,
       t: `积年 ${r.meta.jinian}，残年 ${r.meta.rest360}，${r.meta.dunText}${r.meta.ju}局。太乙、八门、文昌、计神、始击、主客算与四将、掩迫囚格关、定目、三基、五福、大游、十精、阴阳数和、月日时三计、古法吉凶都在；${r.scope.notCovered.join('、')}这几项没有收录，盘面上也不显示。`,
     },
   ];
@@ -45909,6 +45978,7 @@ function starText(r) {
       ? `※ 这一${r.meta.precision === 'hour' ? '小时' : '天'}里太阳在 ${s.alternatives[0].at} 换宫：此前是${s.alternatives[0].name}，此后是${s.alternatives[1].name}；补到分钟才能定。`
       : '',
     `关键词：${s.keywords}　契合：${s.compatible}`,
+    `基调：${s.text}`,
   ];
   if (a) {
     const m = a.moon;
@@ -46364,7 +46434,7 @@ return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, D
 })();
 
 window.Engine = __mods.index;
-window.__MP_VER = "0.90.5";
+window.__MP_VER = "0.90.6";
 </script>
 <script>
 // 两个 UI 共用的表单规则：宿主面板（src/app.js）与独立页（src/web-ui.js）。
@@ -47252,6 +47322,13 @@ window.__MP_VER = "0.90.5";
 .mp-br-sec{margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--hair)}
 .mp-br-sec b{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
 .mp-br-sec p{margin:0;font-size:12.5px;line-height:1.75;color:var(--ink2)}
+
+.mp-br-more{margin:9px 0 0;padding-top:8px;border-top:1px dashed var(--hair)}
+.mp-br-more>summary{cursor:pointer;font-size:12px;color:var(--label);list-style:none}
+.mp-br-more>summary::-webkit-details-marker{display:none}
+.mp-br-more>summary::before{content:'▸ ';color:var(--red)}
+.mp-br-more[open]>summary::before{content:'▾ '}
+.mp-br-more .mp-br-sec{margin-top:10px}
 .mp-br-adv{margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--hair)}
 .mp-br-adv b{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px}
 .mp-br-adv ul{margin:0;padding-left:17px;font-size:12.5px;line-height:1.7;color:var(--ink2)}
@@ -48435,7 +48512,9 @@ h3.mp-env-adv-h{display:block}
 
   /* 微信群「dsh-metaphysics」的群二维码：7 天一变（此张 2026-12-16 前有效）。
    * 到点后落款只留一句过期说明，不摆一张扫不进群的码；换码时改这两个常量随版本发出。
-   * 228×228 二值图、无损 WebP（1.6KB，比 PNG 小 20%），CSS 按 240px 显示；zxing-cpp 实测缩到 176px 仍可解码。
+   * 192×192 二值图、无损 WebP（base64 2124 字节），CSS 按 240px 显示。
+   * 实测 228/240/256 反推出的图都解不出 URL，只有 192 放大后能解；改尺寸前务必重跑解码验证。
+   * 守卫见 test/signature.test.mjs：每张 base64 必须 >1000 且 <8192（纯色重编码只有 712 字节，会被判红）。
    * 两张码都用 WebP 是为了守住 client.js gzip 的 10KB 余量红线。 */
   const MP_SIG_WX_QR = 'data:image/webp;base64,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';
   const MP_SIG_WX_UNTIL = '2026-12-16';
@@ -50289,7 +50368,12 @@ h3.mp-env-adv-h{display:block}
 
   pp.summaryHTML = function (b) {
     if (!b || !b.lead) return '';
-    const secs = (b.sections || []).map((x) => `<div class="mp-br-sec"><b>${esc(x.h)}</b><p>${esc(x.t)}</p></div>`).join('');
+    const secHTML = (x) => `<div class="mp-br-sec"><b>${esc(x.h)}</b><p>${esc(x.t)}</p></div>`;
+  const secs = (b.sections || []).filter((x) => !x.fold).map(secHTML).join('');
+  const more = (b.sections || []).filter((x) => x.fold);
+  const moreHTML = more.length
+    ? `<details class="mp-br-more"><summary>展开其余 ${more.length} 段考据</summary>${more.map(secHTML).join('')}</details>`
+    : '';
     const adv = (b.advice && b.advice.length)
       ? `<div class="mp-br-adv"><b>可以试着做的</b><ul>${b.advice.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>`
       : '';
@@ -50299,7 +50383,7 @@ h3.mp-env-adv-h{display:block}
     return `<section class="mp-br" aria-label="先说结论">
       <div class="mp-br-h"><b>${esc(b.title || '先看这一张')}</b>${chips}</div>
       <p class="mp-br-lead">${esc(b.lead)}</p>
-      ${secs}
+      ${secs}${moreHTML}
       ${adv}
       ${b.caveat ? `<p class="mp-br-cav">※ ${esc(b.caveat)}</p>` : ''}
       ${b.footer ? `<p class="mp-br-foot">${esc(b.footer)}</p>` : ''}
