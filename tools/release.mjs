@@ -99,10 +99,18 @@ async function verifyReleased() {
 // 这类命令**没有默认超时**。0.87.3 发版时 release.mjs 就停在「跑全部回归」后面一动不动：
 // 测试 18.8s 跑完，接下来 npm whoami 一直在等网络。spawnSync 同步阻塞，整个脚本就死在那儿。
 // 代理从环境变量取；没设就查 Windows 系统代理（当前用户的那份）。
+// ProxyEnable 必须一起看：0.90.6 发版时 Clash 已经关了（ProxyEnable=0），但 ProxyServer
+// 里还留着 127.0.0.1:7890，只读 ProxyServer 就会把死端口塞给 npm，
+// publish 报 ECONNREFUSED 127.0.0.1:7890——端口没开，重试到天亮也不会好。
 function systemProxy() {
   if (process.platform !== 'win32') return '';
+  const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
   try {
-    const out = spawnSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings', '/v', 'ProxyServer'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+    const en = spawnSync('reg', ['query', key, '/v', 'ProxyEnable'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+    const em = /ProxyEnable\s+REG_DWORD\s+0x([0-9a-fA-F]+)/.exec(en.stdout || '');
+    // 查得到且为 0 = 系统代理是关的，直接不传代理；查不到（旧系统/权限）仍按下面的老路子走。
+    if (em && parseInt(em[1], 16) === 0) return '';
+    const out = spawnSync('reg', ['query', key, '/v', 'ProxyServer'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
     const m = /ProxyServer\s+REG_SZ\s+(\S+)/.exec(out.stdout || '');
     if (!m) return '';
     const raw = m[1].split(';').pop().split('=').pop().trim();
