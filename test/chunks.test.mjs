@@ -137,7 +137,9 @@ const ENTRY_GZIP_CAP = Function(`return (${entMatch[1]});`)();
 // 2026-12-09：验前事沉淀（勾选即存 / 出盘恢复 / 清空入口）在两条链各加一段界面代码，
 // 进入口而不是引擎块，404 → 406KB。这是界面功能，不是引擎漏进首屏——引擎仍在分块里。
 // 2026-12-11：太乙考据段折叠（details + 少量 CSS）入入口，406 → 407KB，同上界面功能。
-const ENTRY_RAW_CAP = 407 * 1024;
+// 2026-12-19：起名评估卡补七维分数、生肖与三才十二项，候选卡补评分与生肖徽标，407 → 410KB。
+// 新增长表与判据都在 client.name.js，入口只多卡片渲染，不背起名知识库。
+const ENTRY_RAW_CAP = 410 * 1024;
 const entryGz = zlib.gzipSync(Buffer.from(entry, 'utf8')).length;
 ok(`client.js gzip < ${Math.round(ENTRY_GZIP_CAP / 1024)}KB（首屏不背引擎）`, entryGz < ENTRY_GZIP_CAP, `${Math.round(entryGz / 1024)}KB`);
 ok('入口体积接近界面而非整套引擎', entry.length < ENTRY_RAW_CAP, `${Math.round(entry.length / 1024)}KB`);
@@ -280,4 +282,3 @@ const z = sandbox.window.Engine.compute(cases.ziwei);
 ok('切换分块后仍能排紫微', z && z.system === 'ziwei' && z.palaces && z.palaces.length === 12);
 // 紫微与八字同块：切回来后不应再取块（缓存命中）
 ok('切换 tab 不重复取块', requested.filter((x) => x === './client.chart.js').length === 1, requested.join(','));
-

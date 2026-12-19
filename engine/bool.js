@@ -109,7 +109,7 @@ export const NUMERIC_KEYS = [
   'hour', 'minute', 'longitude', 'latitude', 'verifyPast', 'seed',
   'days', 'lunarYear', 'lunarMonth', 'lunarDay',
   'num1', 'num2', 'num3', 'upper', 'lower', 'changing',
-  'count', 'toAge', 'fortuneYear', 'period', 'limit',
+  'count', 'toAge', 'fortuneYear', 'period', 'limit', 'nameLength',
   'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree',
   'year', 'month', 'day', 'no', 'except', 'baguaWindow', 'baguaStudyUntil',
 ];

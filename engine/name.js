@@ -1,4 +1,5 @@
-// 起名：字库五行匹配 + 候选组合（纯本地确定性），另附五格剖象与音韵检查。
+// 起名：字库五行匹配 + 候选组合（纯本地确定性），另附五格剖象、音韵检查、
+// 生肖用字、三才十二项简断、七维参考评分与典籍出处匹配（知识框架参考「起名测名专家」）。
 // 口径：字之五行按通行字义/偏旁归类（自建常用字库，未收录的字如实标注，不猜）；
 //       喜用倾向取八字旺衰的简化判定（偏强喜克泄耗、偏弱喜生扶、中和不筛）。
 //       五格按康熙字典繁体笔画计（见 name-data.js 的口径说明），81 数理取通行本；
@@ -11,6 +12,10 @@ import {
   READING, SURNAME_STROKES, SURNAME_READING, SURNAME_ALT_READING, DOUBLE_SURNAMES, SHULI_81,
 } from './name-data.js';
 import { EXTRA_LIB } from './name-extra.js';
+import {
+  ZODIAC_BY_BRANCH, componentsOf, NAME_CLASSICS, SHULI_81_DETAIL,
+  NAME_STYLES, STYLE_LABEL, styleHitsOfChar, CHAR_IMAGERY, NAME_PACKS,
+} from './name-knowledge.js';
 
 const SHENG = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };
 const KE = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };
@@ -352,6 +357,8 @@ export function wuge(surname, given, overrides) {
 
   const rows = [['天格', tian], ['人格', ren], ['地格', di], ['外格', wai], ['总格', zong]].map(([key, n]) => ({
     key, strokes: n, ...shuliOf(n),
+    // 通行本 81 数理简释（原字库只有吉凶档位与四字名称）
+    detail: SHULI_81_DETAIL[shuliOf(n) ? shuliOf(n).num : 0] || '',
   }));
   const sancaiNums = [tian, ren, di].map((n) => n % 10);
   const sancaiEl = sancaiNums.map((n) => NUM_ELEMENT[n]);
@@ -361,7 +368,7 @@ export function wuge(surname, given, overrides) {
   ];
   const ordered = sancaiEl[0] === sancaiEl[1] && sancaiEl[1] === sancaiEl[2]
     ? '三才同气，气脉集中'
-    : rels.every((x) => x.rel === '生' || x.rel === '同')
+    : rels.every((x) => x.rel === '生' || x.rel === '被生' || x.rel === '同')
       ? '一路相生，传统看作顺遂'
       : rels.every((x) => x.rel === '克' || x.rel === '被克')
         ? '相连相克，传统看作内外拉扯'
@@ -491,22 +498,384 @@ export function favorableElements(strength) {
   return { list: ALL.slice(), basis: `${level}：中和不偏，五行皆可用，以字义与音形为先` };
 }
 
+
+/** 起名风格归一：接受英文 key 与「现代型 / 温润型 / 大气型 / 诗意型」。 */
+export function normalizeStyle(v) {
+  if (v == null || v === '') return null;
+  const k = String(v).trim().toLowerCase();
+  const alias = {
+    modern: 'modern', '现代': 'modern', '现代型': 'modern', '时尚': 'modern', '简洁': 'modern',
+    gentle: 'gentle', '温润': 'gentle', '温润型': 'gentle', '温婉': 'gentle', '雅致': 'gentle',
+    grand: 'grand', '大气': 'grand', '大气型': 'grand', '开阔': 'grand', '格局': 'grand',
+    poetic: 'poetic', '诗意': 'poetic', '诗意型': 'poetic', '古风': 'poetic', '诗书': 'poetic',
+  };
+  const out = alias[k] || null;
+  if (!out) throw fail('E_INPUT', `起名 style 只支持 modern / gentle / grand / poetic（现代型 / 温润型 / 大气型 / 诗意型），收到「${String(v).slice(0, 24)}」`);
+  return out;
+}
+
+/** 由八字年支取生肖档案（立春换年口径，与八字盘一致）。 */
+function zodiacProfileOf(bazi) {
+  const branch = bazi && bazi.pillars && bazi.pillars.year && bazi.pillars.year.branch;
+  return branch && ZODIAC_BY_BRANCH[branch] ? ZODIAC_BY_BRANCH[branch] : null;
+}
+
+/** 单字卡片：保留原有字段，补读音/声调/康熙笔画/偏旁标签/风格标签/常用度。 */
+function describeChar(ch, opts) {
+  const o = opts || {};
+  const hasBirth = o.hasBirth === true;
+  const favorable = Array.isArray(o.favorable) ? o.favorable : [];
+  const info = charInfo(ch);
+  const givenEl = userElement(o.input, ch);
+  let out;
+  if (info) {
+    out = {
+      char: ch, element: info.el, meaning: info.meaning,
+      genderHint: KIND_LABEL[info.g], favorable: hasBirth ? favorable.includes(info.el) : null,
+      source: 'lib', note: null,
+    };
+  } else if (givenEl) {
+    out = {
+      char: ch, element: givenEl, meaning: '字库未收录；五行按你指定的「' + givenEl + '」计',
+      genderHint: null, favorable: hasBirth ? favorable.includes(givenEl) : null,
+      source: 'user', note: '此字五行由调用方指定，不是字库推断',
+    };
+  } else {
+    out = {
+      char: ch, element: '未收录', meaning: '字库未收录，未推断五行（不猜）',
+      genderHint: null, favorable: null, source: 'none',
+      note: hasBirth ? '若想贴合命局，可换用下面的同喜用字' : '字库未收录：给出生辰后可以看同喜用的替换字',
+      suggest: hasBirth && o.withSuggest !== false
+        ? favorable.flatMap((el) => suggestFor(el, o.genderPref || 'm', o.taken || new Set(), 2))
+        : [],
+    };
+  }
+  const stroke = strokeOf(ch, o.overrides, o.kind || 'given');
+  const reading = info && info.py ? { pinyin: info.py, tone: info.tone } : null;
+  return {
+    ...out,
+    pinyin: reading ? reading.pinyin : null,
+    tone: reading ? reading.tone : null,
+    strokes: stroke ? stroke.strokes : null,
+    strokeSource: stroke ? stroke.source : null,
+    components: componentsOf(ch),
+    styleTags: info ? styleHitsOfChar(ch, info.meaning) : [],
+    common: COMMON_NAME_CHARS.has(ch),
+    imagery: CHAR_IMAGERY[ch] || '',
+  };
+}
+
+/** 生肖用字匹配：五行 + 已收录偏旁（不重新判字之五行）。 */
+function zodiacAssess(profile, chars) {
+  if (!profile || !Array.isArray(chars) || !chars.length) return null;
+  let judged = 0;
+  let favEl = 0;
+  let badEl = 0;
+  const favorHits = new Set();
+  const avoidHits = new Set();
+  const elFavor = [];
+  const elAvoid = [];
+  const details = chars.map((c) => {
+    const el = c.element;
+    const comps = c.components || componentsOf(c.char);
+    const fc = comps.filter((t) => profile.favorComponents.includes(t));
+    const ac = comps.filter((t) => profile.avoidComponents.includes(t));
+    fc.forEach((t) => favorHits.add(t));
+    ac.forEach((t) => avoidHits.add(t));
+    let eFit = 0;
+    if (el && el !== '未收录') {
+      judged++;
+      if (profile.favorElements.includes(el)) { eFit = 1; favEl++; elFavor.push(el); }
+      else if (profile.avoidElements.includes(el)) { eFit = -1; badEl++; elAvoid.push(el); }
+    }
+    if (fc.length || ac.length) judged++;
+    return { char: c.char, element: el, elementFit: eFit, favorComponents: fc, avoidComponents: ac };
+  });
+  if (!judged) {
+    return {
+      available: false, name: profile.name, branch: profile.branch, element: profile.element,
+      score: null, reason: '名字用字都没有可判五行或偏旁数据，生肖匹配未评分',
+      traits: profile.traits, advice: profile.advice,
+    };
+  }
+  // 中性基准落在「平」档：没命中宜忌不等于需要留意。
+  let score = 68 + favEl * 12 - badEl * 15 + (favorHits.size ? 8 : 0) - (avoidHits.size ? 12 : 0);
+  // 回避项一票扣分封顶，不因多命中几个同类部件而无限放大
+  score = Math.max(8, Math.min(98, score));
+  const level = score >= 82 ? '较合' : score >= 66 ? '平' : '需留意';
+  const bits = [];
+  if (elFavor.length) bits.push(`五行 ${[...new Set(elFavor)].join('、')} 在宜用之列`);
+  if (elAvoid.length) bits.push(`五行 ${[...new Set(elAvoid)].join('、')} 落在少用之列`);
+  if (favorHits.size) bits.push(`偏旁命中宜用：${[...favorHits].join('、')}`);
+  if (avoidHits.size) bits.push(`偏旁命中忌用：${[...avoidHits].join('、')}`);
+  if (!bits.length) bits.push('未命中已整理的宜忌部件，按中性看');
+  return {
+    available: true,
+    name: profile.name, branch: profile.branch, element: profile.element,
+    traits: profile.traits, favorElements: profile.favorElements, avoidElements: profile.avoidElements,
+    score, level,
+    text: `生肖${profile.name}（${profile.branch}·${profile.element}）：${bits.join('；')}。`,
+    matches: {
+      elements: { favor: [...new Set(elFavor)], avoid: [...new Set(elAvoid)] },
+      components: { favor: [...favorHits], avoid: [...avoidHits] },
+    },
+    chars: details,
+    advice: profile.advice,
+    note: '生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。',
+  };
+}
+
+const SANCAI_SECTION_LABELS = ['总论', '性格', '意志', '事业', '家庭', '婚姻', '子女', '社交', '精神', '财运', '健康', '老运'];
+const E_TRAIT = {
+  木: '木主仁，生发舒展，重成长与原则',
+  火: '火主礼，明朗热烈，重表达与行动',
+  土: '土主信，厚重承载，重稳定与信用',
+  金: '金主义，刚毅决断，重条理与担当',
+  水: '水主智，灵动通达，重思考与变通',
+};
+const REL_CN = { 生: '相生', 克: '相克', 同: '同气', 被生: '被生', 被克: '被克' };
+
+/** 三才十二项简断：由三才五行与两组生克关系按固定模板生成，不查个人八字。 */
+export function sancaiSections(wu) {
+  if (!wu || !wu.available || !wu.sancai || !Array.isArray(wu.sancai.elements)) return null;
+  const [t, r, d] = wu.sancai.elements;
+  const rels = wu.sancai.relations || [];
+  const rel1 = rels[0] ? rels[0].rel : '同';
+  const rel2 = rels[1] ? rels[1].rel : '同';
+  const good = [rel1, rel2].filter((x) => x === '生' || x === '被生' || x === '同').length;
+  const bad = [rel1, rel2].filter((x) => x === '克' || x === '被克').length;
+  const tone = good === 2 ? '顺' : bad === 2 ? '逆' : 'mixed';
+  const toneLabel = tone === '顺' ? '偏顺' : tone === '逆' ? '偏逆' : '吉凶参半';
+  const elements = `${t}／${r}／${d}`;
+  const r1 = REL_CN[rel1] || rel1;
+  const r2 = REL_CN[rel2] || rel2;
+  const help1 = rel1 === '生' || rel1 === '被生' || rel1 === '同';
+  const help2 = rel2 === '生' || rel2 === '被生' || rel2 === '同';
+  const one = {
+    总论: tone === '顺'
+      ? `三才 ${elements}（天${t}·人${r}·地${d}），天人、人地两组关系以相生同类为主，外部条件、自身行动与家庭根基较能衔接；属三才配置里的顺格。`
+      : tone === '逆'
+        ? `三才 ${elements}（天${t}·人${r}·地${d}），天与人${r1}、人与地${r2}，两组都偏克，外部要求与自身节奏容易拉扯；传统视为三才逆格，更依赖后天沟通与选择。`
+        : `三才 ${elements}（天${t}·人${r}·地${d}），天与人${r1}、人与地${r2}，一边有助、一边有制，属吉凶参半之格；取长补短比硬碰更合适。`,
+    性格: `人格属${r}，${E_TRAIT[r]}；天格属${t}与之${r1}，${help1 ? '待人处事先讲和气与秩序，容易得到长辈或环境的理解。' : '对外表达与内在节奏未必同步，遇到强势环境时更要有自己的定盘星。'}`,
+    意志: good >= 1
+      ? '有支撑的一侧能提供耐力，遇事倾向先稳住再推进；顺境中要防松劲，逆境中反能沉住气。'
+      : '外部助力偏少，意志更靠自我训练；目标一旦拆小、节奏稳定，反而比一味硬扛走得更远。',
+    事业: rel1 === '被生'
+      ? `天格${t}与人格${r}为${r1}（人格生天格），个人投入较容易先流向平台或他人；适合方向清楚、能长期积累专业与口碑的岗位，也要守住自己的节奏和回报。`
+      : help1
+        ? `天格${t}对人格${r}为${r1}，外部平台、长辈或组织关系较易给到台阶；适合在规则清楚、能积累口碑的环境里做长线。`
+        : `天格${t}对人格${r}为${r1}，外部环境给的压力多于现成助力；选平台宜看长期机制，先立专业再谈扩张。`,
+    家庭: help2
+      ? `人格${r}与地格${d}为${r2}，家庭根基与自身行动较能互相成全；成家后重分工、留出各自空间更顺。`
+      : `人格${r}与地格${d}为${r2}，家内事务容易消耗个人精力；重大决定宜先把账目、边界和照护责任说清。`,
+    婚姻: good === 2
+      ? '三才偏顺，亲密关系里较容易形成互相补位的分工；仍要看双方八字与沟通，三才只作参考。'
+      : bad === 2
+        ? '三才偏逆，亲密关系里对节奏和边界更敏感；把期待说具体、少用猜测，比问「合不合」更有用。'
+        : '三才一助一制，亲密关系里既有互补也有摩擦；把分歧变成具体安排而非对错之争，更利长久。',
+    子女: `地格属${d}，${E_TRAIT[d]}；与人格${r}${r2}，亲子相处宜多给稳定回应与清楚规则，少用情绪化比较。`,
+    社交: help1
+      ? '对外交往较易遇到愿意提携的人，但贵人多不等于可依赖；守信与分寸感是长期资产。'
+      : '社交上更宜小而深，先建立可验证的合作，再逐步扩大圈子；不必勉强融入不合拍的群体。',
+    精神: tone === '顺'
+      ? '内在安全感相对容易建立，压力来时有可回旋的余地；保持作息和独处时间，能让优势更稳。'
+      : tone === '逆'
+        ? '容易想得多、对评价敏感，需要主动给情绪找出口；书写、运动或固定兴趣都能起作用。'
+        : '内心常有两股力量拉扯：一边想稳、一边想变；定好阶段目标，比反复比较更省力。',
+    财运: bad > 0
+      ? '求财更适合靠技能、专业和长期复利，少碰高杠杆与短期投机；现金流要留缓冲。'
+      : '求财以稳中有进为主，靠口碑、合作与持续积累较顺；仍要防人情借贷与冲动消费。',
+    健康: good === 2
+      ? '三才五行相对流通，日常保养重在规律；若某一行在八字里偏旺偏弱，仍以命局与体检为准。'
+      : `三才里${t}、${r}、${d}的偏性较明显，作息与情绪管理比进补重要；具体体质仍需结合八字五行与医嘱。`,
+    老运: tone === '顺'
+      ? '地格得助，晚运偏向安稳积累，越早把家庭与财务安排理顺，后半程越从容。'
+      : '晚运更看重早年的边界与储蓄安排；把重要关系与资产提前规划好，可减少后段波动。',
+  };
+  if (tone === 'mixed') {
+    one.婚姻 = '三才一助一制，亲密关系里既有互补也有摩擦；把分歧变成具体安排而非对错之争，更利长久。';
+  }
+  return {
+    elements: [t, r, d], relations: [rel1, rel2], tone, toneLabel,
+    text: `三才 ${elements}（${r1}、${r2}），简断：${toneLabel}。`,
+    sections: SANCAI_SECTION_LABELS.map((label) => ({ label, text: one[label] })),
+    note: '十二项为三才五行生克的规则化简断（民俗参考），不替代个人八字与大运；具体吉凶各派看法有异。',
+  };
+}
+
+const CLASSIC_STOP = new Set([...'之乎者也而以于与其为不无有在吾我尔汝兮矣焉哉']);
+/** 诗句出处匹配：只找原句含名字用字的典籍名句，按命中字数与出现次数排序。 */
+export function classicsForName(given, limit = 6) {
+  const chars = [...new Set([...String(given || '')])].filter((c) => !CLASSIC_STOP.has(c));
+  if (!chars.length) return [];
+  const hits = [];
+  for (const q of NAME_CLASSICS) {
+    const matched = chars.filter((c) => q.text.includes(c));
+    if (!matched.length) continue;
+    let w = matched.length * 10;
+    for (const c of matched) w += Math.min(3, q.text.split(c).length - 1);
+    hits.push({
+      score: w, chars: matched.join(''), text: q.text, book: q.book, author: q.author || '',
+      kind: q.kind, source: q.author ? `${q.author}《${q.book}》` : `《${q.book}》`,
+    });
+  }
+  hits.sort((a, b) => (b.score - a.score) || (a.text.length - b.text.length));
+  const seen = new Set();
+  const out = [];
+  for (const x of hits) {
+    const k = x.text;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(x);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** 七维参考评分（音律 / 字义 / 五格 / 五行 / 常用 / 时代 / 组合）；不是「吉名」判定。 */
+export function scoreName(parts) {
+  const chars = parts.chars || [];
+  const wu = parts.wuge;
+  const ph = parts.phonetics;
+  const hasBirth = parts.hasBirth === true;
+  const genderPref = parts.genderPref === 'f' ? '女' : '男';
+  const style = parts.style || null;
+  const dims = [];
+  const add = (key, label, score, weight, desc) => {
+    const valid = score != null && Number.isFinite(score);
+    dims.push({ key, label, score: valid ? Math.max(0, Math.min(100, Math.round(score))) : null, weight, desc });
+  };
+
+  if (ph && ph.available) {
+    const base = ph.level === '顺口' ? 92 : ph.level === '略拗' ? 70 : 46;
+    add('phonetic', '音律读音', base, 1.1,
+      `声调 ${ph.tonePattern}，判「${ph.level}」${ph.issues && ph.issues.length ? `：${ph.issues.map((x) => x.text).join('；')}` : ''}`);
+  } else {
+    add('phonetic', '音律读音', null, 1.1, ph && ph.reason ? ph.reason : '音韵未算');
+  }
+
+  const libComplete = chars.length > 0 && chars.every((c) => c.source === 'lib');
+  if (libComplete) {
+    let sc = 62;
+    let fitGender = 0;
+    let styleHit = 0;
+    for (const c of chars) {
+      sc += 9;
+      if (c.meaning && c.meaning.length >= 8) sc += 4;
+      else if (c.meaning) sc += 2;
+      if (c.genderHint === genderPref || c.genderHint === '中') { sc += 5; fitGender++; }
+      if (style && c.styleTags && c.styleTags.includes(style)) { sc += 7; styleHit++; }
+    }
+    add('semantic', '字义寓意', sc, 1.2,
+      `${chars.map((c) => `${c.char}：${c.meaning}`).join('；')}${style ? `；风格命中 ${styleHit}/${chars.length}` : ''}`);
+  } else if (chars.length) {
+    const unknown = chars.filter((c) => c.source !== 'lib').map((c) => c.char);
+    add('semantic', '字义寓意', null, 1.2, `${unknown.join('、')} 未收录字库释义${chars.some((c) => c.source === 'user') ? '（用户指定五行也不补字义）' : ''}，字义未评`);
+  }
+
+  if (wu && wu.available) {
+    const pts = (wu.rows || []).reduce((n, row) => n + (row.level === '吉' ? 20 : row.level === '半吉' ? 10 : 0), 0);
+    add('wuge', '五格数理', pts, 1.0, `五格 ${wu.summary}；三才 ${wu.sancai.text}`);
+  } else {
+    add('wuge', '五格数理', null, 1.0, wu && wu.reason ? wu.reason : '五格未算');
+  }
+
+  if (hasBirth) {
+    const known = chars.filter((c) => c.element !== '未收录');
+    if (known.length) {
+      const fav = known.filter((c) => c.favorable === true).length;
+      add('wuxing', '五行八字', (fav / known.length) * 100, 1.2,
+        `喜用 ${parts.favorable && parts.favorable.length ? parts.favorable.join('、') : '未判定'}；用字合喜用 ${fav}/${known.length}`);
+    } else {
+      add('wuxing', '五行八字', null, 1.2, '用字都未收录，无法判断五行是否合喜用');
+    }
+  } else {
+    add('wuxing', '五行八字', null, 1.2, '未给生辰，五行合否未评');
+  }
+
+  if (libComplete) {
+    const avg = chars.reduce((n, c) => n + (COMMON_NAME_CHARS.has(c.char) ? 100 : 64), 0) / chars.length;
+    add('commonness', '常用接受', avg, 0.7,
+      chars.every((c) => COMMON_NAME_CHARS.has(c.char)) ? '用字都在常用名用字表内，辨识与书写负担较小'
+        : chars.some((c) => COMMON_NAME_CHARS.has(c.char)) ? '部分字常用、部分字偏雅僻，读记负担中等'
+          : '用字不在常用名用字表，辨识度较高但可能需解释');
+  } else if (chars.length) {
+    add('commonness', '常用接受', null, 0.7, '含字库未收录字，常用度未评');
+  }
+
+  if (libComplete) {
+    const hits = chars.filter((c) => {
+      const tags = c.styleTags || [];
+      return style ? tags.includes(style) : (tags.includes('modern') || tags.includes('gentle'));
+    }).length;
+    const sc = style ? 55 + hits * 20 : 64 + hits * 8;
+    add('modernity', '时代审美', sc, 0.7,
+      style ? `按「${STYLE_LABEL[style] || style}」计：命中 ${hits}/${chars.length} 字` : `未指定风格：按现代/温润常用意象估，命中 ${hits}/${chars.length} 字`);
+  } else if (chars.length) {
+    add('modernity', '时代审美', null, 0.7, '含字库未收录字，时代风格未评');
+  }
+
+  if (libComplete) {
+    let sc = 70;
+    const els = new Set(chars.map((c) => c.element).filter((x) => x !== '未收录'));
+    if (chars.length >= 2) {
+      if (els.size >= 2) sc += 10; else if (els.size === 1) sc -= 4;
+      const tones = chars.map((c) => c.tone).filter((x) => x != null);
+      if (tones.length >= 2 && new Set(tones).size === tones.length) sc += 8;
+      else if (tones.length >= 2 && new Set(tones).size === 1) sc -= 8;
+      if (new Set(chars.map((c) => c.char)).size < chars.length) sc -= 25;
+      const gf = chars.filter((c) => c.genderHint === genderPref || c.genderHint === '中').length;
+      if (gf === chars.length) sc += 6; else if (gf === 0) sc -= 10;
+      if (chars.length === 2 && chars[0].char === chars[1].char) sc -= 10;
+    } else {
+      sc += 4;
+    }
+    add('pairing', '组合自然', sc, 0.9,
+      `五行 ${els.size >= 2 ? '有层次' : els.size === 1 ? '偏同气' : '未知'}；声调 ${chars.map((c) => c.tone == null ? '?' : c.tone).join('-')}；性别倾向 ${chars.every((c) => c.genderHint === genderPref || c.genderHint === '中') ? '协调' : '需再斟酌'}`);
+  } else if (chars.length) {
+    add('pairing', '组合自然', null, 0.9, '含字库未收录字，音调、五行层次与性别倾向未评');
+  }
+
+  // 七维都保留在结果里；缺生辰、缺笔画等未算项显式记 null，不参与加权，不悄悄少一维。
+  const rated = dims.filter((d) => d.score != null);
+  const totalW = rated.reduce((n, x) => n + x.weight, 0);
+  const total = totalW ? Math.round(rated.reduce((n, x) => n + x.score * x.weight, 0) / totalW) : null;
+  const grade = total == null ? '未评' : total >= 92 ? '上上' : total >= 85 ? '上' : total >= 78 ? '中上' : total >= 70 ? '中' : total >= 60 ? '中下' : '下';
+  const sorted = rated.slice().sort((a, b) => b.score - a.score);
+  const strengths = sorted.filter((d) => d.score >= 80).slice(0, 3);
+  const weaknesses = sorted.filter((d) => d.score < 65).reverse().slice(0, 3);
+  const summary = total == null
+    ? '综合未评。七项都缺少可用字库、读音或笔画数据，不用默认分代替。'
+    : `综合 ${total}/100（${grade}）。${strengths.length ? `较优：${strengths.map((d) => `${d.label} ${d.score}`).join('、')}` : '各项较平'}${weaknesses.length ? `；可再看：${weaknesses.map((d) => `${d.label} ${d.score}`).join('、')}` : '；未见明显低项'}。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。`;
+  return {
+    total, grade, band: grade, summary,
+    dims: dims.map(({ key, label, score, desc }) => ({ key, label, score, desc })),
+    strengths: strengths.map((d) => ({ key: d.key, label: d.label, score: d.score })),
+    weaknesses: weaknesses.map((d) => ({ key: d.key, label: d.label, score: d.score })),
+    note: '七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。',
+  };
+}
+
 function charInfo(ch) {
   return EL_INDEX.get(ch) || null;
 }
 
 /** 评估一个名字（姓 + 名 1–2 字）。给了生辰才做喜用匹配。 */
 export function assessName(input) {
-  assertObject(input, 'assessName 的参数', '{ surname, givenName, year?, month?, day? }');
+  assertObject(input, 'assessName 的参数', '{ surname, givenName, year?, month?, day?, style? }');
   const surname = String(input.surname || '').trim();
   if (!surname) throw fail('E_INPUT', '缺少姓氏：请给 surname（如「李」）');
   const given = String(input.givenName || '').trim();
   if (!given) throw fail('E_INPUT', '缺少名字：请给 givenName（1–2 个汉字，如「沐宸」）');
   if ([...given].length > 2) throw fail('E_INPUT', '名请给 1–2 个汉字；复姓请把复姓整体写在 surname，名只留 1–2 字');
+  const style = normalizeStyle(input.style);
 
   let favorable = { list: [], basis: '' };
   let strength = null;
   let baziNote = null;
+  let yongshen = null;
+  let zodiacProfile = null;
   const hasBirth = Number.isInteger(input.year) && Number.isInteger(input.month) && Number.isInteger(input.day);
   if (hasBirth) {
     assertCivil(input, 'birth');
@@ -524,52 +893,74 @@ export function assessName(input) {
     });
     strength = { level: r.strength.level, score: r.strength.score, dayElement: r.pillars.day.stemElement };
     favorable = favorableElements(strength);
-    baziNote = { dayMaster: r.dayMaster, solarNote: r.solarTime ? r.solarTime.note : '' };
+    baziNote = {
+      dayMaster: r.dayMaster, solarNote: r.solarTime ? r.solarTime.note : '',
+      // 八字盘自带的喜用神（调候优先 + 扶抑校验）：只作附加参考，不改原有简化 favorable 口径
+      ...(r.frame && r.frame.yongshen ? {
+        yongshen: {
+          method: r.frame.yongshen.method || '',
+          level: r.frame.yongshen.level || '',
+          favor: Array.isArray(r.frame.yongshen.favor) ? r.frame.yongshen.favor.slice() : [],
+          avoid: Array.isArray(r.frame.yongshen.avoid) ? r.frame.yongshen.avoid.slice() : [],
+          neutral: Array.isArray(r.frame.yongshen.neutral) ? r.frame.yongshen.neutral.slice() : [],
+          favorRoles: r.frame.yongshen.favorRoles || [],
+          avoidRoles: r.frame.yongshen.avoidRoles || [],
+          neutralRoles: r.frame.yongshen.neutralRoles || [],
+        },
+      } : {}),
+    };
+    yongshen = baziNote.yongshen || null;
+    zodiacProfile = zodiacProfileOf(r);
+    if (zodiacProfile) baziNote.zodiac = { name: zodiacProfile.name, branch: zodiacProfile.branch, element: zodiacProfile.element };
   }
 
   const genderPref = input.gender === 'female' ? 'f' : 'm';
   const taken = new Set([surname, ...given]);
-  const favPool = favorable.list.length ? favorable.list : ALL.slice();
-  const chars = [...given].map((ch) => {
-    const info = charInfo(ch);
-    const given = userElement(input, ch);
-    if (info) {
-      return {
-        char: ch, element: info.el, meaning: info.meaning,
-        genderHint: KIND_LABEL[info.g], favorable: hasBirth ? favorable.list.includes(info.el) : null,
-        source: 'lib', note: null,
-      };
-    }
-    if (given) {
-      return {
-        char: ch, element: given, meaning: '字库未收录；五行按你指定的「' + given + '」计',
-        genderHint: null, favorable: hasBirth ? favorable.list.includes(given) : null,
-        source: 'user', note: '此字五行由调用方指定，不是字库推断',
-      };
-    }
-    return {
-      char: ch, element: '未收录', meaning: '字库未收录，未推断五行（不猜）',
-      genderHint: null, favorable: null, source: 'none',
-      note: hasBirth ? '若想贴合命局，可换用下面的同喜用字' : '字库未收录：给出生辰后可以看同喜用的替换字',
-      suggest: hasBirth
-        ? favPool.flatMap((el) => suggestFor(el, genderPref, taken, 2))
-        : [],
-    };
-  });
+  const ov = overridesOf(input);
+  const chars = [...given].map((ch) => describeChar(ch, {
+    hasBirth, favorable: favorable.list, input, genderPref, taken, overrides: ov, kind: 'given', withSuggest: true,
+  }));
   const known = chars.filter((c) => c.source === 'lib').length;
   const unknown = chars.filter((c) => c.source === 'none').length;
   const favCount = chars.filter((c) => c.favorable === true).length;
   const judged = chars.length - unknown;
   let verdict;
   if (!hasBirth) verdict = '只做了字义与五行归类；给出生年月日才能判断用字是否合喜用。';
-  else if (unknown === chars.length) verdict = `两字都不在字库里，没法判断合不合喜用（喜用为 ${favorable.list.join('、')}）。下面给了可替换的常用字，或把你自己认定的五行传进来。`;
+  else if (unknown === chars.length) verdict = `名字用字都不在字库里，没法判断合不合喜用（喜用为 ${favorable.list.join('、')}）。下面给了可替换的常用字，或把你自己认定的五行传进来。`;
   else if (favCount === judged && judged > 0) verdict = `用字都落在喜用（${favorable.list.join('、')}）上，与命局方向一致。`;
   else if (favCount > 0) verdict = `部分用字合喜用（${favCount}/${judged}），其余可再斟酌；喜用为 ${favorable.list.join('、')}。`;
   else verdict = `用字未落在喜用（${favorable.list.join('、')}）上；不必然是坏名，但若想贴合命局可换字再看。`;
 
-  const ov = overridesOf(input);
   const wu = wuge(surname, given, ov);
   const ph = phonetics(surname + given, [...String(surname || '')].length);
+  const sancai = wu.available ? sancaiSections(wu) : null;
+  if (wu.available && sancai) {
+    wu.sancai.tone = sancai.tone;
+    wu.sancai.toneLabel = sancai.toneLabel;
+    wu.sancai.summary = sancai.text;
+    wu.sancai.sections = sancai.sections;
+    wu.sancai.note = sancai.note;
+  }
+  const zod = zodiacProfile ? zodiacAssess(zodiacProfile, chars) : null;
+  const classics = classicsForName(given, 6);
+  const score = scoreName({
+    chars, wuge: wu, phonetics: ph, favorable: favorable.list, hasBirth, zodiac: zod, style, genderPref,
+  });
+  const advice = [];
+  if (hasBirth) {
+    advice.push(`用字方向：${favorable.basis}；可优先选五行属 ${favorable.list.join('、')} 的字。`);
+    if (yongshen && yongshen.favor && yongshen.favor.length) {
+      advice.push(`八字盘喜用神参考（${yongshen.method || '调候+扶抑'}）：喜 ${yongshen.favor.join('、')}${yongshen.avoid && yongshen.avoid.length ? `，忌 ${yongshen.avoid.join('、')}` : ''}；${yongshen.avoidRoles && yongshen.avoidRoles.length ? `忌神类十神：${yongshen.avoidRoles.join('、')}。` : ''}与上面简化喜用口径不同处，以盘面与原派为准。`);
+    }
+  } else {
+    advice.push('未给生辰：先按字义、音形与常用度选；补出生年月日可再做五行与生肖匹配。');
+  }
+  if (zod) advice.push(`生肖${zod.name}：${zod.advice}`);
+  if (wu.available) {
+    const sLine = wu.rows.map((r) => `${r.key}${r.strokes}画${r.level}`).join('、');
+    advice.push(`五格参考：${sLine}；三才 ${wu.sancai.elements.join('／')}（${wu.sancai.text}）。数理与三才只作传统参考，不替代读音与字义。`);
+  }
+  if (classics.length) advice.push(`若喜欢用典，可从「${classics.slice(0, 2).map((c) => c.source).join('、')}」等出处取意；原句见 classics 字段，务必核对语境与读音。`);
 
   return {
     system: 'name',
@@ -577,6 +968,7 @@ export function assessName(input) {
     surname,
     givenName: given,
     fullName: surname + given,
+    ...(style ? { style: { key: style, label: STYLE_LABEL[style] || style } } : {}),
     ...(hasBirth ? {
       bazi: {
         ...baziNote,
@@ -588,12 +980,23 @@ export function assessName(input) {
     chars,
     wuge: wu,
     phonetics: ph,
-    stats: { chars: chars.length, known, unknown, favorableCount: favCount, libSize: CHAR_LIB.length, wugeReady: wu.available === true },
+    zodiac: zod,
+    classics,
+    imagery: chars.filter((c) => c.imagery).map((c) => ({ char: c.char, text: c.imagery })),
+    score,
+    advice,
+    stats: {
+      chars: chars.length, known, unknown, favorableCount: favCount,
+      libSize: CHAR_LIB.length, wugeReady: wu.available === true,
+      classicsMatched: classics.length, zodiacAvailable: !!(zod && zod.available),
+    },
     verdict,
     notes: [
       `字之五行按通行字义/偏旁归类，自建字库共 ${CHAR_LIB.length} 字（常用名用字为主）；未收录的字不猜五行，如实标注，「用户指定」是你传入的归类。`,
       '五格按康熙字典繁体笔画计（氵→水4、艹→艸6、华→華14 这类换算），81 数理取通行本、各派对少数数取法有出入；姓氏笔画表没覆盖的姓或你想按别派算，可传 strokeOverrides 覆盖。',
       '音韵只做机械检查（全名同调、相邻同声母/同韵母、叠字），不做语义谐音判断——谐音、方言读法还得自己读三遍。',
+      '生肖匹配按八字年支（立春换年）与通行宜忌口诀，偏旁只认已整理的常用部件；各派说法有异，只作提示。',
+      '七维评分（音律/字义/五格/五行/常用/时代/组合）是确定性规则比较，不是「吉名」判定；典籍出处只列原句含名字用字的通行名句，不代表原命意。',
       '起名只做用字参考，不替父母做决定。',
     ],
   };
@@ -604,7 +1007,7 @@ export function assessName(input) {
  * limit 1–20；同一字不重复；候选按「合喜用数 → 简洁 → 字库序」确定性排序。
  */
 export function generateNames(input) {
-  assertObject(input, 'generateNames 的参数', '{ surname, year, month, day, limit? }');
+  assertObject(input, 'generateNames 的参数', '{ surname, year, month, day, limit?, style?, fixed?, nameLength? }');
   const surname = String(input.surname || '').trim();
   if (!surname) throw fail('E_INPUT', '缺少姓氏：请给 surname（如「李」）');
   if (!Number.isInteger(input.year) || !Number.isInteger(input.month) || !Number.isInteger(input.day)) {
@@ -613,6 +1016,16 @@ export function generateNames(input) {
   assertCivil(input, 'birth');
   const gender = input.gender === 'female' ? 'female' : 'male';
   const limit = Math.max(1, Math.min(20, Number.isInteger(input.limit) ? input.limit : 10));
+  const style = normalizeStyle(input.style);
+  const nameLength = input.nameLength == null ? 2 : Number(input.nameLength);
+  if (nameLength !== 1 && nameLength !== 2) throw fail('E_INPUT', `起名 nameLength 只支持 1（单字名）或 2（双字名），收到「${String(input.nameLength).slice(0, 12)}」`);
+  const fixed = String(input.fixed == null ? '' : input.fixed).trim();
+  if (fixed && [...fixed].length > 2) throw fail('E_INPUT', 'fixed（字辈 / 固定用字）最多 2 个汉字');
+  const givenClash = [...fixed].filter((ch) => [...surname].includes(ch));
+  if (givenClash.length) throw fail('E_INPUT', `固定用字「${[...new Set(givenClash)].join('')}」与姓氏「${surname}」重字，会把姓重复写进名里`);
+  if (fixed && [...fixed].length === 2 && nameLength !== 2) throw fail('E_INPUT', 'fixed 给了两个字时按双字名整名固定，nameLength 需为 2');
+  if (fixed && [...fixed].length > nameLength) throw fail('E_INPUT', 'fixed 的字数不能超过名字字数（nameLength）');
+
   const r = buildBazi({
     year: input.year, month: input.month, day: input.day,
     // 与 assessName 同一口径：缺时刻按 00:00 占位，由引擎摘要统一提示
@@ -626,104 +1039,247 @@ export function generateNames(input) {
   });
   const strength = { level: r.strength.level, score: r.strength.score, dayElement: r.pillars.day.stemElement };
   const fav = favorableElements(strength);
-  const pool = CHAR_LIB.filter((c) => fav.list.includes(c[1]) && c[0] !== surname);
+  const zodiacProfile = zodiacProfileOf(r);
+  const yongshen = r.frame && r.frame.yongshen ? {
+    method: r.frame.yongshen.method || '',
+    favor: Array.isArray(r.frame.yongshen.favor) ? r.frame.yongshen.favor.slice() : [],
+    avoid: Array.isArray(r.frame.yongshen.avoid) ? r.frame.yongshen.avoid.slice() : [],
+    neutral: Array.isArray(r.frame.yongshen.neutral) ? r.frame.yongshen.neutral.slice() : [],
+    favorRoles: r.frame.yongshen.favorRoles || [],
+    avoidRoles: r.frame.yongshen.avoidRoles || [],
+    neutralRoles: r.frame.yongshen.neutralRoles || [],
+  } : null;
   const gPref = gender === 'male' ? 'm' : 'f';
-  // 五格只影响排序：姓的笔画整轮不变，先备好；每个候选只做四次取数与查表
+  const genderLabel = gender === 'male' ? '男' : '女';
   const sChars = [...surname];
   const ov = overridesOf(input);
-  const sStroke = sChars.map((ch) => strokeOf(ch, ov, 'surname'));
+  // 与 wuge 同口径：复姓优先取表的逐字笔画；姓里任一字被覆盖时再逐字查。
+  const sDbl = sChars.length === 2 ? DOUBLE_SURNAMES[surname] : null;
+  const sUseDbl = sDbl && !sChars.some((ch) => ov && ov[ch]);
+  const sStroke = sUseDbl
+    ? sDbl.s.map((strokes) => ({ strokes }))
+    : sChars.map((ch) => strokeOf(ch, ov, 'surname'));
   const sReady = sChars.length <= 2 && sStroke.every(Boolean);
   const sSum = sReady ? sStroke.reduce((x, y) => x + y.strokes, 0) : 0;
   const sLast = sReady ? sStroke[sStroke.length - 1].strokes : 0;
   const lv = (n) => { const r = shuliOf(n); return r ? (r.level === '吉' ? 2 : r.level === '半吉' ? 1 : 0) : 0; };
+  const pool = CHAR_LIB.filter((c) => fav.list.includes(c[1]) && c[0] !== surname && !sChars.includes(c[0]));
   const poolStroke = new Map(pool.map((c) => [c[0], (strokeOf(c[0], ov, 'given') || {}).strokes || 0]));
+  const packSet = style ? new Set((NAME_PACKS[style] && NAME_PACKS[style][gender]) || []) : null;
+  const styleHit = new Map();
+  const styleOf = (c) => {
+    if (!style) return 0;
+    if (!styleHit.has(c[0])) styleHit.set(c[0], styleHitsOfChar(c[0], c[2]).includes(style) ? 1 : 0);
+    return styleHit.get(c[0]);
+  };
+  const fit = (c) => (c[3] === gPref || c[3] === 'n' ? 1 : 0);
+  const commonOf = (c) => (COMMON_NAME_CHARS.has(c[0]) ? 1 : 0);
+
+  // fixed（字辈）按字库元信息取一个四元组；未收录字用用户指定五行兜底
+  const fixedChars = [...fixed];
+  const fixedTupleOf = (ch) => {
+    const found = CHAR_LIB.find((c) => c[0] === ch);
+    if (found) return found;
+    const el = userElement(input, ch);
+    if (el) return [ch, el, '字库未收录；五行按你指定的「' + el + '」计', 'n'];
+    return [ch, '未收录', '字库未收录，未推断五行（不猜）', 'n'];
+  };
+  const fixedFixedChar = fixedChars.length === 1 ? fixedTupleOf(fixedChars[0]) : null;
+
   const scored = [];
-  for (let i = 0; i < pool.length; i++) {
-    for (let j = 0; j < pool.length; j++) {
-      if (i === j) continue;
-      const a = pool[i];
-      const b = pool[j];
-      // 性别倾向：优先本性别与中性，避免两个字都强烈偏另一性别
-      const fit = (x) => (x[3] === gPref || x[3] === 'n' ? 1 : 0);
-      const gScore = fit(a) + fit(b) - (a[3] !== gPref && a[3] !== 'n' && b[3] !== gPref && b[3] !== 'n' ? 2 : 0);
-      const ca = COMMON_NAME_CHARS.has(a[0]);
-      const cb = COMMON_NAME_CHARS.has(b[0]);
-      const commonScore = (ca && cb ? 2 : 0) + (ca || cb ? 1 : 0);
-      const aSt = poolStroke.get(a[0]);
-      const bSt = poolStroke.get(b[0]);
+  if (nameLength === 1) {
+    // 单字名：fixed 给 1 字时就是这一个字；否则从喜用字池里逐个打分
+    const singles = fixedChars.length === 1 ? [fixedFixedChar] : pool;
+    for (const a of singles) {
+      const aSt = fixedChars.length === 1
+        ? ((strokeOf(a[0], ov, 'given') || {}).strokes || 0)
+        : (poolStroke.get(a[0]) || 0);
       let wuScore = 0;
-      if (sReady && aSt && bSt) {
+      if (sReady && aSt) {
+        const ren = sLast + aSt;
+        const di = aSt + 1;
+        const zong = sSum + aSt;
+        wuScore = lv(ren) + lv(di) + lv(zong) + lv(zong - ren + 1);
+      }
+      const gScore = fit(a) - (a[3] !== gPref && a[3] !== 'n' ? 2 : 0);
+      scored.push({
+        name: a[0],
+        allFavorable: fav.list.includes(a[1]),
+        styleScore: styleOf(a),
+        packScore: packSet && packSet.has(a[0]) ? 1 : 0,
+        commonScore: commonOf(a),
+        genderScore: gScore,
+        wugeScore: wuScore,
+        mixedScore: 0,
+        order: (pool.indexOf(a) * 7 + 13) % 9973,
+      });
+    }
+    scored.sort((x, y) => (y.allFavorable - x.allFavorable) || ((y.packScore || 0) - (x.packScore || 0)) || (y.styleScore - x.styleScore)
+      || (y.commonScore - x.commonScore) || (y.wugeScore - x.wugeScore)
+      || (y.genderScore - x.genderScore) || (x.order - y.order));
+  } else if (fixedChars.length === 2) {
+    // 双字名整名固定：只出这一条候选，但仍计算五行/五格/评分
+    const a = fixedTupleOf(fixedChars[0]);
+    const b = fixedTupleOf(fixedChars[1]);
+    let wuScore = 0;
+    if (sReady) {
+      const aSt = (strokeOf(a[0], ov, 'given') || {}).strokes || 0;
+      const bSt = (strokeOf(b[0], ov, 'given') || {}).strokes || 0;
+      if (aSt && bSt) {
         const ren = sLast + aSt;
         const di = aSt + bSt;
         const zong = sSum + aSt + bSt;
         wuScore = lv(ren) + lv(di) + lv(zong) + lv(zong - ren + 1);
       }
-      scored.push({
-        name: a[0] + b[0],
-        chars: [
-          { char: a[0], element: a[1], meaning: a[2] },
-          { char: b[0], element: b[1], meaning: b[2] },
-        ],
-        elements: [a[1], b[1]],
-        allFavorable: fav.list.includes(a[1]) && fav.list.includes(b[1]),
-        commonScore,
-        genderScore: gScore,
-        wugeScore: wuScore,
-        order: (i * 7 + j * 13) % 9973, // 打散字库顺序，避免候选清一色都是前几个字
-      });
     }
+    scored.push({
+      name: fixedChars.join(''),
+      allFavorable: fav.list.includes(a[1]) && fav.list.includes(b[1]),
+      styleScore: styleOf(a) + styleOf(b),
+      packScore: packSet && packSet.has(fixedChars.join('')) ? 1 : 0,
+      commonScore: (commonOf(a) && commonOf(b) ? 2 : 0) + (commonOf(a) || commonOf(b) ? 1 : 0),
+      genderScore: fit(a) + fit(b),
+      wugeScore: wuScore,
+      mixedScore: a[1] !== b[1] ? 1 : 0,
+      order: 1,
+    });
+  } else {
+    // 双字名：无固定字时在原字池里组合；fixed 给 1 字（字辈）时放在名首，另一字从字池选
+    const left = fixedChars.length === 1
+      ? [{ tuple: fixedFixedChar, fixed: true }]
+      : pool.map((c) => ({ tuple: c, fixed: false }));
+    for (let i = 0; i < left.length; i++) {
+      const aEntry = left[i];
+      const a = aEntry.tuple;
+      for (let j = 0; j < pool.length; j++) {
+        const b = pool[j];
+        if (aEntry.fixed) {
+          if (b[0] === a[0]) continue;
+        } else {
+          if (i === j) continue;
+        }
+        // 性别倾向：两字都偏本性别/中性优先；固定字不参与同字去重之外的限制
+        const gScore = fit(a) + fit(b) - (a[3] !== gPref && a[3] !== 'n' && b[3] !== gPref && b[3] !== 'n' ? 2 : 0);
+        const ca = commonOf(a);
+        const cb = commonOf(b);
+        const commonScore = (ca && cb ? 2 : 0) + (ca || cb ? 1 : 0);
+        const aSt = aEntry.fixed ? ((strokeOf(a[0], ov, 'given') || {}).strokes || 0) : (poolStroke.get(a[0]) || 0);
+        const bSt = poolStroke.get(b[0]) || 0;
+        let wuScore = 0;
+        if (sReady && aSt && bSt) {
+          const ren = sLast + aSt;
+          const di = aSt + bSt;
+          const zong = sSum + aSt + bSt;
+          wuScore = lv(ren) + lv(di) + lv(zong) + lv(zong - ren + 1);
+        }
+        scored.push({
+          name: a[0] + b[0],
+          allFavorable: fav.list.includes(a[1]) && fav.list.includes(b[1]),
+          styleScore: styleOf(a) + styleOf(b),
+          packScore: packSet && packSet.has(a[0] + b[0]) ? 1 : 0,
+          commonScore,
+          genderScore: gScore,
+          wugeScore: wuScore,
+          mixedScore: a[1] !== b[1] ? 1 : 0,
+          order: aEntry.fixed ? (j * 7 + 13) % 9973 : (i * 7 + j * 13) % 9973, // 打散字库顺序，避免候选清一色都是前几个字
+        });
+      }
+    }
+    scored.sort((x, y) => (y.allFavorable - x.allFavorable) || ((y.packScore || 0) - (x.packScore || 0)) || (y.styleScore - x.styleScore)
+      || (y.mixedScore - x.mixedScore) || (y.commonScore - x.commonScore)
+      || (y.wugeScore - x.wugeScore) || (y.genderScore - x.genderScore) || (x.order - y.order));
   }
-  const mixed = (c) => (c.elements[0] !== c.elements[1] ? 1 : 0); // 两字异行，比同气堆叠更有层次
-  scored.sort((x, y) => (y.allFavorable - x.allFavorable) || (mixed(y) - mixed(x))
-    || (y.commonScore - x.commonScore) || (y.wugeScore - x.wugeScore)
-    || (y.genderScore - x.genderScore) || (x.order - y.order));
+
   // 去重 + 用字轮换：先收「两个字都没出现过」的候选，再放宽——避免 20 个候选里 13 个都用同一个「梓」
   const out = [];
   const usedNames = new Set();
-  const usedChars = new Set([surname]);
+  const usedChars = new Set([...surname]);
+  const fixedSet = new Set(fixedChars);
   const usedPairs = new Set();
+  const surnameLen = [...String(surname || '')].length;
   const take = (cand, strict, freshPair) => {
     const key = [...cand.name].sort().join('');
     if (usedNames.has(key)) return false;
-    if (strict && cand.chars.some((x) => usedChars.has(x.char))) return false;
-    const pair = cand.elements.join('');
-    if (freshPair && usedPairs.has(pair)) return false;
+    const gChars = [...cand.name];
+    // 固定字（字辈）每条候选都会出现，不参与用字轮换；其余字仍要与前几条错开。
+    if (strict && gChars.some((x) => !fixedSet.has(x) && usedChars.has(x))) return false;
+    if (freshPair) {
+      // 五行组合去重：单字名按单字五行；固定字仍按两字五行组合
+      const pairKey = gChars.map((x) => {
+        const info = charInfo(x);
+        return info ? info.el : (userElement(input, x) || '未');
+      }).join('');
+      if (usedPairs.has(pairKey)) return false;
+      // 放进 usedPairs 的时机在确认收录时
+      cand._pairKey = pairKey;
+    }
     usedNames.add(key);
-    usedPairs.add(pair);
-    cand.chars.forEach((x) => usedChars.add(x.char));
+    if (cand._pairKey) usedPairs.add(cand._pairKey);
+    gChars.forEach((x) => usedChars.add(x));
+    const charsOut = gChars.map((ch) => describeChar(ch, {
+      hasBirth: true, favorable: fav.list, input, genderPref: gPref, taken: new Set([surname, ...gChars.filter((y) => y !== ch)]),
+      overrides: ov, kind: 'given', withSuggest: false,
+    }));
+    const wu = wuge(surname, cand.name, ov);
+    const ph = phonetics(surname + cand.name, surnameLen);
+    const zod = zodiacProfile ? zodiacAssess(zodiacProfile, charsOut) : null;
+    const sc = scoreName({
+      chars: charsOut, wuge: wu, phonetics: ph, favorable: fav.list, hasBirth: true, zodiac: zod, style, genderPref: gPref,
+    });
+    const sources = classicsForName(cand.name, 2);
     out.push({
-      rank: out.length + 1, name: surname + cand.name, given: cand.name, chars: cand.chars,
-      wuge: wuge(surname, cand.name, ov),
-      phonetics: phonetics(surname + cand.name, [...String(surname || '')].length),
+      rank: out.length + 1, name: surname + cand.name, given: cand.name, chars: charsOut,
+      wuge: wu, phonetics: ph, zodiac: zod, score: sc, sources,
+      ...(cand.packScore ? { inStylePack: true } : {}),
+      ...(style ? { style: { key: style, label: STYLE_LABEL[style] || style } } : {}),
     });
     return true;
   };
-  // 三轮：①新字 + 新五行组合 ②新字 ③放开——先保证候选之间不撞字、不撞组合
-  for (const cand of scored) {
+  const rounds = nameLength === 1 ? [[true, true], [true, false], [false, false]] : [[true, true], [true, false], [false, false]];
+  for (const [strict, fresh] of rounds) {
+    for (const cand of scored) {
+      if (out.length >= limit) break;
+      take(cand, strict, fresh);
+    }
     if (out.length >= limit) break;
-    take(cand, true, true);
   }
-  for (const cand of scored) {
-    if (out.length >= limit) break;
-    take(cand, true, false);
-  }
-  for (const cand of scored) {
-    if (out.length >= limit) break;
-    take(cand, false, false);
-  }
+
+  const styleNote = style
+    ? `风格「${STYLE_LABEL[style] || style}」只用于候选排序（先看样例名，再看单字风格字/意象命中），不是吉名判定。`
+    : '可传 style（modern / gentle / grand / poetic）按现代、温润、大气、诗意四型排序；不传则不做风格匹配，同分时用字库内散列序。';
+  const fixedNote = fixed
+    ? fixedChars.length >= nameLength
+      ? `已整名固定用字「${fixed}」；只输出这一条并按喜用五行 ${fav.list.join('、')} 核对。`
+      : nameLength === 2
+        ? `已固定用字「${fixed}」置于名首（字辈位）；另一字只从喜用五行 ${fav.list.join('、')} 的字池里取。`
+        : `已固定用字「${fixed}」；只输出这一条并按喜用五行 ${fav.list.join('、')} 核对。`
+    : '';
   return {
     system: 'name',
     action: 'generate',
     surname,
     gender: gender === 'male' ? '男' : '女',
-    bazi: { dayMaster: r.dayMaster, strength, favorable: fav.list, basis: fav.basis },
+    ...(style ? { style: { key: style, label: STYLE_LABEL[style] || style } } : {}),
+    ...(fixed ? { fixed } : {}),
+    nameLength,
+    bazi: {
+      dayMaster: r.dayMaster, strength, favorable: fav.list, basis: fav.basis,
+      ...(yongshen ? { yongshen } : {}),
+      ...(zodiacProfile ? { zodiac: { name: zodiacProfile.name, branch: zodiacProfile.branch, element: zodiacProfile.element } } : {}),
+    },
     candidates: out,
     notes: [
-      `字库共 ${CHAR_LIB.length} 字，只在喜用五行（${fav.list.join('、')}）里选字；未覆盖的生僻好字可用 charElements 指定五行后评估。`,
-      '候选排序依次看：合喜用 → 两字异行 → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库序，是排序不是「吉名」判定。',
+      `字库共 ${CHAR_LIB.length} 字，未固定的名用字只在喜用五行（${fav.list.join('、')}）里选；未覆盖的生僻好字可用 charElements 指定五行后评估。`,
+      nameLength === 1
+        ? '单字候选排序依次看：合喜用 → 指定风格样例库 → 单字风格命中 → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库散列序，是排序不是「吉名」判定。'
+        : `双字候选排序依次看：合喜用 → 指定风格样例库命中 → 单字风格命中（两字合计） → ${fixedChars.length === 2 ? '整名固定' : '两字异行'} → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库散列序，是排序不是「吉名」判定。`,
+      styleNote,
+      ...(fixedNote ? [fixedNote] : []),
+      '每个候选附七维参考评分、生肖用字匹配、音韵与少量典籍出处；评分口径同 assess，只用于横向比较。',
       sReady
         ? '五格按康熙字典繁体笔画与通行本 81 数理算；姓的笔画取自内置姓氏表，没覆盖的姓可传 surnameStrokes 或 strokeOverrides。'
         : '姓的笔画不在内置姓氏表里，这一轮没按五格排序（不半算）；可传 surnameStrokes 或 strokeOverrides 后重算。',
+      '字库散列序是字库内的确定性打散（避免同风格候选挤在前几个字），不是字库原始行序；它只在前面几档都相同时决定先后。',
       '音韵只做机械检查（同调、相邻同声母/同韵母、叠字），不做语义谐音判断——候选的音韵结果随每条一起给出。',
     ],
   };

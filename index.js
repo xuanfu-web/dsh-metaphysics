@@ -71,7 +71,7 @@ const OPTION_KEYS = [
   'sihuaVariant', 'jieluSchool', 'suipoSchool',
   'action', 'toAge', 'sitting', 'facing', 'fortuneYear', 'period',
   'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree',
-  'fortuneDate', 'fortuneTime', 'surname', 'givenName', 'limit',
+  'fortuneDate', 'fortuneTime', 'surname', 'givenName', 'limit', 'style', 'fixed', 'nameLength',
   'charElements', 'strokeOverrides', 'surnameStrokes', 'year', 'month', 'day',
   'answers', 'no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin',
   'baguaStudyUntil', 'baguaMode',
@@ -180,7 +180,7 @@ const SYSTEM_PARAMS = {
   taiyi: ['datetime', 'dst', 'shadow'],
   trend: ['datetime', 'gender', 'address', 'geocode', 'longitude', 'trueSolar', 'lateZi', 'dst', 'hourUnknown', 'toAge', 'asOf', 'shadow', 'ask'],
   fengshui: ['action', 'datetime', 'gender', 'sitting', 'facing', 'fortuneYear', 'period', 'sittingOffset', 'sittingDegree', 'facingOffset', 'facingDegree', 'fortuneDate', 'fortuneTime', 'dst', 'shadow'],
-  name: ['action', 'datetime', 'surname', 'givenName', 'limit', 'charElements', 'strokeOverrides', 'surnameStrokes', 'year', 'month', 'day', 'hour', 'minute', 'gender', 'address', 'geocode', 'longitude', 'trueSolar', 'dst', 'shadow'],
+  name: ['action', 'datetime', 'surname', 'givenName', 'limit', 'style', 'fixed', 'nameLength', 'charElements', 'strokeOverrides', 'surnameStrokes', 'year', 'month', 'day', 'hour', 'minute', 'gender', 'address', 'geocode', 'longitude', 'trueSolar', 'dst', 'shadow'],
   convert: ['mode', 'datetime', 'lunarYear', 'lunarMonth', 'lunarDay', 'isLeapMonth', 'shadow'],
 };
 
@@ -1171,7 +1171,7 @@ export function apply(ctx) {
         action: {
           type: 'string',
           enum: ['natal', 'advise', 'xuankong', 'assess', 'generate'],
-          description: '子动作。fengshui：natal（默认，算八宅命卦+流年飞星，需生日与性别）、advise（算宅卦门主灶布局，需 sitting 或 facing，出生信息可选）、xuankong（玄空下卦/替卦九宫盘，需 sitting 或 facing，运由 period 或 fortuneYear 定，缺省九运并注明；兼向报 sittingOffset/degree，飞星报 fortuneDate/fortuneTime）；name：assess（默认，评估已有名字，需 surname + givenName）、generate（生成候选名，需生辰，可选 surname / limit）。',
+          description: '子动作。fengshui：natal（默认，算八宅命卦+流年飞星，需生日与性别）、advise（算宅卦门主灶布局，需 sitting 或 facing，出生信息可选）、xuankong（玄空下卦/替卦九宫盘，需 sitting 或 facing，运由 period 或 fortuneYear 定，缺省九运并注明；兼向报 sittingOffset/degree，飞星报 fortuneDate/fortuneTime）；name：assess（默认，评估已有名字，需 surname + givenName；可带 style 给出风格参考，附生肖/三才十二项/七维评分/典籍出处）、generate（生成候选名，需生辰，可选 surname / limit / style / fixed / nameLength）。',
         },
         toAge: {
           type: 'number',
@@ -1214,6 +1214,20 @@ export function apply(ctx) {
         surname: { type: 'string', description: '仅 name 使用：姓氏，如「李」（复姓整体写，如「欧阳」）。' },
         givenName: { type: 'string', description: '仅 name assess 使用：名（1–2 个汉字）。' },
         limit: { type: 'number', description: '仅 name generate 使用：候选个数（1–20，默认 10）。' },
+        style: {
+          type: 'string',
+          enum: ['modern', 'gentle', 'grand', 'poetic', '现代型', '温润型', '大气型', '诗意型'],
+          description: '仅 name 使用：起名风格——modern/现代型（简洁清亮）、gentle/温润型（温和书卷）、grand/大气型（开阔端正）、poetic/诗意型（意象典故）。只用于候选排序与风格匹配参考，不是吉名判定。',
+        },
+        fixed: {
+          type: 'string',
+          description: '仅 name generate 使用：字辈 / 固定用字（1–2 个汉字）。给 1 字时置于双字名名首（字辈位）；给 2 字时整名固定，只计算评分。',
+        },
+        nameLength: {
+          type: 'integer',
+          enum: [1, 2],
+          description: '仅 name generate 使用：名字字数，1 为单字名、2 为双字名（默认 2）。',
+        },
         charElements: {
           type: 'object',
           description: '仅 name 使用：给未收录字指定五行，如 {"琰":"火"}。字库里有该字时以字库为准。',

@@ -3832,7 +3832,15 @@ h3.mp-env-adv-h{display:block}
         const ph = c.phonetics && c.phonetics.available
           ? `<span class="mp-nm-fit${c.phonetics.level === '拗口' ? ' no' : c.phonetics.level === '顺口' ? ' ok' : ''}" title="${esc((c.phonetics.issues || []).map((x) => x.text).join('；'))}">${esc(c.phonetics.level)}</span>`
           : '';
-        return `<div class="mp-nm-c"><b>${esc(c.name)}</b><span class="mp-nm-els">${c.chars.map((x) => elChip(x.element)).join('')}${wu}${ph}</span><em>${esc(c.chars.map((x) => x.char + '·' + x.meaning).join('　'))}</em></div>`;
+        const sc = c.score
+          ? c.score.total == null
+            ? `<span class="mp-nm-fit" title="${esc(c.score.summary || '')}">评分未评</span>`
+            : `<span class="mp-nm-fit${c.score.total >= 85 ? ' ok' : c.score.total < 65 ? ' no' : ''}" title="${esc(c.score.summary || '')}">评 ${c.score.total}·${esc(c.score.grade)}</span>`
+          : '';
+        const zo = c.zodiac && c.zodiac.available
+          ? `<span class="mp-nm-fit" title="${esc(c.zodiac.text || '')}">生肖${esc(c.zodiac.name)}${esc(c.zodiac.level)}</span>`
+          : '';
+        return `<div class="mp-nm-c"><b>${esc(c.name)}</b><span class="mp-nm-els">${c.chars.map((x) => elChip(x.element)).join('')}${wu}${ph}${sc}${zo}</span><em>${esc(c.chars.map((x) => x.char + '·' + x.meaning).join('　'))}</em></div>`;
       }).join('');
       return `<section class="mp-nm" aria-label="候选名">
         ${head('候选名', `姓 ${r.surname}（${r.gender}）${fav ? `　喜用 ${fav}` : ''}`)}
@@ -3863,17 +3871,34 @@ h3.mp-env-adv-h{display:block}
           <div class="mp-nm-wu-rows">${r.wuge.rows.map((x) => `<div class="mp-nm-wu-c ${LV(x.level)}"><em>${esc(x.key)}</em><b>${x.strokes}</b><i>${esc(`${x.level} · ${x.name}`)}</i></div>`).join('')}</div>
           <div class="mp-nm-m">笔画：${r.wuge.strokes.map((x) => `${esc(x.char)}${x.strokes}${x.source === 'user' ? '（指定）' : ''}`).join(' ＋ ')}</div>
           <div class="mp-nm-m">三才：${esc(r.wuge.sancai.text)}</div>
+          ${r.wuge.sancai.sections ? `<details class="mp-nm-m"><summary>三才十二项简断</summary>${r.wuge.sancai.sections.map((d) => `<div>· ${esc(d.label)}：${esc(d.text)}</div>`).join('')}</details>` : ''}
         </div>`
       : `<div class="mp-nm-wu"><div class="mp-nm-wu-h"><b>五格</b><i>这一版算不了</i></div><div class="mp-nm-m">${esc(r.wuge ? r.wuge.reason : '未算')}</div></div>`;
     const ph = r.phonetics && r.phonetics.available
       ? `<div class="mp-nm-ph"><b>音韵</b><span class="mp-nm-ph-lv${r.phonetics.level === '顺口' ? ' ok' : r.phonetics.level === '拗口' ? ' bad' : ' warn'}">${esc(r.phonetics.level)}</span><em>${esc(r.phonetics.chars.map((x) => `${x.py}${x.tone}`).join(' '))}　声调 ${esc(r.phonetics.tonePattern)}${(r.phonetics.alt || []).length ? `　又读 ${esc(r.phonetics.alt.map((x) => `${x.char} ${x.py}${x.tone}`).join('、'))}` : ''}</em>${(r.phonetics.issues || []).map((x) => `<span class="mp-nm-ph-i">${esc(x.text)}</span>`).join('')}</div>`
       : `<div class="mp-nm-ph"><b>音韵</b><em>${esc(r.phonetics ? r.phonetics.reason : '未算')}</em></div>`;
+    const scBlock = r.score
+      ? `<div class="mp-nm-wu"><div class="mp-nm-wu-h"><b>七维评分</b><i>${r.score.total == null ? '未评' : `${esc(r.score.total)}/100 · ${esc(r.score.grade)}`}</i></div><div class="mp-nm-m">${r.score.dims.map((d) => `${esc(d.label)} ${d.score == null ? '未评' : d.score}`).join('　')}</div><div class="mp-nm-m">${esc(r.score.summary || '')}</div></div>`
+      : '';
+    const zdBlock = r.zodiac
+      ? `<div class="mp-nm-ph"><b>生肖</b><span class="mp-nm-ph-lv${r.zodiac.available && r.zodiac.score >= 80 ? ' ok' : r.zodiac.available && r.zodiac.score < 66 ? ' bad' : ' warn'}">${r.zodiac.available ? `${esc(r.zodiac.name)} ${r.zodiac.score}` : esc(r.zodiac.name || '生肖')}</span><em>${esc(r.zodiac.available ? r.zodiac.text : (r.zodiac.reason || '未算'))}</em>${r.zodiac.available && r.zodiac.advice ? `<span class="mp-nm-ph-i">${esc(r.zodiac.advice)}</span>` : ''}</div>`
+      : '';
+    const srcBlock = (r.classics && r.classics.length) || (r.imagery && r.imagery.length)
+      ? `<div class="mp-nm-wu"><div class="mp-nm-wu-h"><b>典籍与意象</b><i>取意参考</i></div>${(r.classics || []).map((d) => `<div class="mp-nm-m">「${esc(d.chars)}」${esc(d.text)} —— ${esc(d.source)}</div>`).join('')}${(r.imagery || []).map((d) => `<div class="mp-nm-m">${esc(d.char)}：${esc(d.text)}</div>`).join('')}</div>`
+      : '';
+    const advBlock = Array.isArray(r.advice) && r.advice.length
+      ? `<div class="mp-nm-note">${r.advice.map((d) => '※ ' + esc(d)).join('<br>')}</div>`
+      : '';
     return `<section class="mp-nm" aria-label="名字评估">
       ${head(r.fullName || '', `字库 ${r.stats && r.stats.libSize ? r.stats.libSize : ''} 字${r.stats && r.stats.unknown ? `　未收录 ${r.stats.unknown}` : ''}`)}
       ${rows}
       ${bz}
       ${wu}
       ${ph}
+      ${scBlock}
+      ${zdBlock}
+      ${srcBlock}
+      ${advBlock}
       <div class="mp-nm-verd">${esc(r.verdict || '')}</div>
       <div class="mp-nm-note">${(r.notes || []).map((n) => '※ ' + esc(n)).join('<br>')}</div>
     </section>`;
@@ -6498,7 +6523,6 @@ h3.mp-env-adv-h{display:block}
     });
   }
 })();
-
 
 
 

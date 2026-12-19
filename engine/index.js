@@ -1972,19 +1972,21 @@ function computeRaw(args = {}) {
       surname: args.surname,
       givenName: args.givenName,
       limit: args.limit,
+      style: args.style,
+      fixed: args.fixed,
+      nameLength: args.nameLength,
       charElements: args.charElements && typeof args.charElements === 'object' ? args.charElements : undefined,
       strokeOverrides: args.strokeOverrides && typeof args.strokeOverrides === 'object' ? args.strokeOverrides : undefined,
       surnameStrokes: args.surnameStrokes && typeof args.surnameStrokes === 'object' ? args.surnameStrokes : undefined,
       ...birth,
       ...(args.gender === 'male' || args.gender === 'female' ? { gender: args.gender } : {}),
-      ...(args.datetime ? {
+      // 这些校正项与生辰来源无关：用数字年月日传入时同样要送到排盘层。
       lateZi: bool(args.lateZi, true),
       trueSolar: bool(args.trueSolar, true),
       dst: bool(args.dst, true),
-        longitude: typeof args.longitude === 'number' ? args.longitude : undefined,
-        address: typeof args.address === 'string' ? args.address : undefined,
-        geo: args.geo && typeof args.geo === 'object' ? args.geo : undefined,
-      } : {}),
+      longitude: typeof args.longitude === 'number' ? args.longitude : undefined,
+      address: typeof args.address === 'string' ? args.address : undefined,
+      geo: args.geo && typeof args.geo === 'object' ? args.geo : undefined,
     });
     return { ...result, summary: nameText(result) };
   }
@@ -2375,11 +2377,13 @@ function fengshuiText(r) {
 function nameText(r) {
   if (r.action === 'generate') {
     return [
-      `【候选名】姓 ${r.surname}（${r.gender}，喜用 ${r.bazi.favorable.join('、')}）${r.bazi.basis}`,
+      `【候选名】姓 ${r.surname}（${r.gender}，喜用 ${r.bazi.favorable.join('、')}）${r.bazi.basis}${r.style ? `　风格 ${r.style.label}` : ''}${r.fixed ? `　固定 ${r.fixed}` : ''}`,
       ...r.candidates.map((c) => {
         const wu = c.wuge && c.wuge.available ? `　五格 ${c.wuge.summary}` : '';
         const ph = c.phonetics && c.phonetics.available ? `　音韵 ${c.phonetics.level}（${c.phonetics.tonePattern}）` : '';
-        return `${c.rank}. ${c.name}　${c.chars.map((x) => `${x.char}(${x.element})${x.meaning}`).join('　')}${wu}${ph}`;
+        const sc = c.score ? `　评分 ${c.score.total}（${c.score.grade}）` : '';
+        const zo = c.zodiac && c.zodiac.available ? `　生肖 ${c.zodiac.name} ${c.zodiac.score}（${c.zodiac.level}）` : '';
+        return `${c.rank}. ${c.name}　${c.chars.map((x) => `${x.char}(${x.element})${x.meaning}`).join('　')}${wu}${ph}${sc}${zo}`;
       }),
       ...r.notes.map((n) => `※ ${n}`),
     ].join('\n');
@@ -2401,12 +2405,31 @@ function nameText(r) {
   const phLine = ph && ph.available
     ? `【音韵】${ph.chars.map((x) => `${x.char}${x.py}${x.tone}`).join(' ')}｜声调 ${ph.tonePattern}｜${ph.level}${(ph.alt || []).length ? `｜姓又读 ${ph.alt.map((x) => `${x.char}${x.py}${x.tone}`).join('、')}` : ''}${ph.issues.length ? `：${ph.issues.map((i) => i.text).join('；')}` : ''}`
     : `【音韵】${ph ? ph.reason : '未算'}`;
+  const scoreLine = r.score
+    ? `【七维评分】${r.score.total}/100（${r.score.grade}）｜${r.score.dims.map((d) => `${d.label} ${d.score == null ? '未算' : d.score}`).join('｜')}`
+    : '';
+  const zodiacLine = r.zodiac
+    ? (r.zodiac.available
+      ? `【生肖】${r.zodiac.name} ${r.zodiac.score}（${r.zodiac.level}）｜${r.zodiac.text}${r.zodiac.advice ? `｜${r.zodiac.advice}` : ''}`
+      : `【生肖】${r.zodiac.name}｜${r.zodiac.reason}`)
+    : '';
+  const classicsLine = r.classics && r.classics.length
+    ? `【典籍】${r.classics.slice(0, 3).map((q) => `「${q.chars}」${q.text}——${q.source}`).join('；')}`
+    : '';
+  const imageryLine = r.imagery && r.imagery.length
+    ? `【意象】${r.imagery.map((q) => `${q.char}：${q.text}`).join('；')}`
+    : '';
   return [
     `【名字评估】${r.fullName}`,
     ...r.chars.map(charLine),
     r.bazi ? `【八字】日主 ${r.bazi.dayMaster && r.bazi.dayMaster.stem ? `${r.bazi.dayMaster.stem}（${r.bazi.dayMaster.element}）` : r.bazi.dayMaster}，旺衰 ${r.bazi.strength.level}（${r.bazi.strength.score}），${r.bazi.basis}` : '',
     wugeLine,
     phLine,
+    scoreLine,
+    zodiacLine,
+    classicsLine,
+    imageryLine,
+    ...(r.advice || []).map((x) => `【建议】${x}`),
     `【结论】${r.verdict}`,
     ...r.notes.map((n) => `※ ${n}`),
   ].filter(Boolean).join('\n');
@@ -2572,8 +2595,6 @@ import { buildEventPrompt, ASK_KINDS } from './event-prompt.js';
 import { plainSummary } from './plain-summary.js';
 import { factHeadline } from './headline.js';
 export { buildEventPrompt, ASK_KINDS };
-
-
 
 
 

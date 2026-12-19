@@ -56184,6 +56184,7 @@
         "action": "generate",
         "surname": "欧阳",
         "gender": "男",
+        "nameLength": 2,
         "bazi": {
           "dayMaster": {
             "stem": "丙",
@@ -56200,7 +56201,35 @@
             "土",
             "金"
           ],
-          "basis": "身强（火）：宜克、泄、耗——用水（克我）、土（我生）、金（我克）"
+          "basis": "身强（火）：宜克、泄、耗——用水（克我）、土（我生）、金（我克）",
+          "yongshen": {
+            "method": "扶抑为主 + 调候校验",
+            "favor": [
+              "土",
+              "金",
+              "水"
+            ],
+            "avoid": [
+              "火",
+              "木"
+            ],
+            "neutral": [],
+            "favorRoles": [
+              "食伤",
+              "财",
+              "官杀"
+            ],
+            "avoidRoles": [
+              "比劫",
+              "印"
+            ],
+            "neutralRoles": []
+          },
+          "zodiac": {
+            "name": "马",
+            "branch": "午",
+            "element": "火"
+          }
         },
         "candidates": [
           {
@@ -56211,12 +56240,43 @@
               {
                 "char": "鑫",
                 "element": "金",
-                "meaning": "兴盛（三金）"
+                "meaning": "兴盛（三金）",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "xin",
+                "tone": 1,
+                "strokes": 24,
+                "strokeSource": "lib",
+                "components": [
+                  "金",
+                  "钅"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": "金玉丰盛，取富足兴旺"
               },
               {
                 "char": "垚",
                 "element": "土",
-                "meaning": "山高"
+                "meaning": "山高",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "yao",
+                "tone": 2,
+                "strokes": 9,
+                "strokeSource": "lib",
+                "components": [
+                  "土"
+                ],
+                "styleTags": [
+                  "grand"
+                ],
+                "common": true,
+                "imagery": "高土叠起，厚重如山"
               }
             ],
             "wuge": {
@@ -56254,35 +56314,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 41,
                   "num": 41,
                   "level": "吉",
-                  "name": "有德之数"
+                  "name": "有德之数",
+                  "detail": "有德之数：德望高重，和顺畅达，名利双收。"
                 },
                 {
                   "key": "地格",
                   "strokes": 33,
                   "num": 33,
                   "level": "吉",
-                  "name": "旭日升天"
+                  "name": "旭日升天",
+                  "detail": "旭日升天：家门隆昌，才德开展，名闻四方。"
                 },
                 {
                   "key": "外格",
                   "strokes": 25,
                   "num": 25,
                   "level": "吉",
-                  "name": "荣俊之数"
+                  "name": "荣俊之数",
+                  "detail": "荣俊之数：资性英敏，才能奇特，唯需稳健。"
                 },
                 {
                   "key": "总格",
                   "strokes": 65,
                   "num": 65,
                   "level": "吉",
-                  "name": "巨流归海"
+                  "name": "巨流归海",
+                  "detail": "巨流归海：天长地久，家运昌隆，厚德载福。"
                 }
               ],
               "sancai": {
@@ -56334,7 +56399,132 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 38,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 金、土 落在少用之列。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "金",
+                    "土"
+                  ]
+                },
+                "components": {
+                  "favor": [],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "鑫",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "垚",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 93,
+              "grade": "上上",
+              "band": "上上",
+              "summary": "综合 93/100（上上）。较优：五格数理 100、五行八字 100、常用接受 100；可再看：时代审美 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-1-2，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "鑫：兴盛（三金）；垚：山高"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格41吉　地格33吉　外格25吉　总格65吉；三才 木木火（一路相生，传统看作顺遂）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 94,
+                  "desc": "五行 有层次；声调 1-2；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64
+                }
+              ],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": []
           },
           {
             "rank": 2,
@@ -56344,12 +56534,43 @@
               {
                 "char": "沛",
                 "element": "水",
-                "meaning": "充沛"
+                "meaning": "充沛",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "pei",
+                "tone": 4,
+                "strokes": 8,
+                "strokeSource": "lib",
+                "components": [
+                  "氵"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": "充沛丰盈，活力充足"
               },
               {
                 "char": "坤",
                 "element": "土",
-                "meaning": "大地，厚德"
+                "meaning": "大地，厚德",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "kun",
+                "tone": 1,
+                "strokes": 8,
+                "strokeSource": "lib",
+                "components": [
+                  "土",
+                  "申"
+                ],
+                "styleTags": [
+                  "grand"
+                ],
+                "common": true,
+                "imagery": ""
               }
             ],
             "wuge": {
@@ -56387,35 +56608,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 25,
                   "num": 25,
                   "level": "吉",
-                  "name": "荣俊之数"
+                  "name": "荣俊之数",
+                  "detail": "荣俊之数：资性英敏，才能奇特，唯需稳健。"
                 },
                 {
                   "key": "地格",
                   "strokes": 16,
                   "num": 16,
                   "level": "吉",
-                  "name": "厚重之数"
+                  "name": "厚重之数",
+                  "detail": "厚重之数：贵人相助，厚重载物，可成大业。"
                 },
                 {
                   "key": "外格",
                   "strokes": 24,
                   "num": 24,
                   "level": "吉",
-                  "name": "掘藏得金"
+                  "name": "掘藏得金",
+                  "detail": "掘藏得金：家门余庆，白手成家，财源丰盈。"
                 },
                 {
                   "key": "总格",
                   "strokes": 48,
                   "num": 48,
                   "level": "吉",
-                  "name": "古松立鹤"
+                  "name": "古松立鹤",
+                  "detail": "古松立鹤：德智兼备，权威显达，稳重大器。"
                 }
               ],
               "sancai": {
@@ -56467,7 +56693,145 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 61,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 土 落在少用之列；偏旁命中宜用：氵。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "土"
+                  ]
+                },
+                "components": {
+                  "favor": [
+                    "氵"
+                  ],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "沛",
+                  "element": "水",
+                  "elementFit": 0,
+                  "favorComponents": [
+                    "氵"
+                  ],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "坤",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 93,
+              "grade": "上上",
+              "band": "上上",
+              "summary": "综合 93/100（上上）。较优：五格数理 100、五行八字 100、常用接受 100；可再看：时代审美 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-4-1，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "沛：充沛；坤：大地，厚德"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格25吉　地格16吉　外格24吉　总格48吉；三才 木土土（天与人克、人与地同，吉凶各派看法不一）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 94,
+                  "desc": "五行 有层次；声调 4-1；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64
+                }
+              ],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 11,
+                "chars": "坤",
+                "text": "地势坤，君子以厚德载物。",
+                "book": "周易·坤·象传",
+                "author": "",
+                "kind": "周易",
+                "source": "《周易·坤·象传》"
+              }
+            ]
           },
           {
             "rank": 3,
@@ -56477,12 +56841,46 @@
               {
                 "char": "岳",
                 "element": "土",
-                "meaning": "山岳"
+                "meaning": "山岳",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "yue",
+                "tone": 4,
+                "strokes": 8,
+                "strokeSource": "lib",
+                "components": [
+                  "土",
+                  "山"
+                ],
+                "styleTags": [
+                  "grand"
+                ],
+                "common": true,
+                "imagery": ""
               },
               {
                 "char": "璟",
                 "element": "金",
-                "meaning": "玉光"
+                "meaning": "玉光",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "jing",
+                "tone": 3,
+                "strokes": 17,
+                "strokeSource": "lib",
+                "components": [
+                  "玉",
+                  "王"
+                ],
+                "styleTags": [
+                  "modern"
+                ],
+                "common": true,
+                "imagery": "玉光莹润，内外明澈"
               }
             ],
             "wuge": {
@@ -56520,35 +56918,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 25,
                   "num": 25,
                   "level": "吉",
-                  "name": "荣俊之数"
+                  "name": "荣俊之数",
+                  "detail": "荣俊之数：资性英敏，才能奇特，唯需稳健。"
                 },
                 {
                   "key": "地格",
                   "strokes": 25,
                   "num": 25,
                   "level": "吉",
-                  "name": "荣俊之数"
+                  "name": "荣俊之数",
+                  "detail": "荣俊之数：资性英敏，才能奇特，唯需稳健。"
                 },
                 {
                   "key": "外格",
                   "strokes": 33,
                   "num": 33,
                   "level": "吉",
-                  "name": "旭日升天"
+                  "name": "旭日升天",
+                  "detail": "旭日升天：家门隆昌，才德开展，名闻四方。"
                 },
                 {
                   "key": "总格",
                   "strokes": 57,
                   "num": 57,
                   "level": "吉",
-                  "name": "日照春松"
+                  "name": "日照春松",
+                  "detail": "日照春松：寒雪青松，历一过而渐荣，吉。"
                 }
               ],
               "sancai": {
@@ -56605,7 +57008,136 @@
               ],
               "alt": [],
               "level": "略拗"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 38,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 土、金 落在少用之列。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "土",
+                    "金"
+                  ]
+                },
+                "components": {
+                  "favor": [],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "岳",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "璟",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 90,
+              "grade": "上",
+              "band": "上",
+              "summary": "综合 90/100（上）。较优：五格数理 100、五行八字 100、常用接受 100；未见明显低项。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 70,
+                  "desc": "声调 1-2-4-3，判「略拗」：「阳岳」同声母 y"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "岳：山岳；璟：玉光"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格25吉　地格25吉　外格33吉　总格57吉；三才 木土土（天与人克、人与地同，吉凶各派看法不一）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 72,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 1/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 94,
+                  "desc": "五行 有层次；声调 4-3；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 11,
+                "chars": "岳",
+                "text": "气蒸云梦泽，波撼岳阳城。",
+                "book": "望洞庭湖赠张丞相",
+                "author": "孟浩然",
+                "kind": "唐诗",
+                "source": "孟浩然《望洞庭湖赠张丞相》"
+              }
+            ]
           },
           {
             "rank": 4,
@@ -56615,12 +57147,43 @@
               {
                 "char": "涛",
                 "element": "水",
-                "meaning": "波涛"
+                "meaning": "波涛",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "tao",
+                "tone": 1,
+                "strokes": 18,
+                "strokeSource": "lib",
+                "components": [
+                  "氵"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": ""
               },
               {
                 "char": "琦",
                 "element": "金",
-                "meaning": "美玉、奇伟"
+                "meaning": "美玉、奇伟",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "qi",
+                "tone": 2,
+                "strokes": 13,
+                "strokeSource": "lib",
+                "components": [
+                  "玉",
+                  "王"
+                ],
+                "styleTags": [
+                  "grand"
+                ],
+                "common": true,
+                "imagery": "美玉珍奇，卓尔不群"
               }
             ],
             "wuge": {
@@ -56658,35 +57221,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 35,
                   "num": 35,
                   "level": "吉",
-                  "name": "高楼望月"
+                  "name": "高楼望月",
+                  "detail": "高楼望月：温和平静，文艺有才，安享清福。"
                 },
                 {
                   "key": "地格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "外格",
                   "strokes": 29,
                   "num": 29,
                   "level": "吉",
-                  "name": "智谋之数"
+                  "name": "智谋之数",
+                  "detail": "智谋之数：智谋兼备，财力归集，可望大成。"
                 },
                 {
                   "key": "总格",
                   "strokes": 63,
                   "num": 63,
                   "level": "吉",
-                  "name": "舟归平海"
+                  "name": "舟归平海",
+                  "detail": "舟归平海：富贵荣华，身心安泰，安稳吉庆。"
                 }
               ],
               "sancai": {
@@ -56738,7 +57306,145 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 61,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 金 落在少用之列；偏旁命中宜用：氵。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "金"
+                  ]
+                },
+                "components": {
+                  "favor": [
+                    "氵"
+                  ],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "涛",
+                  "element": "水",
+                  "elementFit": 0,
+                  "favorComponents": [
+                    "氵"
+                  ],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "琦",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 93,
+              "grade": "上上",
+              "band": "上上",
+              "summary": "综合 93/100（上上）。较优：五格数理 100、五行八字 100、常用接受 100；可再看：时代审美 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-1-2，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "涛：波涛；琦：美玉、奇伟"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格35吉　地格31吉　外格29吉　总格63吉；三才 木土木（相连相克，传统看作内外拉扯）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 94,
+                  "desc": "五行 有层次；声调 1-2；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64
+                }
+              ],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 11,
+                "chars": "涛",
+                "text": "云树绕堤沙，怒涛卷霜雪，天堑无涯。",
+                "book": "望海潮·东南形胜",
+                "author": "柳永",
+                "kind": "宋词",
+                "source": "柳永《望海潮·东南形胜》"
+              }
+            ]
           },
           {
             "rank": 5,
@@ -56748,12 +57454,43 @@
               {
                 "char": "磊",
                 "element": "土",
-                "meaning": "磊落"
+                "meaning": "磊落",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "lei",
+                "tone": 3,
+                "strokes": 15,
+                "strokeSource": "lib",
+                "components": [
+                  "土",
+                  "石"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": "磊落坦荡，心地光明"
               },
               {
                 "char": "澈",
                 "element": "水",
-                "meaning": "澄澈"
+                "meaning": "澄澈",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "che",
+                "tone": 4,
+                "strokes": 16,
+                "strokeSource": "lib",
+                "components": [
+                  "氵"
+                ],
+                "styleTags": [
+                  "gentle"
+                ],
+                "common": true,
+                "imagery": "清澈见底，真诚无伪"
               }
             ],
             "wuge": {
@@ -56791,35 +57528,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "地格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "外格",
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "总格",
                   "strokes": 63,
                   "num": 63,
                   "level": "吉",
-                  "name": "舟归平海"
+                  "name": "舟归平海",
+                  "detail": "舟归平海：富贵荣华，身心安泰，安稳吉庆。"
                 }
               ],
               "sancai": {
@@ -56871,7 +57613,129 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 61,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 土 落在少用之列；偏旁命中宜用：氵。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "土"
+                  ]
+                },
+                "components": {
+                  "favor": [
+                    "氵"
+                  ],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "磊",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "澈",
+                  "element": "水",
+                  "elementFit": 0,
+                  "favorComponents": [
+                    "氵"
+                  ],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 94,
+              "grade": "上上",
+              "band": "上上",
+              "summary": "综合 94/100（上上）。较优：五格数理 100、五行八字 100、常用接受 100；未见明显低项。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-3-4，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "磊：磊落；澈：澄澈"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格32吉　地格31吉　外格32吉　总格63吉；三才 木木木（三才同气，气脉集中）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 72,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 1/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 94,
+                  "desc": "五行 有层次；声调 3-4；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": []
           },
           {
             "rank": 6,
@@ -56881,12 +57745,43 @@
               {
                 "char": "铭",
                 "element": "金",
-                "meaning": "铭记"
+                "meaning": "铭记",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "ming",
+                "tone": 2,
+                "strokes": 14,
+                "strokeSource": "lib",
+                "components": [
+                  "金",
+                  "钅"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": ""
               },
               {
                 "char": "泽",
                 "element": "水",
-                "meaning": "恩泽"
+                "meaning": "恩泽",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "ze",
+                "tone": 2,
+                "strokes": 17,
+                "strokeSource": "lib",
+                "components": [
+                  "氵"
+                ],
+                "styleTags": [
+                  "grand"
+                ],
+                "common": true,
+                "imagery": ""
               }
             ],
             "wuge": {
@@ -56924,35 +57819,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "地格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "外格",
                   "strokes": 33,
                   "num": 33,
                   "level": "吉",
-                  "name": "旭日升天"
+                  "name": "旭日升天",
+                  "detail": "旭日升天：家门隆昌，才德开展，名闻四方。"
                 },
                 {
                   "key": "总格",
                   "strokes": 63,
                   "num": 63,
                   "level": "吉",
-                  "name": "舟归平海"
+                  "name": "舟归平海",
+                  "detail": "舟归平海：富贵荣华，身心安泰，安稳吉庆。"
                 }
               ],
               "sancai": {
@@ -57004,7 +57904,154 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 61,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 金 落在少用之列；偏旁命中宜用：氵。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "金"
+                  ]
+                },
+                "components": {
+                  "favor": [
+                    "氵"
+                  ],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "铭",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "泽",
+                  "element": "水",
+                  "elementFit": 0,
+                  "favorComponents": [
+                    "氵"
+                  ],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 91,
+              "grade": "上",
+              "band": "上",
+              "summary": "综合 91/100（上）。较优：五格数理 100、五行八字 100、常用接受 100；可再看：时代审美 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-2-2，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "铭：铭记；泽：恩泽"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格31吉　地格31吉　外格33吉　总格63吉；三才 木木木（三才同气，气脉集中）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 78,
+                  "desc": "五行 有层次；声调 2-2；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64
+                }
+              ],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 11,
+                "chars": "泽",
+                "text": "气蒸云梦泽，波撼岳阳城。",
+                "book": "望洞庭湖赠张丞相",
+                "author": "孟浩然",
+                "kind": "唐诗",
+                "source": "孟浩然《望洞庭湖赠张丞相》"
+              },
+              {
+                "score": 11,
+                "chars": "铭",
+                "text": "铭功会稽岭，骋望琅琊台。",
+                "book": "古风·秦王扫六合",
+                "author": "李白",
+                "kind": "唐诗",
+                "source": "李白《古风·秦王扫六合》"
+              }
+            ]
           },
           {
             "rank": 7,
@@ -57014,12 +58061,42 @@
               {
                 "char": "华",
                 "element": "水",
-                "meaning": "华彩光华"
+                "meaning": "华彩光华",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "hua",
+                "tone": 2,
+                "strokes": 14,
+                "strokeSource": "lib",
+                "components": [
+                  "女"
+                ],
+                "styleTags": [
+                  "modern"
+                ],
+                "common": true,
+                "imagery": ""
               },
               {
                 "char": "一",
                 "element": "水",
-                "meaning": "一心一意"
+                "meaning": "一心一意",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "yi",
+                "tone": 1,
+                "strokes": 1,
+                "strokeSource": "lib",
+                "components": [],
+                "styleTags": [
+                  "modern"
+                ],
+                "common": true,
+                "imagery": ""
               }
             ],
             "wuge": {
@@ -57057,35 +58134,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "地格",
                   "strokes": 15,
                   "num": 15,
                   "level": "吉",
-                  "name": "福寿之数"
+                  "name": "福寿之数",
+                  "detail": "福寿之数：福寿双全，德望兼备，温厚安和。"
                 },
                 {
                   "key": "外格",
                   "strokes": 17,
                   "num": 17,
                   "level": "吉",
-                  "name": "刚强之数"
+                  "name": "刚强之数",
+                  "detail": "刚强之数：突破万难，权威刚强，宜济以柔。"
                 },
                 {
                   "key": "总格",
                   "strokes": 47,
                   "num": 47,
                   "level": "吉",
-                  "name": "点石成金"
+                  "name": "点石成金",
+                  "detail": "点石成金：花开之象，万事如意，吉庆有余。"
                 }
               ],
               "sancai": {
@@ -57137,7 +58219,142 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 68,
+              "level": "平",
+              "text": "生肖马（午·火）：未命中已整理的宜忌部件，按中性看。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": []
+                },
+                "components": {
+                  "favor": [],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "华",
+                  "element": "水",
+                  "elementFit": 0,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "一",
+                  "element": "水",
+                  "elementFit": 0,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 93,
+              "grade": "上上",
+              "band": "上上",
+              "summary": "综合 93/100（上上）。较优：五格数理 100、五行八字 100、常用接受 100；未见明显低项。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-2-1，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "华：华彩光华；一：一心一意"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格31吉　地格15吉　外格17吉　总格47吉；三才 木木土（天与人同、人与地克，吉凶各派看法不一）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 80,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 2/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 80,
+                  "desc": "五行 偏同气；声调 2-1；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 12,
+                "chars": "一",
+                "text": "大鹏之动，非一羽之轻也；骐骥之速，非一足之力也。",
+                "book": "潜夫论·释难",
+                "author": "王符",
+                "kind": "诸子",
+                "source": "王符《潜夫论·释难》"
+              },
+              {
+                "score": 12,
+                "chars": "一",
+                "text": "离离原上草，一岁一枯荣。野火烧不尽，春风吹又生。",
+                "book": "赋得古原草送别",
+                "author": "白居易",
+                "kind": "唐诗",
+                "source": "白居易《赋得古原草送别》"
+              }
+            ]
           },
           {
             "rank": 8,
@@ -57147,12 +58364,43 @@
               {
                 "char": "宜",
                 "element": "土",
-                "meaning": "宜然，合度"
+                "meaning": "宜然，合度",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "yi",
+                "tone": 2,
+                "strokes": 8,
+                "strokeSource": "lib",
+                "components": [
+                  "土",
+                  "宀"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": "相宜得中，和顺合度"
               },
               {
                 "char": "岩",
                 "element": "土",
-                "meaning": "岩石，刚毅"
+                "meaning": "岩石，刚毅",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "yan",
+                "tone": 2,
+                "strokes": 8,
+                "strokeSource": "lib",
+                "components": [
+                  "土",
+                  "山",
+                  "石"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": ""
               }
             ],
             "wuge": {
@@ -57190,35 +58438,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 25,
                   "num": 25,
                   "level": "吉",
-                  "name": "荣俊之数"
+                  "name": "荣俊之数",
+                  "detail": "荣俊之数：资性英敏，才能奇特，唯需稳健。"
                 },
                 {
                   "key": "地格",
                   "strokes": 16,
                   "num": 16,
                   "level": "吉",
-                  "name": "厚重之数"
+                  "name": "厚重之数",
+                  "detail": "厚重之数：贵人相助，厚重载物，可成大业。"
                 },
                 {
                   "key": "外格",
                   "strokes": 24,
                   "num": 24,
                   "level": "吉",
-                  "name": "掘藏得金"
+                  "name": "掘藏得金",
+                  "detail": "掘藏得金：家门余庆，白手成家，财源丰盈。"
                 },
                 {
                   "key": "总格",
                   "strokes": 48,
                   "num": 48,
                   "level": "吉",
-                  "name": "古松立鹤"
+                  "name": "古松立鹤",
+                  "detail": "古松立鹤：德智兼备，权威显达，稳重大器。"
                 }
               ],
               "sancai": {
@@ -57283,7 +58536,155 @@
               ],
               "alt": [],
               "level": "拗口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 46,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 土 落在少用之列；偏旁命中宜用：宀。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "土"
+                  ]
+                },
+                "components": {
+                  "favor": [
+                    "宀"
+                  ],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "宜",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [
+                    "宀"
+                  ],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "岩",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 82,
+              "grade": "中上",
+              "band": "中上",
+              "summary": "综合 82/100（中上）。较优：五格数理 100、五行八字 100、常用接受 100；可再看：音律读音 46、组合自然 64、时代审美 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 46,
+                  "desc": "声调 1-2-2-2，判「拗口」：「阳宜」同声母 y；「宜岩」同声母 y；三字同声母 y，连着读容易黏在一起"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "宜：宜然，合度；岩：岩石，刚毅"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格25吉　地格16吉　外格24吉　总格48吉；三才 木土土（天与人克、人与地同，吉凶各派看法不一）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 64,
+                  "desc": "五行 偏同气；声调 2-2；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 46
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 64
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64
+                }
+              ],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 11,
+                "chars": "岩",
+                "text": "咬定青山不放松，立根原在破岩中。",
+                "book": "竹石",
+                "author": "郑燮",
+                "kind": "清诗",
+                "source": "郑燮《竹石》"
+              }
+            ]
           },
           {
             "rank": 9,
@@ -57293,12 +58694,39 @@
               {
                 "char": "超",
                 "element": "金",
-                "meaning": "超越，越过"
+                "meaning": "超越，越过",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "chao",
+                "tone": 1,
+                "strokes": 12,
+                "strokeSource": "lib",
+                "components": [],
+                "styleTags": [],
+                "common": true,
+                "imagery": "超越出众，眼界向前"
               },
               {
                 "char": "诚",
                 "element": "金",
-                "meaning": "诚正守信"
+                "meaning": "诚正守信",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "cheng",
+                "tone": 2,
+                "strokes": 13,
+                "strokeSource": "lib",
+                "components": [
+                  "言",
+                  "讠"
+                ],
+                "styleTags": [],
+                "common": true,
+                "imagery": "诚信笃实，言行相副"
               }
             ],
             "wuge": {
@@ -57336,35 +58764,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 29,
                   "num": 29,
                   "level": "吉",
-                  "name": "智谋之数"
+                  "name": "智谋之数",
+                  "detail": "智谋之数：智谋兼备，财力归集，可望大成。"
                 },
                 {
                   "key": "地格",
                   "strokes": 25,
                   "num": 25,
                   "level": "吉",
-                  "name": "荣俊之数"
+                  "name": "荣俊之数",
+                  "detail": "荣俊之数：资性英敏，才能奇特，唯需稳健。"
                 },
                 {
                   "key": "外格",
                   "strokes": 29,
                   "num": 29,
                   "level": "吉",
-                  "name": "智谋之数"
+                  "name": "智谋之数",
+                  "detail": "智谋之数：智谋兼备，财力归集，可望大成。"
                 },
                 {
                   "key": "总格",
                   "strokes": 57,
                   "num": 57,
                   "level": "吉",
-                  "name": "日照春松"
+                  "name": "日照春松",
+                  "detail": "日照春松：寒雪青松，历一过而渐荣，吉。"
                 }
               ],
               "sancai": {
@@ -57421,7 +58854,131 @@
               ],
               "alt": [],
               "level": "略拗"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 38,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 金 落在少用之列。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "金"
+                  ]
+                },
+                "components": {
+                  "favor": [],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "超",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "诚",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 88,
+              "grade": "上",
+              "band": "上",
+              "summary": "综合 88/100（上）。较优：五格数理 100、五行八字 100、常用接受 100；可再看：时代审美 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 70,
+                  "desc": "声调 1-2-1-2，判「略拗」：「超诚」同声母 ch"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "超：超越，越过；诚：诚正守信"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格29吉　地格25吉　外格29吉　总格57吉；三才 木水土（天与人被生、人与地被克，吉凶各派看法不一）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 80,
+                  "desc": "五行 偏同气；声调 1-2；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 64
+                }
+              ],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": []
           },
           {
             "rank": 10,
@@ -57431,12 +58988,47 @@
               {
                 "char": "瑞",
                 "element": "金",
-                "meaning": "祥瑞"
+                "meaning": "祥瑞",
+                "genderHint": "中",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "rui",
+                "tone": 4,
+                "strokes": 14,
+                "strokeSource": "lib",
+                "components": [
+                  "玉",
+                  "王"
+                ],
+                "styleTags": [
+                  "grand"
+                ],
+                "common": true,
+                "imagery": ""
               },
               {
                 "char": "逸",
                 "element": "土",
-                "meaning": "安逸、超逸"
+                "meaning": "安逸、超逸",
+                "genderHint": "男",
+                "favorable": true,
+                "source": "lib",
+                "note": null,
+                "pinyin": "yi",
+                "tone": 4,
+                "strokes": 15,
+                "strokeSource": "lib",
+                "components": [
+                  "兔",
+                  "辶"
+                ],
+                "styleTags": [
+                  "modern",
+                  "gentle"
+                ],
+                "common": true,
+                "imagery": ""
               }
             ],
             "wuge": {
@@ -57474,35 +59066,40 @@
                   "strokes": 32,
                   "num": 32,
                   "level": "吉",
-                  "name": "宝马金鞍"
+                  "name": "宝马金鞍",
+                  "detail": "宝马金鞍：侥幸多望，贵人得助，财帛丰裕。"
                 },
                 {
                   "key": "人格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "地格",
                   "strokes": 29,
                   "num": 29,
                   "level": "吉",
-                  "name": "智谋之数"
+                  "name": "智谋之数",
+                  "detail": "智谋之数：智谋兼备，财力归集，可望大成。"
                 },
                 {
                   "key": "外格",
                   "strokes": 31,
                   "num": 31,
                   "level": "吉",
-                  "name": "春日花开"
+                  "name": "春日花开",
+                  "detail": "春日花开：智勇得志，心想事成，温和顺畅。"
                 },
                 {
                   "key": "总格",
                   "strokes": 61,
                   "num": 61,
                   "level": "吉",
-                  "name": "牡丹芙蓉"
+                  "name": "牡丹芙蓉",
+                  "detail": "牡丹芙蓉：名利双收，繁荣富贵，温和吉庆。"
                 }
               ],
               "sancai": {
@@ -57511,7 +59108,7 @@
                   "木",
                   "水"
                 ],
-                "text": "木木水（天与人同、人与地被生，吉凶各派看法不一）",
+                "text": "木木水（一路相生，传统看作顺遂）",
                 "relations": [
                   {
                     "pair": "天与人",
@@ -57554,16 +59151,157 @@
               "issues": [],
               "alt": [],
               "level": "顺口"
-            }
+            },
+            "zodiac": {
+              "available": true,
+              "name": "马",
+              "branch": "午",
+              "element": "火",
+              "traits": "热情爽朗、行动迅速、重自由与荣誉，表达直接而富感染力",
+              "favorElements": [
+                "木",
+                "火"
+              ],
+              "avoidElements": [
+                "土",
+                "金"
+              ],
+              "score": 38,
+              "level": "需留意",
+              "text": "生肖马（午·火）：五行 金、土 落在少用之列。",
+              "matches": {
+                "elements": {
+                  "favor": [],
+                  "avoid": [
+                    "金",
+                    "土"
+                  ]
+                },
+                "components": {
+                  "favor": [],
+                  "avoid": []
+                }
+              },
+              "chars": [
+                {
+                  "char": "瑞",
+                  "element": "金",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                },
+                {
+                  "char": "逸",
+                  "element": "土",
+                  "elementFit": -1,
+                  "favorComponents": [],
+                  "avoidComponents": []
+                }
+              ],
+              "advice": "宜草、禾、米、豆、宀、车等有食有栏之象；避开子鼠、丑牛与「行」等奔波相冲字根。",
+              "note": "生肖宜忌取通行口诀（本气五行 + 生克扶抑 + 字形偏旁），各派有异；只作筛选提示。"
+            },
+            "score": {
+              "total": 92,
+              "grade": "上上",
+              "band": "上上",
+              "summary": "综合 92/100（上上）。较优：五格数理 100、五行八字 100、常用接受 100；未见明显低项。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+              "dims": [
+                {
+                  "key": "phonetic",
+                  "label": "音律读音",
+                  "score": 92,
+                  "desc": "声调 1-2-4-4，判「顺口」"
+                },
+                {
+                  "key": "semantic",
+                  "label": "字义寓意",
+                  "score": 94,
+                  "desc": "瑞：祥瑞；逸：安逸、超逸"
+                },
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100,
+                  "desc": "五格 天格32吉　人格31吉　地格29吉　外格31吉　总格61吉；三才 木木水（一路相生，传统看作顺遂）"
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100,
+                  "desc": "喜用 水、土、金；用字合喜用 2/2"
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100,
+                  "desc": "用字都在常用名用字表内，辨识与书写负担较小"
+                },
+                {
+                  "key": "modernity",
+                  "label": "时代审美",
+                  "score": 72,
+                  "desc": "未指定风格：按现代/温润常用意象估，命中 1/2 字"
+                },
+                {
+                  "key": "pairing",
+                  "label": "组合自然",
+                  "score": 78,
+                  "desc": "五行 有层次；声调 4-4；性别倾向 协调"
+                }
+              ],
+              "strengths": [
+                {
+                  "key": "wuge",
+                  "label": "五格数理",
+                  "score": 100
+                },
+                {
+                  "key": "wuxing",
+                  "label": "五行八字",
+                  "score": 100
+                },
+                {
+                  "key": "commonness",
+                  "label": "常用接受",
+                  "score": 100
+                }
+              ],
+              "weaknesses": [],
+              "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+            },
+            "sources": [
+              {
+                "score": 11,
+                "chars": "瑞",
+                "text": "薄雾浓云愁永昼，瑞脑销金兽。",
+                "book": "醉花阴·薄雾浓云愁永昼",
+                "author": "李清照",
+                "kind": "宋词",
+                "source": "李清照《醉花阴·薄雾浓云愁永昼》"
+              },
+              {
+                "score": 11,
+                "chars": "逸",
+                "text": "俱怀逸兴壮思飞，欲上青天揽明月。",
+                "book": "宣州谢朓楼饯别校书叔云",
+                "author": "李白",
+                "kind": "唐诗",
+                "source": "李白《宣州谢朓楼饯别校书叔云》"
+              }
+            ]
           }
         ],
         "notes": [
-          "字库共 1062 字，只在喜用五行（水、土、金）里选字；未覆盖的生僻好字可用 charElements 指定五行后评估。",
-          "候选排序依次看：合喜用 → 两字异行 → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库序，是排序不是「吉名」判定。",
+          "字库共 1063 字，未固定的名用字只在喜用五行（水、土、金）里选；未覆盖的生僻好字可用 charElements 指定五行后评估。",
+          "双字候选排序依次看：合喜用 → 指定风格样例库命中 → 单字风格命中（两字合计） → 两字异行 → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库散列序，是排序不是「吉名」判定。",
+          "可传 style（modern / gentle / grand / poetic）按现代、温润、大气、诗意四型排序；不传则不做风格匹配，同分时用字库内散列序。",
+          "每个候选附七维参考评分、生肖用字匹配、音韵与少量典籍出处；评分口径同 assess，只用于横向比较。",
           "五格按康熙字典繁体笔画与通行本 81 数理算；姓的笔画取自内置姓氏表，没覆盖的姓可传 surnameStrokes 或 strokeOverrides。",
+          "字库散列序是字库内的确定性打散（避免同风格候选挤在前几个字），不是字库原始行序；它只在前面几档都相同时决定先后。",
           "音韵只做机械检查（同调、相邻同声母/同韵母、叠字），不做语义谐音判断——候选的音韵结果随每条一起给出。"
         ],
-        "summary": "【候选名】姓 欧阳（男，喜用 水、土、金）身强（火）：宜克、泄、耗——用水（克我）、土（我生）、金（我克）\n1. 欧阳鑫垚　鑫(金)兴盛（三金）　垚(土)山高　五格 天格32吉　人格41吉　地格33吉　外格25吉　总格65吉　音韵 顺口（1-2-1-2）\n2. 欧阳沛坤　沛(水)充沛　坤(土)大地，厚德　五格 天格32吉　人格25吉　地格16吉　外格24吉　总格48吉　音韵 顺口（1-2-4-1）\n3. 欧阳岳璟　岳(土)山岳　璟(金)玉光　五格 天格32吉　人格25吉　地格25吉　外格33吉　总格57吉　音韵 略拗（1-2-4-3）\n4. 欧阳涛琦　涛(水)波涛　琦(金)美玉、奇伟　五格 天格32吉　人格35吉　地格31吉　外格29吉　总格63吉　音韵 顺口（1-2-1-2）\n5. 欧阳磊澈　磊(土)磊落　澈(水)澄澈　五格 天格32吉　人格32吉　地格31吉　外格32吉　总格63吉　音韵 顺口（1-2-3-4）\n6. 欧阳铭泽　铭(金)铭记　泽(水)恩泽　五格 天格32吉　人格31吉　地格31吉　外格33吉　总格63吉　音韵 顺口（1-2-2-2）\n7. 欧阳华一　华(水)华彩光华　一(水)一心一意　五格 天格32吉　人格31吉　地格15吉　外格17吉　总格47吉　音韵 顺口（1-2-2-1）\n8. 欧阳宜岩　宜(土)宜然，合度　岩(土)岩石，刚毅　五格 天格32吉　人格25吉　地格16吉　外格24吉　总格48吉　音韵 拗口（1-2-2-2）\n9. 欧阳超诚　超(金)超越，越过　诚(金)诚正守信　五格 天格32吉　人格29吉　地格25吉　外格29吉　总格57吉　音韵 略拗（1-2-1-2）\n10. 欧阳瑞逸　瑞(金)祥瑞　逸(土)安逸、超逸　五格 天格32吉　人格31吉　地格29吉　外格31吉　总格61吉　音韵 顺口（1-2-4-4）\n※ 字库共 1062 字，只在喜用五行（水、土、金）里选字；未覆盖的生僻好字可用 charElements 指定五行后评估。\n※ 候选排序依次看：合喜用 → 两字异行 → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库序，是排序不是「吉名」判定。\n※ 五格按康熙字典繁体笔画与通行本 81 数理算；姓的笔画取自内置姓氏表，没覆盖的姓可传 surnameStrokes 或 strokeOverrides。\n※ 音韵只做机械检查（同调、相邻同声母/同韵母、叠字），不做语义谐音判断——候选的音韵结果随每条一起给出。"
+        "summary": "【候选名】姓 欧阳（男，喜用 水、土、金）身强（火）：宜克、泄、耗——用水（克我）、土（我生）、金（我克）\n1. 欧阳鑫垚　鑫(金)兴盛（三金）　垚(土)山高　五格 天格32吉　人格41吉　地格33吉　外格25吉　总格65吉　音韵 顺口（1-2-1-2）　评分 93（上上）　生肖 马 38（需留意）\n2. 欧阳沛坤　沛(水)充沛　坤(土)大地，厚德　五格 天格32吉　人格25吉　地格16吉　外格24吉　总格48吉　音韵 顺口（1-2-4-1）　评分 93（上上）　生肖 马 61（需留意）\n3. 欧阳岳璟　岳(土)山岳　璟(金)玉光　五格 天格32吉　人格25吉　地格25吉　外格33吉　总格57吉　音韵 略拗（1-2-4-3）　评分 90（上）　生肖 马 38（需留意）\n4. 欧阳涛琦　涛(水)波涛　琦(金)美玉、奇伟　五格 天格32吉　人格35吉　地格31吉　外格29吉　总格63吉　音韵 顺口（1-2-1-2）　评分 93（上上）　生肖 马 61（需留意）\n5. 欧阳磊澈　磊(土)磊落　澈(水)澄澈　五格 天格32吉　人格32吉　地格31吉　外格32吉　总格63吉　音韵 顺口（1-2-3-4）　评分 94（上上）　生肖 马 61（需留意）\n6. 欧阳铭泽　铭(金)铭记　泽(水)恩泽　五格 天格32吉　人格31吉　地格31吉　外格33吉　总格63吉　音韵 顺口（1-2-2-2）　评分 91（上）　生肖 马 61（需留意）\n7. 欧阳华一　华(水)华彩光华　一(水)一心一意　五格 天格32吉　人格31吉　地格15吉　外格17吉　总格47吉　音韵 顺口（1-2-2-1）　评分 93（上上）　生肖 马 68（平）\n8. 欧阳宜岩　宜(土)宜然，合度　岩(土)岩石，刚毅　五格 天格32吉　人格25吉　地格16吉　外格24吉　总格48吉　音韵 拗口（1-2-2-2）　评分 82（中上）　生肖 马 46（需留意）\n9. 欧阳超诚　超(金)超越，越过　诚(金)诚正守信　五格 天格32吉　人格29吉　地格25吉　外格29吉　总格57吉　音韵 略拗（1-2-1-2）　评分 88（上）　生肖 马 38（需留意）\n10. 欧阳瑞逸　瑞(金)祥瑞　逸(土)安逸、超逸　五格 天格32吉　人格31吉　地格29吉　外格31吉　总格61吉　音韵 顺口（1-2-4-4）　评分 92（上上）　生肖 马 38（需留意）\n※ 字库共 1063 字，未固定的名用字只在喜用五行（水、土、金）里选；未覆盖的生僻好字可用 charElements 指定五行后评估。\n※ 双字候选排序依次看：合喜用 → 指定风格样例库命中 → 单字风格命中（两字合计） → 两字异行 → 常用字优先 → 五格（人格/地格/总格/外格 吉多者先）→ 性别倾向 → 字库散列序，是排序不是「吉名」判定。\n※ 可传 style（modern / gentle / grand / poetic）按现代、温润、大气、诗意四型排序；不传则不做风格匹配，同分时用字库内散列序。\n※ 每个候选附七维参考评分、生肖用字匹配、音韵与少量典籍出处；评分口径同 assess，只用于横向比较。\n※ 五格按康熙字典繁体笔画与通行本 81 数理算；姓的笔画取自内置姓氏表，没覆盖的姓可传 surnameStrokes 或 strokeOverrides。\n※ 字库散列序是字库内的确定性打散（避免同风格候选挤在前几个字），不是字库原始行序；它只在前面几档都相同时决定先后。\n※ 音韵只做机械检查（同调、相邻同声母/同韵母、叠字），不做语义谐音判断——候选的音韵结果随每条一起给出。"
       }
     },
     {
@@ -57589,7 +59327,18 @@
             "genderHint": "中",
             "favorable": null,
             "source": "lib",
-            "note": null
+            "note": null,
+            "pinyin": "mu",
+            "tone": 4,
+            "strokes": 15,
+            "strokeSource": "lib",
+            "components": [
+              "心",
+              "忄"
+            ],
+            "styleTags": [],
+            "common": false,
+            "imagery": ""
           },
           {
             "char": "白",
@@ -57598,7 +59347,15 @@
             "genderHint": "中",
             "favorable": null,
             "source": "lib",
-            "note": null
+            "note": null,
+            "pinyin": "bai",
+            "tone": 2,
+            "strokes": 5,
+            "strokeSource": "lib",
+            "components": [],
+            "styleTags": [],
+            "common": false,
+            "imagery": ""
           }
         ],
         "wuge": {
@@ -57630,35 +59387,40 @@
               "strokes": 8,
               "num": 8,
               "level": "吉",
-              "name": "八卦之数"
+              "name": "八卦之数",
+              "detail": "八卦之数：意志坚刚，勤勉发展，可望成功。"
             },
             {
               "key": "人格",
               "strokes": 22,
               "num": 22,
               "level": "凶",
-              "name": "秋草逢霜"
+              "name": "秋草逢霜",
+              "detail": "秋草逢霜：志弱力薄，困难挫折，宜借外力。"
             },
             {
               "key": "地格",
               "strokes": 20,
               "num": 20,
               "level": "凶",
-              "name": "屋下藏金"
+              "name": "屋下藏金",
+              "detail": "屋下藏金：非业破运，谨慎经营，守成待时。"
             },
             {
               "key": "外格",
               "strokes": 6,
               "num": 6,
               "level": "吉",
-              "name": "六爻之数"
+              "name": "六爻之数",
+              "detail": "六爻之数：发展变化，天赋美德，稳重有成。"
             },
             {
               "key": "总格",
               "strokes": 27,
               "num": 27,
               "level": "半吉",
-              "name": "增长之数"
+              "name": "增长之数",
+              "detail": "增长之数：欲望无涯，自我节制，可望中成。"
             }
           ],
           "sancai": {
@@ -57677,7 +59439,61 @@
                 "pair": "人与地",
                 "rel": "被生"
               }
-            ]
+            ],
+            "tone": "mixed",
+            "toneLabel": "吉凶参半",
+            "summary": "三才 金／木／水（相克、被生），简断：吉凶参半。",
+            "sections": [
+              {
+                "label": "总论",
+                "text": "三才 金／木／水（天金·人木·地水），天与人相克、人与地被生，一边有助、一边有制，属吉凶参半之格；取长补短比硬碰更合适。"
+              },
+              {
+                "label": "性格",
+                "text": "人格属木，木主仁，生发舒展，重成长与原则；天格属金与之相克，对外表达与内在节奏未必同步，遇到强势环境时更要有自己的定盘星。"
+              },
+              {
+                "label": "意志",
+                "text": "有支撑的一侧能提供耐力，遇事倾向先稳住再推进；顺境中要防松劲，逆境中反能沉住气。"
+              },
+              {
+                "label": "事业",
+                "text": "天格金对人格木为相克，外部环境给的压力多于现成助力；选平台宜看长期机制，先立专业再谈扩张。"
+              },
+              {
+                "label": "家庭",
+                "text": "人格木与地格水为被生，家庭根基与自身行动较能互相成全；成家后重分工、留出各自空间更顺。"
+              },
+              {
+                "label": "婚姻",
+                "text": "三才一助一制，亲密关系里既有互补也有摩擦；把分歧变成具体安排而非对错之争，更利长久。"
+              },
+              {
+                "label": "子女",
+                "text": "地格属水，水主智，灵动通达，重思考与变通；与人格木被生，亲子相处宜多给稳定回应与清楚规则，少用情绪化比较。"
+              },
+              {
+                "label": "社交",
+                "text": "社交上更宜小而深，先建立可验证的合作，再逐步扩大圈子；不必勉强融入不合拍的群体。"
+              },
+              {
+                "label": "精神",
+                "text": "内心常有两股力量拉扯：一边想稳、一边想变；定好阶段目标，比反复比较更省力。"
+              },
+              {
+                "label": "财运",
+                "text": "求财更适合靠技能、专业和长期复利，少碰高杠杆与短期投机；现金流要留缓冲。"
+              },
+              {
+                "label": "健康",
+                "text": "三才里金、木、水的偏性较明显，作息与情绪管理比进补重要；具体体质仍需结合八字五行与医嘱。"
+              },
+              {
+                "label": "老运",
+                "text": "晚运更看重早年的边界与储蓄安排；把重要关系与资产提前规划好，可减少后段波动。"
+              }
+            ],
+            "note": "十二项为三才五行生克的规则化简断（民俗参考），不替代个人八字与大运；具体吉凶各派看法有异。"
           },
           "summary": "天格8吉　人格22凶　地格20凶　外格6吉　总格27半吉",
           "source": "table"
@@ -57706,22 +59522,174 @@
           "alt": [],
           "level": "顺口"
         },
+        "zodiac": null,
+        "classics": [
+          {
+            "score": 11,
+            "chars": "白",
+            "text": "皎皎白驹，在彼空谷。",
+            "book": "诗经·小雅·白驹",
+            "author": "",
+            "kind": "诗经",
+            "source": "《诗经·小雅·白驹》"
+          },
+          {
+            "score": 11,
+            "chars": "白",
+            "text": "蒹葭萋萋，白露未晞。",
+            "book": "诗经·秦风·蒹葭",
+            "author": "",
+            "kind": "诗经",
+            "source": "《诗经·秦风·蒹葭》"
+          },
+          {
+            "score": 11,
+            "chars": "白",
+            "text": "江碧鸟逾白，山青花欲燃。",
+            "book": "绝句二首",
+            "author": "杜甫",
+            "kind": "唐诗",
+            "source": "杜甫《绝句二首》"
+          },
+          {
+            "score": 11,
+            "chars": "白",
+            "text": "青云衣兮白霓裳，举长矢兮射天狼。",
+            "book": "九歌·东君",
+            "author": "屈原",
+            "kind": "楚辞",
+            "source": "屈原《九歌·东君》"
+          },
+          {
+            "score": 11,
+            "chars": "白",
+            "text": "梅须逊雪三分白，雪却输梅一段香。",
+            "book": "雪梅",
+            "author": "卢梅坡",
+            "kind": "宋诗",
+            "source": "卢梅坡《雪梅》"
+          },
+          {
+            "score": 11,
+            "chars": "白",
+            "text": "最爱湖东行不足，绿杨阴里白沙堤。",
+            "book": "钱塘湖春行",
+            "author": "白居易",
+            "kind": "唐诗",
+            "source": "白居易《钱塘湖春行》"
+          }
+        ],
+        "imagery": [],
+        "score": {
+          "total": 78,
+          "grade": "中上",
+          "band": "中上",
+          "summary": "综合 78/100（中上）。较优：字义寓意 94、组合自然 94、音律读音 92；可再看：五格数理 50、时代审美 64、常用接受 64。评分由字库/五格/音韵规则量化，只作参考，不是「吉名」判定。",
+          "dims": [
+            {
+              "key": "phonetic",
+              "label": "音律读音",
+              "score": 92,
+              "desc": "声调 3-4-2，判「顺口」"
+            },
+            {
+              "key": "semantic",
+              "label": "字义寓意",
+              "score": 94,
+              "desc": "慕：仰慕追远；白：洁白，素净"
+            },
+            {
+              "key": "wuge",
+              "label": "五格数理",
+              "score": 50,
+              "desc": "五格 天格8吉　人格22凶　地格20凶　外格6吉　总格27半吉；三才 金木水（天与人克、人与地被生，吉凶各派看法不一）"
+            },
+            {
+              "key": "wuxing",
+              "label": "五行八字",
+              "score": null,
+              "desc": "未给生辰，五行合否未评"
+            },
+            {
+              "key": "commonness",
+              "label": "常用接受",
+              "score": 64,
+              "desc": "用字不在常用名用字表，辨识度较高但可能需解释"
+            },
+            {
+              "key": "modernity",
+              "label": "时代审美",
+              "score": 64,
+              "desc": "未指定风格：按现代/温润常用意象估，命中 0/2 字"
+            },
+            {
+              "key": "pairing",
+              "label": "组合自然",
+              "score": 94,
+              "desc": "五行 有层次；声调 4-2；性别倾向 协调"
+            }
+          ],
+          "strengths": [
+            {
+              "key": "semantic",
+              "label": "字义寓意",
+              "score": 94
+            },
+            {
+              "key": "pairing",
+              "label": "组合自然",
+              "score": 94
+            },
+            {
+              "key": "phonetic",
+              "label": "音律读音",
+              "score": 92
+            }
+          ],
+          "weaknesses": [
+            {
+              "key": "wuge",
+              "label": "五格数理",
+              "score": 50
+            },
+            {
+              "key": "modernity",
+              "label": "时代审美",
+              "score": 64
+            },
+            {
+              "key": "commonness",
+              "label": "常用接受",
+              "score": 64
+            }
+          ],
+          "note": "七维评分为确定性规则打分（音律/字义/五格/五行/常用/时代/组合），用于比较候选，不代表命运或绝对好坏。"
+        },
+        "advice": [
+          "未给生辰：先按字义、音形与常用度选；补出生年月日可再做五行与生肖匹配。",
+          "五格参考：天格8画吉、人格22画凶、地格20画凶、外格6画吉、总格27画半吉；三才 金／木／水（金木水（天与人克、人与地被生，吉凶各派看法不一））。数理与三才只作传统参考，不替代读音与字义。",
+          "若喜欢用典，可从「《诗经·小雅·白驹》、《诗经·秦风·蒹葭》」等出处取意；原句见 classics 字段，务必核对语境与读音。"
+        ],
         "stats": {
           "chars": 2,
           "known": 2,
           "unknown": 0,
           "favorableCount": 0,
-          "libSize": 1062,
-          "wugeReady": true
+          "libSize": 1063,
+          "wugeReady": true,
+          "classicsMatched": 6,
+          "zodiacAvailable": false
         },
         "verdict": "只做了字义与五行归类；给出生年月日才能判断用字是否合喜用。",
         "notes": [
-          "字之五行按通行字义/偏旁归类，自建字库共 1062 字（常用名用字为主）；未收录的字不猜五行，如实标注，「用户指定」是你传入的归类。",
+          "字之五行按通行字义/偏旁归类，自建字库共 1063 字（常用名用字为主）；未收录的字不猜五行，如实标注，「用户指定」是你传入的归类。",
           "五格按康熙字典繁体笔画计（氵→水4、艹→艸6、华→華14 这类换算），81 数理取通行本、各派对少数数取法有出入；姓氏笔画表没覆盖的姓或你想按别派算，可传 strokeOverrides 覆盖。",
           "音韵只做机械检查（全名同调、相邻同声母/同韵母、叠字），不做语义谐音判断——谐音、方言读法还得自己读三遍。",
+          "生肖匹配按八字年支（立春换年）与通行宜忌口诀，偏旁只认已整理的常用部件；各派说法有异，只作提示。",
+          "七维评分（音律/字义/五格/五行/常用/时代/组合）是确定性规则比较，不是「吉名」判定；典籍出处只列原句含名字用字的通行名句，不代表原命意。",
           "起名只做用字参考，不替父母做决定。"
         ],
-        "summary": "【名字评估】李慕白\n· 慕：木（字库）｜不判｜仰慕追远\n· 白：金（字库）｜不判｜洁白，素净\n【五格】李7画＋慕15画＋白5画｜天格8吉　人格22凶　地格20凶　外格6吉　总格27半吉｜三才 金木水（天与人克、人与地被生，吉凶各派看法不一）\n【音韵】李li3 慕mu4 白bai2｜声调 3-4-2｜顺口\n【结论】只做了字义与五行归类；给出生年月日才能判断用字是否合喜用。\n※ 字之五行按通行字义/偏旁归类，自建字库共 1062 字（常用名用字为主）；未收录的字不猜五行，如实标注，「用户指定」是你传入的归类。\n※ 五格按康熙字典繁体笔画计（氵→水4、艹→艸6、华→華14 这类换算），81 数理取通行本、各派对少数数取法有出入；姓氏笔画表没覆盖的姓或你想按别派算，可传 strokeOverrides 覆盖。\n※ 音韵只做机械检查（全名同调、相邻同声母/同韵母、叠字），不做语义谐音判断——谐音、方言读法还得自己读三遍。\n※ 起名只做用字参考，不替父母做决定。",
+        "summary": "【名字评估】李慕白\n· 慕：木（字库）｜不判｜仰慕追远\n· 白：金（字库）｜不判｜洁白，素净\n【五格】李7画＋慕15画＋白5画｜天格8吉　人格22凶　地格20凶　外格6吉　总格27半吉｜三才 金木水（天与人克、人与地被生，吉凶各派看法不一）\n【音韵】李li3 慕mu4 白bai2｜声调 3-4-2｜顺口\n【七维评分】78/100（中上）｜音律读音 92｜字义寓意 94｜五格数理 50｜五行八字 未算｜常用接受 64｜时代审美 64｜组合自然 94\n【典籍】「白」皎皎白驹，在彼空谷。——《诗经·小雅·白驹》；「白」蒹葭萋萋，白露未晞。——《诗经·秦风·蒹葭》；「白」江碧鸟逾白，山青花欲燃。——杜甫《绝句二首》\n【建议】未给生辰：先按字义、音形与常用度选；补出生年月日可再做五行与生肖匹配。\n【建议】五格参考：天格8画吉、人格22画凶、地格20画凶、外格6画吉、总格27画半吉；三才 金／木／水（金木水（天与人克、人与地被生，吉凶各派看法不一））。数理与三才只作传统参考，不替代读音与字义。\n【建议】若喜欢用典，可从「《诗经·小雅·白驹》、《诗经·秦风·蒹葭》」等出处取意；原句见 classics 字段，务必核对语境与读音。\n【结论】只做了字义与五行归类；给出生年月日才能判断用字是否合喜用。\n※ 字之五行按通行字义/偏旁归类，自建字库共 1063 字（常用名用字为主）；未收录的字不猜五行，如实标注，「用户指定」是你传入的归类。\n※ 五格按康熙字典繁体笔画计（氵→水4、艹→艸6、华→華14 这类换算），81 数理取通行本、各派对少数数取法有出入；姓氏笔画表没覆盖的姓或你想按别派算，可传 strokeOverrides 覆盖。\n※ 音韵只做机械检查（全名同调、相邻同声母/同韵母、叠字），不做语义谐音判断——谐音、方言读法还得自己读三遍。\n※ 生肖匹配按八字年支（立春换年）与通行宜忌口诀，偏旁只认已整理的常用部件；各派说法有异，只作提示。\n※ 七维评分（音律/字义/五格/五行/常用/时代/组合）是确定性规则比较，不是「吉名」判定；典籍出处只列原句含名字用字的通行名句，不代表原命意。\n※ 起名只做用字参考，不替父母做决定。",
         "factHead": {
           "kicker": "名字一览",
           "headline": "李慕白：0/2 个字合喜用",
