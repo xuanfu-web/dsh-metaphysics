@@ -546,7 +546,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
 <div class="wrap">
   <header>
     <div class="brand-row">
-      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.7</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
+      <div class="brand"><span class="seal" aria-hidden="true">微</span><span class="brand-txt">烛微命盘<span class="ver">v0.90.8</span><small>八字 · 紫微 · 六爻 · 梅花 · 六壬 · 奇门 · 合盘 · 塔罗　全部在本机计算</small></span></div>
       <div class="view-switch">
         <span class="hint">熟练了可以换回平铺</span>
         <span class="seg" role="group" aria-label="首屏样式">
@@ -14731,6 +14731,212 @@ function buildMeihua(input = {}) {
 return { TRI_NAME, TRI_ELEMENT, TRI_BITS, buildMeihua };
 })();
 
+__mods['daliuren-classics'] = (function () {
+// 大六壬经占：只取《黄帝金匮玉衡经》里能由盘面直接验算的条目。
+// 不把需要来人身份、具体所问之事、神将互克细目的条文硬塞进通用结果。
+// 文义以所据 PDF（低调的廉价艺术家整理本）PAGE 8–15 为准。
+
+const ZHI_WUXING = {
+  子: '水', 丑: '土', 寅: '木', 卯: '木', 辰: '土', 巳: '火',
+  午: '火', 未: '土', 申: '金', 酉: '金', 戌: '土', 亥: '水',
+};
+const GAN_WUXING = {
+  甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土',
+  己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水',
+};
+
+// 五行相生、相克（键生/克值）
+const SHENG = { 金: '水', 水: '木', 木: '火', 火: '土', 土: '金' };
+const KE = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
+// 反查「谁克我」
+const KE_ME = { 木: '金', 火: '水', 土: '木', 金: '火', 水: '土' };
+const STEMS = { 木: '甲乙', 火: '丙丁', 土: '戊己', 金: '庚辛', 水: '壬癸' };
+const BRANCHES = { 木: '寅卯', 火: '巳午', 土: '辰戌丑未', 金: '申酉', 水: '子亥' };
+
+// 节气月建：以“节”换月，不用农历初一。前一节与其中气之间同属一月，
+// 所以十二节、十二中气都要有落点（引擎给的是最近一个节气，可能是中气）。
+const TERM_MONTH = {
+  立春: '寅', 雨水: '寅', 惊蛰: '卯', 春分: '卯', 清明: '辰', 谷雨: '辰',
+  立夏: '巳', 小满: '巳', 芒种: '午', 夏至: '午', 小暑: '未', 大暑: '未',
+  立秋: '申', 处暑: '申', 白露: '酉', 秋分: '酉', 寒露: '戌', 霜降: '戌',
+  立冬: '亥', 小雪: '亥', 大雪: '子', 冬至: '子', 小寒: '丑', 大寒: '丑',
+};
+
+// 四时旺相休囚死：当令者旺，我生者相，生我者休，克我者囚，我克者死。
+// 辰戌丑未为四季土旺之月，单列一行。
+const SEASON_QI = {
+  春: { 旺: '木', 相: '火', 休: '水', 囚: '金', 死: '土' },
+  夏: { 旺: '火', 相: '土', 休: '木', 囚: '水', 死: '金' },
+  秋: { 旺: '金', 相: '水', 休: '土', 囚: '火', 死: '木' },
+  冬: { 旺: '水', 相: '木', 休: '金', 囚: '土', 死: '火' },
+  四季: { 旺: '土', 相: '金', 休: '火', 囚: '木', 死: '水' },
+};
+const SEASON_BY_MONTH = {
+  寅: '春', 卯: '春', 辰: '春', 巳: '夏', 午: '夏', 未: '夏',
+  申: '秋', 酉: '秋', 戌: '秋', 亥: '冬', 子: '冬', 丑: '冬',
+};
+
+// 金匮章第一经发用取象（只说初传五行落到哪类事，不以一五行定全盘吉凶）
+const IMAGERY = {
+  金: { clause: '得金，言钱、兵', hint: '钱粮、兵革、金铁之器', tone: '中' },
+  木: { clause: '得木，忧折伤', hint: '折伤、木器、生发之事', tone: '忧' },
+  火: { clause: '得火，忧口舌', hint: '口舌、文书、炎上之事', tone: '忧' },
+  土: { clause: '得土，言斗讼', hint: '田土、争讼、阻隔之事', tone: '中' },
+  水: { clause: '得水，言逃亡、淫泆', hint: '流动、逃亡、暗昧之事', tone: '忧' },
+};
+
+// 玉衡章第六经「三言比」：说的是三传同归一个三合类局，并非任意三个同五行支。
+const SANHE_GROUPS = {
+  水局: ['申', '子', '辰'],
+  木局: ['亥', '卯', '未'],
+  火局: ['寅', '午', '戌'],
+  金局: ['巳', '酉', '丑'],
+};
+
+const YANG_ZHI = ['子', '寅', '辰', '午', '申', '戌'];
+function monthBranchOf(termName) {
+  return TERM_MONTH[termName] ?? null;
+}
+
+function seasonOfMonth(monthZhi) {
+  const season = SEASON_BY_MONTH[monthZhi] ?? null;
+  if (!season) return null;
+  // 土寄旺于四季：辰未戌丑月以土为旺；但春月仍须先判为春，再落土旺。
+  const seasonKey = ['辰', '未', '戌', '丑'].includes(monthZhi) ? '四季' : season;
+  return { season, seasonKey, table: SEASON_QI[seasonKey] };
+}
+
+function qiOfElement(element, table) {
+  for (const k of ['旺', '相', '休', '囚', '死']) if (table[k] === element) return k;
+  return null;
+}
+
+/**
+ * 从已排好的六壬盘提取经占。
+ * @param {object} r buildDaliuren 的结果
+ */
+function analyzeDaliurenClassics(r) {
+  const chu = r?.sanChuan?.chu;
+  if (!chu || !chu.zhi) return null;
+  const yongEl = ZHI_WUXING[chu.zhi];
+  if (!yongEl) return null;
+
+  const monthZhi = monthBranchOf(r.jieqi?.name);
+  const seasonInfo = monthZhi ? seasonOfMonth(monthZhi) : null;
+  let qi = null;
+  if (seasonInfo) {
+    const level = qiOfElement(yongEl, seasonInfo.table);
+    const seasonLabel = seasonInfo.seasonKey === '四季' ? '四季土旺' : `${seasonInfo.season}月`;
+    qi = {
+      season: seasonInfo.season,
+      seasonKey: seasonInfo.seasonKey,
+      monthZhi,
+      element: yongEl,
+      level,
+      label: `${monthZhi}月属${seasonLabel} · 初传${yongEl}为${level}气`,
+      text: `初传${chu.zhi}属${yongEl}，${seasonLabel}里${yongEl}居「${level}」。四时之气只示盛衰，不单凭这一项定吉凶。`,
+    };
+  }
+
+  const im = IMAGERY[yongEl];
+  const imagery = {
+    element: yongEl,
+    clause: im.clause,
+    hint: im.hint,
+    text: `初传${chu.zhi}属${yongEl}，经曰「${im.clause}」。${im.hint}。`,
+  };
+
+  // 顺逆：只在一课直取（贼克／比用／涉害）时成立，且以实际出发关系的下贼上优先。
+  let relation = null;
+  const geName = r.geJu?.name;
+  if (['贼克', '比用', '涉害'].includes(geName) && Array.isArray(r.siKe)) {
+    const hits = r.siKe.filter((k) => k.shang === chu.zhi);
+    const hit = hits.find((k) => k.relation === '下贼上') || hits.find((k) => k.relation === '上克下');
+    if (hit) {
+      const isXia = hit.relation === '下贼上';
+      const lesson = Number(hit.position);
+      const lessonName = Number.isInteger(lesson) && lesson >= 1 && lesson <= 4 ? `${['一', '二', '三', '四'][lesson - 1]}课` : '';
+      relation = {
+        kind: hit.relation,
+        order: isXia ? '逆' : '顺',
+        label: `${hit.relation} · ${isXia ? '逆' : '顺'}`,
+        text: isXia
+          ? `${lessonName}下神${hit.xia}、上神${hit.shang}，为下贼上，逆取。经曰「下克上为逆，忧深在内难解」，又曰「忧男子，病己身」。`
+          : `${lessonName}下神${hit.xia}、上神${hit.shang}，为上克下，顺取。经曰「上克下为顺，忧浅在外易解」，又曰「忧女子，亡命他人」。`,
+      };
+    }
+  }
+
+  // 吉凶期：用所生为吉期，所畏（克用）为凶期；经以功曹木用喜丙丁、凶庚辛为例。
+  const joyEl = SHENG[yongEl];
+  const foeEl = KE_ME[yongEl];
+  const timing = {
+    joy: { element: joyEl, stems: STEMS[joyEl], branches: BRANCHES[joyEl] },
+    foe: { element: foeEl, stems: STEMS[foeEl], branches: BRANCHES[foeEl] },
+    text: `以用所生为吉期、所畏为凶期：${yongEl}用喜在${STEMS[joyEl]}（${joyEl}），凶在${STEMS[foeEl]}（${foeEl}）。`,
+  };
+
+  const signals = [];
+  const tri = ['chu', 'zhong', 'mo'].map((k) => r.sanChuan?.[k]?.zhi).filter(Boolean);
+  if (tri.length === 3) {
+    for (const [groupName, group] of Object.entries(SANHE_GROUPS)) {
+      if (new Set(group).size === 3 && group.every((z) => tri.includes(z))) {
+        signals.push({
+          id: 'san-yan-bi',
+          tone: 'caution',
+          name: '三言比',
+          text: `三传 ${tri.join('、')} 同属${groupName}。玉衡章第六经以三传自比同类为“三言比”，谓其类象为“淫邪之心，事将危败”；这只是经中取象，须合所问之事看。`,
+        });
+        break;
+      }
+    }
+  }
+
+  const dayGan = String(r.dayGanZhi || '')[0];
+  const dayEl = GAN_WUXING[dayGan];
+  const hourEl = ZHI_WUXING[r.hourZhi];
+  if (dayEl && hourEl && KE[hourEl] === dayEl) {
+    const useAlso = KE[yongEl] === dayEl;
+    signals.push(useAlso ? {
+      id: 'shi-yong-ke-ri',
+      tone: 'caution',
+      name: '时用俱克日',
+      text: `时支${r.hourZhi}（${hourEl}）克日干${dayGan}（${dayEl}），初传${chu.zhi}（${yongEl}）又同克日干。玉衡章第五经把“时克其日，用又助之”列为天罡四张之象，谓此时举事受阻，宜先解其所克。`,
+    } : {
+      id: 'shi-ke-ri',
+      tone: 'info',
+      name: '时克日',
+      text: `时支${r.hourZhi}（${hourEl}）克日干${dayGan}（${dayEl}）；初传未同克日干，玉衡章第五经的“用又助之”这一层不见。`,
+    });
+  }
+
+  // 用起阳辰／阴辰：经以初传落阳支忧在他人、落阴支忧在己身。作为轻量提示，不替代全课判断。
+  const isYang = YANG_ZHI.includes(chu.zhi);
+  signals.push({
+    id: 'yong-yin-yang',
+    tone: 'info',
+    name: isYang ? '用起阳辰' : '用起阴辰',
+    text: isYang
+      ? `初传${chu.zhi}为阳支。金匮章第一经曰“用起阳辰，忧事废他人”，象偏在外、在他人。`
+      : `初传${chu.zhi}为阴支。金匮章第一经曰“忧起己身”，象偏在内、在自身。`,
+  });
+
+  return {
+    source: '《黄帝金匮玉衡经》',
+    chapters: ['金匮章第一经', '金匮章第二经', '玉衡章第五经', '玉衡章第六经'],
+    yong: { zhi: chu.zhi, element: yongEl, isYang },
+    qi,
+    imagery,
+    relation,
+    timing,
+    signals,
+    note: '经文取象只作读盘的一条线索；需所问之事、来人身份、应期支干细目的条文未作自动断语。',
+  };
+}
+
+return { monthBranchOf, seasonOfMonth, qiOfElement, analyzeDaliurenClassics };
+})();
+
 __mods.daliuren = (function () {
 // 大六壬：天地盘、四课、九宗门三传。
 // 算法移植自本地 MIT 授权插件 @dhicoc/dsh-chinese-traditional-wisdom-skill 的
@@ -14739,6 +14945,7 @@ const { toJDN, dayGanzhiIndex, ganzhiName, termWindow, formatJd, jdToParts, xunK
 const { assertCivil, assertShifted } = (__mods.validate || {});
 const { SANHE_ELEMENT } = (__mods.sanhe || {});
 const { bool } = (__mods.bool || {});
+const { analyzeDaliurenClassics } = (__mods['daliuren-classics'] || {});
 
 const GAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 const ZHI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -14850,15 +15057,17 @@ function tianDiPan(jieqiName, hourZhi, dayGan) {
   const dayNight = DAY_NIGHT_MAP[hourZhi] ?? '昼';
   const cfg = GUIREN_START[dayGan];
   const guirenStart = dayNight === '昼' ? cfg.day : cfg.night;
-  const guirenIndex = ZHI.indexOf(guirenStart);
-  const guirenTianZhi = tianPan[guirenIndex];
-  const isReverse = YANG_POS.includes(guirenTianZhi);
+  // 旦暮贵人是「贵人所乘的天盘神」（如甲日昼贵乘丑），不是地盘丑宫。
+  // 先找这颗天盘贵人落在地盘哪一宫，再从此宫起十二天将；
+  // 顺逆也按贵人所临的地盘宫定（临亥至辰顺、临巳至戌逆）。
+  const guirenPos = tianPan.indexOf(guirenStart);
+  const isReverse = YANG_POS.includes(ZHI[guirenPos]);
   const tianJiang = new Array(12);
   if (isReverse) {
     const rev = ['贵', '后', '阴', '玄', '常', '虎', '空', '龙', '勾', '合', '雀', '蛇'];
-    for (let i = 0; i < 12; i++) tianJiang[(guirenIndex + i) % 12] = rev[i];
+    for (let i = 0; i < 12; i++) tianJiang[(guirenPos + i) % 12] = rev[i];
   } else {
-    for (let i = 0; i < 12; i++) tianJiang[(guirenIndex + i) % 12] = TIAN_JIANG[i];
+    for (let i = 0; i < 12; i++) tianJiang[(guirenPos + i) % 12] = TIAN_JIANG[i];
   }
   const diToTian = {};
   const diToJiang = {};
@@ -14866,7 +15075,7 @@ function tianDiPan(jieqiName, hourZhi, dayGan) {
     diToTian[ZHI[i]] = tianPan[i];
     diToJiang[ZHI[i]] = tianJiang[i];
   }
-  return { tianPan, diToTian, diToJiang, yueJiang, dayNight, guirenStart, isReverse };
+  return { tianPan, diToTian, diToJiang, yueJiang, dayNight, guirenStart, guirenLin: ZHI[guirenPos], isReverse };
 }
 
 function keRelation(shang, xia) {
@@ -14909,11 +15118,15 @@ function xunKong(dayGz, zhi) {
 
 function chuan(pos, zhi, tdp, dayGan, dayGz) {
   const rel = wuxingRelation(GAN_WUXING[dayGan] ?? '土', ZHI_WUXING[zhi] ?? '土');
+  // 三传是天盘神：天将随神而骑，须回到该天盘神所临的地盘宫取将，
+  // 不能拿天盘支当地盘支直接索引 diToJiang[zhi]。
+  const lin = ZHI.find((d) => tdp.diToTian[d] === zhi);
   return {
     position: pos,
     zhi,
-    jiang: tdp.diToJiang[zhi] ?? '',
-    jiangFull: JIANG_FULL[tdp.diToJiang[zhi]] ?? '',
+    lin: lin ?? null,
+    jiang: lin ? (tdp.diToJiang[lin] ?? '') : '',
+    jiangFull: lin ? (JIANG_FULL[tdp.diToJiang[lin]] ?? '') : '',
     liuQin: LIUQIN_MAP[rel] ?? '兄弟',
     xunKong: xunKong(dayGz, zhi),
   };
@@ -15112,7 +15325,7 @@ function buildDaliuren(input) {
     mo = tdp.diToTian[zhong];
   }
 
-  return {
+  const result = {
     system: 'daliuren',
     input: { year, month, day, hour, minute },
     dayGanZhi: dayGz,
@@ -15120,7 +15333,7 @@ function buildDaliuren(input) {
     dayNight: tdp.dayNight,
     jieqi: { name: jieqiName, time: last ? formatJd(last.jd) : null },
     yueJiang: { zhi: tdp.yueJiang, name: YUE_JIANG_NAME[tdp.yueJiang] },
-    guiren: { zhi: tdp.guirenStart, reverse: tdp.isReverse },
+    guiren: { zhi: tdp.guirenStart, lin: tdp.guirenLin, reverse: tdp.isReverse },
     pan: ZHI.map((d, i) => ({
       di: d,
       tian: tdp.tianPan[i],
@@ -15136,8 +15349,9 @@ function buildDaliuren(input) {
     shensha: calcShensha(dayGz),
     geJu: { name: geJu, detail },
   };
+  result.classics = analyzeDaliurenClassics(result);
+  return result;
 }
-
 
 
 
@@ -38344,19 +38558,32 @@ function daliurenSummary(r) {
   dlAdvice.push(midSame
     ? '中传和初传同支或同六亲——事情中途不太改道，可以把节奏定稳，照开头那步往下走。'
     : `中传 ${sc.zhong.zhi}（${sc.zhong.liuQin || ''}）和初传 ${sc.chu.zhi}（${sc.chu.liuQin || ''}）不一样——中途会换一种形态，别把计划定死，留一步余地。`);
+  const sections = [
+    { h: '起手（初传）', t: `${say(sc.chu)}${plain(sc.chu)}。这是事情开头的样子。` },
+    { h: '转折（中传）', t: `${say(sc.zhong)}${plain(sc.zhong)}。中间会经过这一段，也是容易改道的地方。` },
+    { h: '落点（末传）', t: `${say(sc.mo)}${plain(sc.mo)}。末传比初传更接近结果——但也只是「照现在这样走下去会到哪」。` },
+  ];
+  const cl = r.classics;
+  if (cl && cl.yong && cl.qi && cl.imagery && cl.timing) {
+    const stop = (x) => `${String(x).replace(/[。\s]+$/u, '')}。`;
+    const sigs = (cl.signals || []).map((s) => `${s.name}（${s.text.replace(/[。\s]+$/u, '')}）`).join('；');
+    sections.push({
+      h: '古法参断（金匮玉衡经）',
+      t: `以初传${cl.yong.zhi}${cl.yong.element}为用：${cl.qi.label}，${stop(cl.imagery.text)}${cl.relation ? `${stop(cl.relation.text)} ` : ''}`
+        + `喜期取${cl.timing.joy.stems}（${cl.timing.joy.element}），凶期避${cl.timing.foe.stems}（${cl.timing.foe.element}）。`
+        + (sigs ? `课中另见：${sigs}。` : '')
+        + '这是古法取象的一层，不替代上面三传的读法。',
+    });
+  }
   return {
     system: 'daliuren',
     title: '先看这一课：事情怎么走到这一步',
     chips: uniq([r.geJu && r.geJu.name, `${sc.chu.zhi}→${sc.mo.zhi}`, r.yueJiang && `月将${r.yueJiang.zhi}`]),
     lead: `${q ? `你问的是「${q}」。` : ''}三传是 ${sc.chu.zhi} → ${sc.zhong.zhi} → ${sc.mo.zhi}；`
       + `末传落 ${sc.mo.zhi}（${sc.mo.liuQin || ''}·${sc.mo.jiangFull || ''}），课体是「${(r.geJu && r.geJu.name) || '—'}」。`,
-    sections: [
-      { h: '起手（初传）', t: `${say(sc.chu)}${plain(sc.chu)}。这是事情开头的样子。` },
-      { h: '转折（中传）', t: `${say(sc.zhong)}${plain(sc.zhong)}。中间会经过这一段，也是容易改道的地方。` },
-      { h: '落点（末传）', t: `${say(sc.mo)}${plain(sc.mo)}。末传比初传更接近结果——但也只是「照现在这样走下去会到哪」。` },
-    ],
+    sections,
     advice: dlAdvice,
-    caveat: '三传讲的是传变形态，不给具体日期；同一课不同流派对课体的命名也有差异。',
+    caveat: '三传讲的是传变形态；经占喜忌期给的是十干取象（如甲乙日、丙丁日），不是公历日期。同一课不同流派对课体的命名也有差异。',
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
 }
@@ -47658,7 +47885,7 @@ return { pickVariant, validateEnvelope, renderL0L1, SCHEMA_VERSION, interpret, D
 })();
 
 window.Engine = __mods.index;
-window.__MP_VER = "0.90.7";
+window.__MP_VER = "0.90.8";
 </script>
 <script>
 // 两个 UI 共用的表单规则：宿主面板（src/app.js）与独立页（src/web-ui.js）。
@@ -48167,6 +48394,18 @@ window.__MP_VER = "0.90.7";
 .mp-dl-sk-s{font-size:17px;font-weight:700;color:var(--red);line-height:1.3}
 .mp-dl-sk-x{font-size:14.5px;color:var(--muted);line-height:1.3}
 .mp-dl-sk-r{font-size:12px;color:var(--muted);font-family:system-ui,sans-serif}
+.mp-dl-cl{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.mp-dl-cl-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--muted)}
+.mp-dl-cl-h b{font-size:14px;color:var(--red)}
+.mp-dl-cl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.mp-dl-cl-card{border:1px solid var(--line);background:var(--card);padding:9px 11px;line-height:1.65}
+.mp-dl-cl-card h4{margin:0 0 3px;font-size:12px;color:var(--muted);letter-spacing:.08em}
+.mp-dl-cl-key{font-size:14px;font-weight:700}
+.mp-dl-cl-card p{margin:2px 0 0;font-size:12.5px}
+.mp-dl-cl-sig{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-left:3px solid var(--gold);background:var(--band);font-size:12.5px;line-height:1.7}
+.mp-dl-cl-sig.caution{border-left-color:var(--red)}
+.mp-dl-cl-sig b{white-space:nowrap}
+.mp-dl-cl-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .mp-qm{padding:14px}
 .mp-qm-head{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);margin-bottom:12px}
 .mp-qm-head b{font-size:17px;color:var(--red)}
@@ -50827,12 +51066,29 @@ h3.mp-env-adv-h{display:block}
       <div class="dl-t3">${sc.chu.zhi} → ${sc.zhong.zhi} → ${sc.mo.zhi}</div>
       <div class="dl-t2">节气 ${r.jieqi.name}${r.jieqi.time ? ' ' + r.jieqi.time : ''}</div>
     </div>`;
+    const cl = r.classics;
+    let classic = '';
+    if (cl && cl.yong) {
+      const cards = [];
+      if (cl.qi) cards.push(`<div class="mp-dl-cl-card"><h4>用神气机</h4><div class="mp-dl-cl-key">${esc(cl.qi.label)}</div><p>${esc(cl.qi.text)}</p></div>`);
+      if (cl.imagery) cards.push(`<div class="mp-dl-cl-card"><h4>发用取象</h4><div class="mp-dl-cl-key">${esc(cl.yong.zhi)}属${esc(cl.yong.element)} · ${esc(cl.imagery.hint)}</div><p>${esc(cl.imagery.text)}</p></div>`);
+      if (cl.relation) cards.push(`<div class="mp-dl-cl-card"><h4>课体顺逆</h4><div class="mp-dl-cl-key">${esc(cl.relation.label)}</div><p>${esc(cl.relation.text)}</p></div>`);
+      if (cl.timing) cards.push(`<div class="mp-dl-cl-card"><h4>喜忌期</h4><div class="mp-dl-cl-key">喜 ${esc(cl.timing.joy.stems)}（${esc(cl.timing.joy.element)}）　避 ${esc(cl.timing.foe.stems)}（${esc(cl.timing.foe.element)}）</div><p>${esc(cl.timing.text)}</p></div>`);
+      const sigs = (cl.signals || []).map((s) => `<div class="mp-dl-cl-sig ${esc(s.tone || 'info')}"><b>${esc(s.name)}</b><span>${esc(s.text)}</span></div>`).join('');
+      classic = `<section class="mp-dl-cl" aria-label="经占">
+        <div class="mp-dl-cl-h"><b>经占</b><span>${esc(cl.source)} · 只取盘面可验算的条文</span></div>
+        <div class="mp-dl-cl-grid">${cards.join('')}</div>
+        ${sigs}
+        <p class="mp-dl-cl-note">${esc(cl.note)}</p>
+      </section>`;
+    }
     return pp.briefHTML(r) + `<div class="pp mp-dl">
       <div class="mp-dl-head">日 ${r.dayGanZhi}　时 ${r.hourZhi}（${r.dayNight}贵）　月将 ${r.yueJiang.name}${r.yueJiang.zhi}　节气 ${r.jieqi.name}　贵人${r.guiren.reverse ? '逆' : '顺'}行</div>
       <div class="mp-dl-sc">${cbox(sc.chu, '初传')}${cbox(sc.zhong, '中传')}${cbox(sc.mo, '末传')}${ge}</div>
       <div class="mp-dl-sk">${keCells}</div>
       <div class="mp-dl-pan2">${cells}${center}</div>
       ${(r.shensha || []).length ? `<div class="mp-dl-ss"><b>神煞</b>${r.shensha.map((x) => `<span title="${esc(x.note || '')}">${x.name}<i>${x.branch}</i></span>`).join('')}</div>` : ''}
+      ${classic}
       <div class="mp-dl-legend"><span>大字＝天盘支</span><span>小字＝地盘（固定十二支）</span><span>右下＝天将</span></div>
     </div>`;
   };
@@ -54189,10 +54445,6 @@ h3.mp-env-adv-h{display:block}
     });
   }
 })();
-
-
-
-
 
 
 /* 结果拼接的唯一入口：单页（src/web-ui.js）与宿主面板（src/app.js）都调这里。

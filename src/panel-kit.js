@@ -441,6 +441,18 @@
 .mp-dl-sk-s{font-size:17px;font-weight:700;color:var(--red);line-height:1.3}
 .mp-dl-sk-x{font-size:14.5px;color:var(--muted);line-height:1.3}
 .mp-dl-sk-r{font-size:12px;color:var(--muted);font-family:system-ui,sans-serif}
+.mp-dl-cl{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.mp-dl-cl-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--muted)}
+.mp-dl-cl-h b{font-size:14px;color:var(--red)}
+.mp-dl-cl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.mp-dl-cl-card{border:1px solid var(--line);background:var(--card);padding:9px 11px;line-height:1.65}
+.mp-dl-cl-card h4{margin:0 0 3px;font-size:12px;color:var(--muted);letter-spacing:.08em}
+.mp-dl-cl-key{font-size:14px;font-weight:700}
+.mp-dl-cl-card p{margin:2px 0 0;font-size:12.5px}
+.mp-dl-cl-sig{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;padding:7px 10px;border-left:3px solid var(--gold);background:var(--band);font-size:12.5px;line-height:1.7}
+.mp-dl-cl-sig.caution{border-left-color:var(--red)}
+.mp-dl-cl-sig b{white-space:nowrap}
+.mp-dl-cl-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .mp-qm{padding:14px}
 .mp-qm-head{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);margin-bottom:12px}
 .mp-qm-head b{font-size:17px;color:var(--red)}
@@ -3161,12 +3173,29 @@ h3.mp-env-adv-h{display:block}
       <div class="dl-t3">${sc.chu.zhi} → ${sc.zhong.zhi} → ${sc.mo.zhi}</div>
       <div class="dl-t2">节气 ${r.jieqi.name}${r.jieqi.time ? ' ' + r.jieqi.time : ''}</div>
     </div>`;
+    const cl = r.classics;
+    let classic = '';
+    if (cl && cl.yong) {
+      const cards = [];
+      if (cl.qi) cards.push(`<div class="mp-dl-cl-card"><h4>用神气机</h4><div class="mp-dl-cl-key">${esc(cl.qi.label)}</div><p>${esc(cl.qi.text)}</p></div>`);
+      if (cl.imagery) cards.push(`<div class="mp-dl-cl-card"><h4>发用取象</h4><div class="mp-dl-cl-key">${esc(cl.yong.zhi)}属${esc(cl.yong.element)} · ${esc(cl.imagery.hint)}</div><p>${esc(cl.imagery.text)}</p></div>`);
+      if (cl.relation) cards.push(`<div class="mp-dl-cl-card"><h4>课体顺逆</h4><div class="mp-dl-cl-key">${esc(cl.relation.label)}</div><p>${esc(cl.relation.text)}</p></div>`);
+      if (cl.timing) cards.push(`<div class="mp-dl-cl-card"><h4>喜忌期</h4><div class="mp-dl-cl-key">喜 ${esc(cl.timing.joy.stems)}（${esc(cl.timing.joy.element)}）　避 ${esc(cl.timing.foe.stems)}（${esc(cl.timing.foe.element)}）</div><p>${esc(cl.timing.text)}</p></div>`);
+      const sigs = (cl.signals || []).map((s) => `<div class="mp-dl-cl-sig ${esc(s.tone || 'info')}"><b>${esc(s.name)}</b><span>${esc(s.text)}</span></div>`).join('');
+      classic = `<section class="mp-dl-cl" aria-label="经占">
+        <div class="mp-dl-cl-h"><b>经占</b><span>${esc(cl.source)} · 只取盘面可验算的条文</span></div>
+        <div class="mp-dl-cl-grid">${cards.join('')}</div>
+        ${sigs}
+        <p class="mp-dl-cl-note">${esc(cl.note)}</p>
+      </section>`;
+    }
     return pp.briefHTML(r) + `<div class="pp mp-dl">
       <div class="mp-dl-head">日 ${r.dayGanZhi}　时 ${r.hourZhi}（${r.dayNight}贵）　月将 ${r.yueJiang.name}${r.yueJiang.zhi}　节气 ${r.jieqi.name}　贵人${r.guiren.reverse ? '逆' : '顺'}行</div>
       <div class="mp-dl-sc">${cbox(sc.chu, '初传')}${cbox(sc.zhong, '中传')}${cbox(sc.mo, '末传')}${ge}</div>
       <div class="mp-dl-sk">${keCells}</div>
       <div class="mp-dl-pan2">${cells}${center}</div>
       ${(r.shensha || []).length ? `<div class="mp-dl-ss"><b>神煞</b>${r.shensha.map((x) => `<span title="${esc(x.note || '')}">${x.name}<i>${x.branch}</i></span>`).join('')}</div>` : ''}
+      ${classic}
       <div class="mp-dl-legend"><span>大字＝天盘支</span><span>小字＝地盘（固定十二支）</span><span>右下＝天将</span></div>
     </div>`;
   };
@@ -6523,8 +6552,4 @@ h3.mp-env-adv-h{display:block}
     });
   }
 })();
-
-
-
-
 

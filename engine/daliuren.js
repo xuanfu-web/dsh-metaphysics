@@ -5,6 +5,7 @@ import { toJDN, dayGanzhiIndex, ganzhiName, termWindow, formatJd, jdToParts, xun
 import { assertCivil, assertShifted } from './validate.js';
 import { SANHE_ELEMENT } from './sanhe.js';
 import { bool } from './bool.js';
+import { analyzeDaliurenClassics } from './daliuren-classics.js';
 
 const GAN = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 const ZHI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -116,15 +117,17 @@ function tianDiPan(jieqiName, hourZhi, dayGan) {
   const dayNight = DAY_NIGHT_MAP[hourZhi] ?? '昼';
   const cfg = GUIREN_START[dayGan];
   const guirenStart = dayNight === '昼' ? cfg.day : cfg.night;
-  const guirenIndex = ZHI.indexOf(guirenStart);
-  const guirenTianZhi = tianPan[guirenIndex];
-  const isReverse = YANG_POS.includes(guirenTianZhi);
+  // 旦暮贵人是「贵人所乘的天盘神」（如甲日昼贵乘丑），不是地盘丑宫。
+  // 先找这颗天盘贵人落在地盘哪一宫，再从此宫起十二天将；
+  // 顺逆也按贵人所临的地盘宫定（临亥至辰顺、临巳至戌逆）。
+  const guirenPos = tianPan.indexOf(guirenStart);
+  const isReverse = YANG_POS.includes(ZHI[guirenPos]);
   const tianJiang = new Array(12);
   if (isReverse) {
     const rev = ['贵', '后', '阴', '玄', '常', '虎', '空', '龙', '勾', '合', '雀', '蛇'];
-    for (let i = 0; i < 12; i++) tianJiang[(guirenIndex + i) % 12] = rev[i];
+    for (let i = 0; i < 12; i++) tianJiang[(guirenPos + i) % 12] = rev[i];
   } else {
-    for (let i = 0; i < 12; i++) tianJiang[(guirenIndex + i) % 12] = TIAN_JIANG[i];
+    for (let i = 0; i < 12; i++) tianJiang[(guirenPos + i) % 12] = TIAN_JIANG[i];
   }
   const diToTian = {};
   const diToJiang = {};
@@ -132,7 +135,7 @@ function tianDiPan(jieqiName, hourZhi, dayGan) {
     diToTian[ZHI[i]] = tianPan[i];
     diToJiang[ZHI[i]] = tianJiang[i];
   }
-  return { tianPan, diToTian, diToJiang, yueJiang, dayNight, guirenStart, isReverse };
+  return { tianPan, diToTian, diToJiang, yueJiang, dayNight, guirenStart, guirenLin: ZHI[guirenPos], isReverse };
 }
 
 function keRelation(shang, xia) {
@@ -175,11 +178,15 @@ function xunKong(dayGz, zhi) {
 
 function chuan(pos, zhi, tdp, dayGan, dayGz) {
   const rel = wuxingRelation(GAN_WUXING[dayGan] ?? '土', ZHI_WUXING[zhi] ?? '土');
+  // 三传是天盘神：天将随神而骑，须回到该天盘神所临的地盘宫取将，
+  // 不能拿天盘支当地盘支直接索引 diToJiang[zhi]。
+  const lin = ZHI.find((d) => tdp.diToTian[d] === zhi);
   return {
     position: pos,
     zhi,
-    jiang: tdp.diToJiang[zhi] ?? '',
-    jiangFull: JIANG_FULL[tdp.diToJiang[zhi]] ?? '',
+    lin: lin ?? null,
+    jiang: lin ? (tdp.diToJiang[lin] ?? '') : '',
+    jiangFull: lin ? (JIANG_FULL[tdp.diToJiang[lin]] ?? '') : '',
     liuQin: LIUQIN_MAP[rel] ?? '兄弟',
     xunKong: xunKong(dayGz, zhi),
   };
@@ -378,7 +385,7 @@ export function buildDaliuren(input) {
     mo = tdp.diToTian[zhong];
   }
 
-  return {
+  const result = {
     system: 'daliuren',
     input: { year, month, day, hour, minute },
     dayGanZhi: dayGz,
@@ -386,7 +393,7 @@ export function buildDaliuren(input) {
     dayNight: tdp.dayNight,
     jieqi: { name: jieqiName, time: last ? formatJd(last.jd) : null },
     yueJiang: { zhi: tdp.yueJiang, name: YUE_JIANG_NAME[tdp.yueJiang] },
-    guiren: { zhi: tdp.guirenStart, reverse: tdp.isReverse },
+    guiren: { zhi: tdp.guirenStart, lin: tdp.guirenLin, reverse: tdp.isReverse },
     pan: ZHI.map((d, i) => ({
       di: d,
       tian: tdp.tianPan[i],
@@ -402,8 +409,9 @@ export function buildDaliuren(input) {
     shensha: calcShensha(dayGz),
     geJu: { name: geJu, detail },
   };
+  result.classics = analyzeDaliurenClassics(result);
+  return result;
 }
 
 export { ZHI, GAN, TIAN_JIANG, JIANG_FULL, JIEQI_YUE_JIANG, GAN_JI_GONG };
-
 

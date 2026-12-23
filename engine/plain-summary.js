@@ -644,19 +644,32 @@ function daliurenSummary(r) {
   dlAdvice.push(midSame
     ? '中传和初传同支或同六亲——事情中途不太改道，可以把节奏定稳，照开头那步往下走。'
     : `中传 ${sc.zhong.zhi}（${sc.zhong.liuQin || ''}）和初传 ${sc.chu.zhi}（${sc.chu.liuQin || ''}）不一样——中途会换一种形态，别把计划定死，留一步余地。`);
+  const sections = [
+    { h: '起手（初传）', t: `${say(sc.chu)}${plain(sc.chu)}。这是事情开头的样子。` },
+    { h: '转折（中传）', t: `${say(sc.zhong)}${plain(sc.zhong)}。中间会经过这一段，也是容易改道的地方。` },
+    { h: '落点（末传）', t: `${say(sc.mo)}${plain(sc.mo)}。末传比初传更接近结果——但也只是「照现在这样走下去会到哪」。` },
+  ];
+  const cl = r.classics;
+  if (cl && cl.yong && cl.qi && cl.imagery && cl.timing) {
+    const stop = (x) => `${String(x).replace(/[。\s]+$/u, '')}。`;
+    const sigs = (cl.signals || []).map((s) => `${s.name}（${s.text.replace(/[。\s]+$/u, '')}）`).join('；');
+    sections.push({
+      h: '古法参断（金匮玉衡经）',
+      t: `以初传${cl.yong.zhi}${cl.yong.element}为用：${cl.qi.label}，${stop(cl.imagery.text)}${cl.relation ? `${stop(cl.relation.text)} ` : ''}`
+        + `喜期取${cl.timing.joy.stems}（${cl.timing.joy.element}），凶期避${cl.timing.foe.stems}（${cl.timing.foe.element}）。`
+        + (sigs ? `课中另见：${sigs}。` : '')
+        + '这是古法取象的一层，不替代上面三传的读法。',
+    });
+  }
   return {
     system: 'daliuren',
     title: '先看这一课：事情怎么走到这一步',
     chips: uniq([r.geJu && r.geJu.name, `${sc.chu.zhi}→${sc.mo.zhi}`, r.yueJiang && `月将${r.yueJiang.zhi}`]),
     lead: `${q ? `你问的是「${q}」。` : ''}三传是 ${sc.chu.zhi} → ${sc.zhong.zhi} → ${sc.mo.zhi}；`
       + `末传落 ${sc.mo.zhi}（${sc.mo.liuQin || ''}·${sc.mo.jiangFull || ''}），课体是「${(r.geJu && r.geJu.name) || '—'}」。`,
-    sections: [
-      { h: '起手（初传）', t: `${say(sc.chu)}${plain(sc.chu)}。这是事情开头的样子。` },
-      { h: '转折（中传）', t: `${say(sc.zhong)}${plain(sc.zhong)}。中间会经过这一段，也是容易改道的地方。` },
-      { h: '落点（末传）', t: `${say(sc.mo)}${plain(sc.mo)}。末传比初传更接近结果——但也只是「照现在这样走下去会到哪」。` },
-    ],
+    sections,
     advice: dlAdvice,
-    caveat: '三传讲的是传变形态，不给具体日期；同一课不同流派对课体的命名也有差异。',
+    caveat: '三传讲的是传变形态；经占喜忌期给的是十干取象（如甲乙日、丙丁日），不是公历日期。同一课不同流派对课体的命名也有差异。',
     footer: '以上是把盘面符号翻译成话，不是断语；真正的判断要看现实里那几步。',
   };
 }
