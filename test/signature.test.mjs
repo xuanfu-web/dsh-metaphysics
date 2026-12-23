@@ -90,7 +90,7 @@ const { PP, win, items } = renderAll('0.85.0');
   ok('频道码带可读名（含频道号）', /<img[^>]+alt="[^"]*pd48189034/.test(html));
   ok('微信群码带可读名（含群名与有效期）', new RegExp(`<img[^>]+alt="[^"]*微信群[^"]*${WX_UNTIL}`).test(html));
   eq('频道码固定 132 尺寸', (html.match(/<img[^>]+width="132" height="132"/g) || []).length, 1);
-  eq('微信群码按原尺寸 240 显示（模块密，不缩采样）', (html.match(/<img[^>]+width="240" height="240"/g) || []).length, 1);
+  eq('微信群码按 240×240 显示（高分辨率无损源等比缩小）', (html.match(/<img[^>]+width="240" height="240"/g) || []).length, 1);
   // 默认收起靠 CSS 与 class，不靠 hidden 属性 —— details 收起时 CSS 也要压住
   ok('二维码容器默认不带 on 类', !/class="mp-sig-qr on"/.test(html));
   ok('两个展开按钮初始 aria-expanded=false', (html.match(/data-mp-qr="(?:qq|wx)" aria-expanded="false"/g) || []).length, 2);
