@@ -1,3 +1,12 @@
+## 0.90.10（2026-12-25）
+
+### DSH 0.3.0-rc.5 适配复核
+
+- **兼容声明**：`dsh.compatibility.dshReleases` 增加 `0.3.0-rc.5: compatible`，`dshOperations` 记录 `install / start / uninstall` 三项均通过。`engines.dsh` 保持 `>=0.2.2-alpha.2 <0.4.0`，并同步 lockfile 根包的版本和 dsh 范围。
+- **桌面宿主实测**：在升级后的 rc.5 桌面上调用 `metaphysics_help({ system: "convert" })` 与 `metaphysics_chart({ system: "convert", datetime: "2026-12-25T12:30" })`，均正常返回参数说明和公农历转换结果（2026年冬月十七）。工具注册、调用和返回链路实际走通。
+- **隔离安装回归**：用 rc.5 自带 CLI 和打包的 pnpm 11.28.5，在临时 `DSH_HOME` 的 `e2e` profile 中安装工作区链接包，退出码 0；profile 的依赖和 bundles 均登记 `dsh-metaphysics`。`--dump-config` 退出码 0，388 行中 `id: metaphysics` 恰好一项。卸载退出码 0，依赖与 bundle 项消失，再次解析为 384 行且无 `metaphysics` 节点。
+- **证据与边界**：逐项记录见 `docs/store-evidence.md`。本轮没有改动排盘或界面代码；rc.5 官方说明只列 pwsh 工具改进。下一预发布线 `0.4.0-alpha.1` 不在 `engines.dsh` 声明范围内，本版不替它作兼容声明。
+
 ## 0.90.9（2026-12-23）
 
 ### 微信群二维码续期与内嵌群码重绘
