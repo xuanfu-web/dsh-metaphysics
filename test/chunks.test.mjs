@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { CHUNKS, CHUNK_OF_TAB, sharedTiersOf, SHARED_TIER_FILE, SHARED_TIERS } from '../tools/build-client.mjs';
+import { ENTRY_GZIP_CAP } from '../tools/entry-budget.mjs';
 import * as srcEngine from '../engine/index.js';
 import { ok, eq } from './_harness.mjs';
 
@@ -125,12 +126,10 @@ const entry = read('client.js');
 // 2026-11-12：新增「体质」（第 20 个体系）、「运气」（第 21 个）与「太乙」（第 22 个）之后，
 // 入口从 338.4KB/102.2KB 涨到 346.9KB/104.1KB；gzip 门槛由 CI 侧统一（105KB），raw 放这里（345KB）。
 // 这不是无上限：P4-2 五运六气 / P4-3 太乙再涨 5KB 以上，就该把问卷或盘面拆到分块，而不是继续抬线。
-// 入口 gzip 上限也只认 tools/check-bundle.mjs 一处。
-// 2026-11-12（P4-2 五运六气）发现：check-bundle 判 105KB、这里与 client-bundle.test.mjs 写死 108KB，
-// 实际是「CI 紧、测试松」——体积超线只会让一边红，另一边还绿。改成同源读取，数字只在 CI 里写一份。
-const entMatch = /const ENTRY_GZIP_CAP = ([0-9*\s.]+);/.exec(bundleTool);
-if (!entMatch) throw new Error('check-bundle.mjs 里找不到 ENTRY_GZIP_CAP');
-const ENTRY_GZIP_CAP = Function(`return (${entMatch[1]});`)();
+// 入口 gzip 上限只认 tools/entry-budget.mjs 一处（2026-12-29 起）：
+// 2026-11-12 那次事故的教训是「CI 紧、测试松」——体积超线只会让一边红，另一边还绿；
+// 当时靠从 check-bundle.mjs 源码里正则抠数来统一，本轮把数搬到 entry-budget.mjs 后直接 import。
+// 松档放宽到 180KB 的理由见该文件的头部注释，结构守卫改由 test/entry-structure.test.mjs 承担。
 // 356KB：0.71 的「说人话」层给入口加了约 1.3KB（22 个体系共用一段读法，不是按体系复制）。
 // 2026-11-14：356 → 400KB（按字符数算，中文一字一 char）。与 gzip 门槛同一次放宽。
 // 0.90.2 第三层复查：盘面图多了六爻两列卦象、塔罗牌阵、体质结论行（约 1KB 字符），400 → 404KB。
@@ -138,8 +137,11 @@ const ENTRY_GZIP_CAP = Function(`return (${entMatch[1]});`)();
 // 进入口而不是引擎块，404 → 406KB。这是界面功能，不是引擎漏进首屏——引擎仍在分块里。
 // 2026-12-11：太乙考据段折叠（details + 少量 CSS）入入口，406 → 407KB，同上界面功能。
 // 2026-12-19：起名评估卡补七维分数、生肖与三才十二项，候选卡补评分与生肖徽标，407 → 410KB。
-// 新增长表与判据都在 client.name.js，入口只多卡片渲染，不背起名知识库。
-const ENTRY_RAW_CAP = 410 * 1024;
+// 2026-12-30：黄历补当月月历格子（休班/节气/民俗节日上色 + hover）与时辰倾向行，410 → 412KB。
+// 同前几条，都是界面渲染，引擎仍在分块里；gzip 131KB 远低于 CI 墙 180KB。
+// 2026-12-30（晚）：五子功能面板卡片化，小六壬/星座/公农历专属速查卡 + 择日「看黄历月视图」联动按钮
+// 入入口（panel-kit + app.js 分派），412 → 418KB。gzip 仍 132KB，首屏墙 180KB 不动。
+const ENTRY_RAW_CAP = 418 * 1024;
 const entryGz = zlib.gzipSync(Buffer.from(entry, 'utf8')).length;
 ok(`client.js gzip < ${Math.round(ENTRY_GZIP_CAP / 1024)}KB（首屏不背引擎）`, entryGz < ENTRY_GZIP_CAP, `${Math.round(entryGz / 1024)}KB`);
 ok('入口体积接近界面而非整套引擎', entry.length < ENTRY_RAW_CAP, `${Math.round(entry.length / 1024)}KB`);
@@ -190,11 +192,34 @@ const cases = {
   mbti: { system: 'mbti', answers: [3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1, 5, 3, 2, 4, 1] },
 };
 
+// 黄历例外（2026-12-30）：引擎端多一层 almanac-full（lunar-javascript 同源的吉神宜趋 / 凶神宜忌 /
+// 彭祖百忌），浏览器分块装不上它，compute 走 try/catch 退回 almanac 简表。
+// 所以这一项改成「分块结果是源码结果的简表投影」：剥掉三个引擎端独有字段后必须逐字节相同，
+// 且它们一个都不许出现在分块结果里。这不是放宽比对，是把差异写成可执行的形状。
+// 节假日、民俗节日、holidayYears 是纯查表（festival-data / folk-festivals），两端都有，参与逐字节比对。
+const ENHANCED_ONLY = ['jiShen', 'xiongSha', 'pengZu', 'enhanced'];
+// 文案层（meta 口径、sources 来源清单、summary 简报、factHead 头卡）本来就随增强层不同，
+// 不参与投影比对；它们的差异单独断言（引擎端「已收录」+ 带吉神行，分块端「未收录」+ 不带）。
+const COPY_LAYER = ['meta', 'sources', 'summary', 'factHead'];
+const simpleView = (r) => {
+  const o = JSON.parse(JSON.stringify(r));
+  for (const k of [...ENHANCED_ONLY, ...COPY_LAYER]) delete o[k];
+  return o;
+};
 let same = 0;
 const diffs = [];
+let almanacSrc = null;
+let almanacChunk = null;
 for (const [tab, args] of Object.entries(cases)) {
   try {
     await sandbox.window.__mpEnsureEngine(tab);
+    if (tab === 'almanac') {
+      almanacSrc = srcEngine.compute(args);
+      almanacChunk = sandbox.window.Engine.compute(args);
+      if (JSON.stringify(simpleView(almanacSrc)) === JSON.stringify(simpleView(almanacChunk))) same += 1;
+      else diffs.push(`${tab}（简表投影）`);
+      continue;
+    }
     const a = JSON.stringify(srcEngine.compute(args));
     const b = JSON.stringify(sandbox.window.Engine.compute(args));
     if (a === b) same += 1;
@@ -204,6 +229,19 @@ for (const [tab, args] of Object.entries(cases)) {
   }
 }
 ok('19 个体系的分块引擎与源码逐字节一致', same === 19, `一致 ${same}/19${diffs.length ? '，差异 ' + diffs.join('；') : ''}`);
+ok('黄历：引擎端走增强层（enhanced=true）', almanacSrc && almanacSrc.enhanced === true);
+const leaked = almanacChunk ? ENHANCED_ONLY.filter((k) => k in almanacChunk && almanacChunk[k] !== undefined) : ['未取到分块结果'];
+ok('黄历：引擎端独有字段（吉神宜趋/凶神宜忌/彭祖百忌）不进浏览器分块', leaked.length === 0, leaked.join(',') || '无');
+ok('黄历：节假日与民俗节日两端一致（2026-10-31 普通日，无 holiday；holidayYears 两端都有）',
+  JSON.stringify(almanacSrc.holiday) === JSON.stringify(almanacChunk.holiday)
+  && JSON.stringify(almanacSrc.festivals) === JSON.stringify(almanacChunk.festivals)
+  && JSON.stringify(almanacSrc.holidayYears) === JSON.stringify(almanacChunk.holidayYears));
+ok('黄历：两边口径文案各自写明（引擎端已收录 / 分块未收录）',
+  /已收录/.test(almanacSrc.meta.scope) && /未收录/.test(almanacChunk.meta.scope),
+  `${almanacChunk.meta.scope.slice(0, 18)}…`);
+ok('黄历：简报只在引擎端带吉神与彭祖行',
+  /^吉神宜趋：/m.test(almanacSrc.summary) && /^彭祖百忌：/m.test(almanacSrc.summary)
+  && !/^吉神宜趋：/m.test(almanacChunk.summary) && !/^彭祖百忌：/m.test(almanacChunk.summary));
 // 星盘块（astro）：月亮 / 上升 / 十二宫只在这一块里。
 // 与 star 块的结果**有意不同**——纯日期查询走 star 块只出太阳，带时刻或地点才取 astro 块。
 // 所以这里必须先 ensureEngine('astro') 再比，拿 star 块的结果去比只会得到一个假差异。

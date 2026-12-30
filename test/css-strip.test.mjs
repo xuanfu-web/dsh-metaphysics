@@ -1,13 +1,14 @@
 // CSS 注释构建期剥离（入口包体积战的第一枪）：
 //   ① 剥得干净：产物里不再有注释，规则一条不少、花括号配平；
 //   ② 剥得安全：`content: "/*"` 这种字符串不许被当成注释起点；
-//   ③ 有余量：client.js gzip 要在当前预算（见下 cap，现 139KB）下留出空间，别又回到「改一行就破线」。
+//   ③ 有余量：client.js gzip 要在入口预算（tools/entry-budget.mjs，现 180KB）下留出空间，别又回到「改一行就破线」。
 //      这里的「空间」只打印出来，不判失败——硬条件只有一条：不得超过 cap。
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { stripCssComments, stripKitCssSource } from '../tools/css-strip.mjs';
 import { assembleEntry } from '../tools/build-client.mjs';
+import { ENTRY_GZIP_CAP } from '../tools/entry-budget.mjs';
 import { ok } from './_harness.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -67,7 +68,10 @@ const KIT_SRC = fs.readFileSync(path.join(root, 'src', 'panel-kit.js'), 'utf8');
   // 一条断言，于是「为了守住离上限 10KB」就得「把上限抬 1KB」，规则在替自己找活干（前几轮都是
   // 这个循环）。真正挡事故的是两件：本条 cap（绝对上限），以及 client-bundle.test.mjs 锁的
   // 「引擎不进首屏、全走分块」这个结构。余量只打印、不判红。
-  const cap = 139 * 1024;
+  // 2026-12-29：cap 搬到 tools/entry-budget.mjs（139 → 180KB），本文件不再写死数字；
+  // 上面那句「client-bundle.test.mjs 锁结构」当时并不成立，那条测试只有体积断言，
+  // 结构断言是这一轮补上的 test/entry-structure.test.mjs。
+  const cap = ENTRY_GZIP_CAP;
   ok(`client.js gzip ${Math.round(gzip / 1024)}KB / 预算 ${cap / 1024}KB`, gzip < cap, `${gzip}`);
   const slack = cap - gzip;
   console.log(`  · client.js 距上限 ${Math.round(slack / 1024)}KB（${gzip}/${cap} B），仅提示`);

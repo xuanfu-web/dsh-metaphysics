@@ -18,6 +18,84 @@ export const PALACES = {
   空亡: { luck: '凶', text: '落空之象，谋事多不成；宜停一停，改期再议。' },
 };
 
+/** 六宫按常见所问之事的场景速断（白话；属民俗参考，非定论）。 */
+export const SCENE_ADVICE = {
+  大安: {
+    感情: '关系稳中有进，不宜操之过急；慢热一点反而更牢。',
+    事业: '眼下宜守成、把手上的事做扎实，新机会再等等。',
+    出行: '出行平安，但旅途未必有惊喜；顺其自然。',
+    失物: '东西还在原位附近，多回原地找找，多半能寻回。',
+    求职: '机会会来但偏慢，先把手头流程走完，别急着换。',
+    健康: '无大碍，作息规律即可；别让小事积成心病。',
+  },
+  留连: {
+    感情: '有反复与纠结，先冷一冷、把话说明白再定。',
+    事业: '进展慢、暗耗多，宜稳不宜冲；防小人拖后腿。',
+    出行: '易有延误或临时变故，出行前多留余量。',
+    失物: '被耽搁或挪动了地方，多问身边人，别轻易放弃。',
+    求职: '时机未到，对方答复会拖；边等边多备一条路。',
+    健康: '小病易反复，注意休息与情绪；别硬扛。',
+  },
+  速喜: {
+    感情: '好事将近，主动一步、见好就收；三天内多有回应。',
+    事业: '行动越快越有利，抓住眼前的机会别犹豫。',
+    出行: '出行顺遂，途中可能遇贵人；宜早不宜迟。',
+    失物: '能快找回来，多往最近去过、刚放过的地方寻。',
+    求职: '有好消息的苗头，抓紧投递与面谈，别拖。',
+    健康: '恢复得快，小病即愈；心情好身体跟着好。',
+  },
+  赤口: {
+    感情: '易有口角或误会，话到嘴边留三分；别翻旧账。',
+    事业: '是非官讼之象，凡事留凭证、签好字，少争执。',
+    出行: '路途易生是非，注意交通安全与口舌。',
+    失物: '被拿走或转手了，寻回难；多从线索处打听。',
+    求职: '竞争者多、变数大，谨防口头承诺不兑现。',
+    健康: '注意炎症、上火与情绪急躁；忌熬夜。',
+  },
+  小吉: {
+    感情: '有助力与贵人，慢慢来能成；合作关系更顺。',
+    事业: '小有所成，靠协作与借力推进；别单打独斗。',
+    出行: '出行顺利，遇贵人相助；适合走动。',
+    失物: '能寻回，多半在熟人处或离原地不远。',
+    求职: '有人引荐或内推的机会，多走动关系。',
+    健康: '无大碍，气血渐旺；适当进补调养。',
+  },
+  空亡: {
+    感情: '落空之象，强求无益；先放一放再谈。',
+    事业: '谋事多不成，宜停一停、改期再议，别硬顶。',
+    出行: '计划易落空或有阻，改期或换路线更稳。',
+    失物: '难以寻回，多半已遗失；别投入过多精力。',
+    求职: '机会不稳、答复多悬；及时调整方向。',
+    健康: '注意气虚乏力，状态低落时别硬撑。',
+  },
+};
+
+/** 十二时辰对本宫吉凶的权重修正（子=1 … 亥=12）。 */
+const HOUR_WEIGHT = {
+  1: { branch: '子', lean: '深夜，思绪重，宜静不宜急' },
+  2: { branch: '丑', lean: '后半夜，事多未明，宜缓' },
+  3: { branch: '寅', lean: '黎明，初生之势，宜守' },
+  4: { branch: '卯', lean: '晨间，百事待起，宜动手' },
+  5: { branch: '辰', lean: '上午，事渐明朗，宜推进' },
+  6: { branch: '巳', lean: '近午，阳气正盛，宜果断' },
+  7: { branch: '午', lean: '正午，事最显，宜快断' },
+  8: { branch: '未', lean: '午后，事多收尾，宜稳' },
+  9: { branch: '申', lean: '傍晚，事有转机，宜顺势' },
+  10: { branch: '酉', lean: '入夜，事多就绪，宜核对' },
+  11: { branch: '戌', lean: '晚暮，事易生变，宜留余地' },
+  12: { branch: '亥', lean: '夜沉，谋事多迟，宜休整' },
+};
+
+/** 何时起课更稳：时辰 + 一句话（属民俗提示）。 */
+const TIMING_HINTS = {
+  大安: '平稳之事求稳妥时问最宜；心绪浮躁或赶时间时别起课。',
+  留连: '事情纠结反复时问最切；正在气头上、急着要答案时别起。',
+  速喜: '有动向、要下决定时问最宜；犹豫不决时起课反而添乱。',
+  赤口: '涉及是非、要留凭证的事问最切；口角正热时起课易带火气。',
+  小吉: '合作、走动、找人之时问最宜；心平气和时结果更清。',
+  空亡: '停一停、重新打算时问最宜；明知不可为而硬问时无意。',
+};
+
 export const PALACE_ORDER = ['大安', '留连', '速喜', '赤口', '小吉', '空亡'];
 
 const pick = (n) => PALACE_ORDER[(((n - 1) % 6) + 6) % 6];
@@ -54,6 +132,7 @@ export function buildXiaoliuren(input) {
   let d;
   let h;
   let originText;
+  let lateZiUsed = false;
   if (mode === 'time') {
     if (typeof input.hour !== 'number' || !Number.isInteger(input.hour) || input.hour < 0 || input.hour > 23) {
       throw fail('E_INPUT', '时间起课必须同时给 date 与 hour（0–23）：掐指按时辰推进，缺时辰不可代填');
@@ -74,6 +153,7 @@ export function buildXiaoliuren(input) {
       y = next.year;
       mo = next.month;
       dy = next.day;
+      lateZiUsed = true;
     }
     const lunar = solarToLunar(y, mo, dy);
     const branch = hourToBranch(input.hour);
@@ -93,15 +173,43 @@ export function buildXiaoliuren(input) {
   const p2 = pick(PALACE_ORDER.indexOf(p1) + 1 + d - 1);
   const p3 = pick(PALACE_ORDER.indexOf(p2) + 1 + h - 1);
   const info = PALACES[p3];
+  const scene = SCENE_ADVICE[p3];
+  // 时辰权重：只在时间起课时才有真实时辰；报数起课的数不映射到地支时辰
+  const hourWeight = mode === 'time' ? (HOUR_WEIGHT[h] || null) : null;
+  const question = typeof input.question === 'string' && input.question.trim() ? input.question.trim() : null;
+  // 场景速断：带 question 时优先照所问之事给；没带就把六个场景全摊开（民俗参考）。
+  const scenes = question && scene
+    ? [{ name: question, text: scene[question] || scene['事业'] }]
+    : Object.keys(scene).map((k) => ({ name: k, text: scene[k] }));
+  const hourText = hourWeight ? `${hourWeight.branch}时·${hourWeight.lean}` : '报数起课，时辰不参与';
+  const summary = `小六壬得「${p3}」（${info.luck}）：${info.text}`
+    + (question && scene ? `\n你所问「${question}」：${scene[question] || scene['事业']}` : '')
+    + `\n时辰：${hourText}`;
   return {
     system: 'xiaoliuren',
     // question 放在顶层，不放进 meta：句柄按设计不收 question（它不影响盘面），
     // 放进 meta 会让「句柄回放」与「原始调用」的 meta 不一致（回放后变 null），
     // 看起来像盘变了。其余体系也都是把 question 挂顶层。
-    meta: { mode: mode === 'time' ? '时间起课' : '报数起课', originText },
-    question: input.question || null,
+    meta: {
+      mode: mode === 'time' ? '时间起课' : '报数起课',
+      originText,
+      // 新增：起课时刻信息与口径说明（旧字段保持不变，新字段附加）
+      date: mode === 'time' ? input.date : null,
+      hour: mode === 'time' ? input.hour : null,
+      lateZi: lateZiUsed,
+      caliber: '通行掌诀，六宫循环；断语为白话提炼，非原文照录',
+    },
+    question,
     steps: [p1, p2, p3],
-    result: { palace: p3, luck: info.luck, text: info.text },
+    result: {
+      palace: p3,
+      luck: info.luck,
+      text: info.text,
+      scenes,
+      timingHint: TIMING_HINTS[p3],
+      hourWeight,
+    },
+    summary,
     sources: ['掌诀口径：通行马前口诀（白话提炼，非原文照录）'],
     disclaimer: '小六壬为轻量快占，属民俗娱乐参考；重要事项请综合现实信息判断。',
   };

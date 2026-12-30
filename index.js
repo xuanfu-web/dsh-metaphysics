@@ -75,6 +75,7 @@ const OPTION_KEYS = [
   'charElements', 'strokeOverrides', 'surnameStrokes', 'year', 'month', 'day',
   'answers', 'no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'baguaWindow', 'baguaKin',
   'baguaStudyUntil', 'baguaMode',
+  'monthGrid',
 ];
 
 /** options 每个键的短说明：点名体系 + 取值范围；完整口径（为什么/边界）在 help 里 */
@@ -152,6 +153,7 @@ const OPTION_HINTS = {
   baguaKin: '仅 bazi：六亲 1–2 位',
   baguaStudyUntil: '仅 bazi：最后一年在学（如 2015），按它切学业/在职轨',
   baguaMode: '仅 bazi：auto/study/work，强制轨',
+  monthGrid: '仅 almanac：true 时在结果附当月月历概览（monthGrid），供面板月视图；默认不附',
 };
 
 const BIRTH_KEYS = ['datetime', 'gender', 'address', 'geocode', 'longitude', 'trueSolar', 'lateZi', 'dst', 'asOf', 'shadow'];
@@ -167,7 +169,7 @@ const SYSTEM_PARAMS = {
   daliuren: ['datetime', 'dst', 'trace', ...READ_KEYS],
   hepan: [...BIRTH_KEYS, 'partner', 'partner2', 'chart', 'leapMonth', 'ask'],
   qimen: ['datetime', 'juMethod', 'lateZiHourMode', 'dst', 'trace', ...READ_KEYS],
-  almanac: ['datetime', 'shadow'],
+  almanac: ['datetime', 'shadow', 'monthGrid'],
   zeri: ['task', 'startDate', 'days', 'candidates', 'shengXiao', 'datetime', 'shadow'],
   chenggu: ['datetime', 'hour', 'lateZi', 'dst', 'gender', 'shadow'],
   xiaoliuren: ['datetime', 'date', 'hour', 'mode', 'num1', 'num2', 'num3', 'lateZi', 'dst', 'question', 'shadow'],
@@ -972,6 +974,10 @@ export function apply(ctx) {
         shadow: {
           type: 'boolean',
           description: '影子盘：结果附短 ID，同参数同 ID，用于回放/对拍。',
+        },
+        monthGrid: {
+          type: 'boolean',
+          description: '黄历（almanac）专用：true 时在结果附当月月历概览（monthGrid），供面板月视图；默认不附。',
         },
         trace: {
           type: 'boolean',

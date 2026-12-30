@@ -153,12 +153,31 @@ export function buildMeihua(input = {}) {
   const cuo = hexagramFromBits(cuoBits);
   const zong = hexagramFromBits(zongBits);
 
+  // 解卦分层（白话，确定性由既有卦象派生；属娱乐向提示，非吉凶断言）
+  const MOVE_NAMES = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+  const movingName = MOVE_NAMES[moving - 1];
+  const BODY_LAYER = {
+    吉: '体用比和，内外一致，事情走起来稳当顺手。',
+    大吉: `用生体（${TRI_ELEMENT[useTri]}生${TRI_ELEMENT[bodyTri]}），有外力相助，阻力小。`,
+    小凶: `体生用（${TRI_ELEMENT[bodyTri]}生${TRI_ELEMENT[useTri]}），先付出后得，过程费神耗力。`,
+    凶: `用克体（${TRI_ELEMENT[useTri]}克${TRI_ELEMENT[bodyTri]}），受阻受制，宜缓不宜急。`,
+  };
+  const MOVE_TEXT = ['事在起手', '跟对的人或方向', '进退在你自己', '有阻力要看开点', '过半即安，别贪', '收尾阶段，慎收官'];
+  const bianDir = bian.name === ben.name ? '卦未变，事态基本在既定轨道上' : `由${ben.name}变为${bian.name}，事态会有一个转折或走向`;
+  const reading = {
+    layer1: { title: '体用', text: BODY_LAYER[rel.level], level: rel.level },
+    layer2: { title: '本卦·变卦', text: `${ben.name}（${TRI_ELEMENT[ben.upper]}/${TRI_ELEMENT[ben.lower]}）为主，${bianDir}。` },
+    layer3: { title: '互卦', text: `${hu.name}为内在过程：过程中的中间状态、隐藏的因果在这里现形。` },
+    layer4: { title: '爻动', text: `${movingName}动：${MOVE_TEXT[moving - 1]}。` },
+    verdict: `体用${rel.level}，动在${movingName}（${MOVE_TEXT[moving - 1]}）。${bianDir}。`,
+  };
+
   return {
     system: 'meihua',
     mode,
     source,
     moving,
-    movingName: ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][moving - 1],
+    movingName,
     ben: { name: ben.name, upper: ben.upper, lower: ben.lower, element: `${TRI_ELEMENT[ben.upper]}/${TRI_ELEMENT[ben.lower]}` },
     hu: { name: hu.name, upper: hu.upper, lower: hu.lower },
     bian: { name: bian.name, upper: bian.upper, lower: bian.lower },
@@ -166,6 +185,8 @@ export function buildMeihua(input = {}) {
     zong: { name: zong.name },
     // 经文原文在排盘时算好挂上，解释层只摆位置（同 liuyao.js，见 engine/yijing-text.js）
     jing: jingText({ benName: ben.name, huName: hu.name, bianName: bian.name, movingPositions: [moving] }),
+    reading,
+    summary: `${source}。得${ben.name}，动在${movingName}；${reading.verdict}`,
     bodyUse: {
       body: { trigram: bodyTri, element: TRI_ELEMENT[bodyTri] },
       use: { trigram: useTri, element: TRI_ELEMENT[useTri] },

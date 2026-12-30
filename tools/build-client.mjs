@@ -8,13 +8,14 @@ import { DIRECTIONS } from '../engine/interpret.js';
 // 未发版改动清单（面板报错行要带出去，见 src/app.js 的错误边界）
 import { unreleasedFromChangelog } from './unreleased.mjs';
 import { stripKitCssSource } from './css-strip.mjs';
+import { ENTRY_SOURCES } from './entry-budget.mjs';
 
 const unreleasedLine = () =>
   `    window.__MP_UNRELEASED = ${unreleasedFromChangelog(path.join(root, 'CHANGELOG.md')).length};`;
 
 const root = path.resolve(import.meta.dirname, '..');
 const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'tiaohou', 'qiongtong',
-  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage-verdict', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren-classics', 'daliuren', 'hepan', 'timing', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name-knowledge', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'moon', 'ascendant', 'astro-text', 'astro', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify-record', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
+  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage-verdict', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren-classics', 'daliuren', 'hepan', 'timing', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name-knowledge', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'festival-data', 'folk-festivals', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'moon', 'ascendant', 'astro-text', 'astro', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify-record', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
 
 export const MODULE_ORDER = ORDER;
 
@@ -105,11 +106,11 @@ export const CHUNKS = {
   daliuren: { tabs: ['daliuren'], modules: [...COMMON, 'classics', 'daliuren-classics', 'daliuren', ...INTERPRET, ...ASK, ...BRIEF, ...EVENT_PROMPT, 'trace'] },
   // 逐张牌库只有塔罗用（16KB 原文），所以只挂在本块，不进公共栈
   tarot: { tabs: ['tarot'], modules: [...COMMON, 'classics', 'tarot-cards', 'tarot', ...INTERPRET, ...ASK, ...BRIEF, ...EVENT_PROMPT] },
-  almanac: { tabs: ['almanac'], modules: [...COMMON, 'interpret-data', 'classics', 'almanac', ...BRIEF, ...ASK] },
-  convert: { tabs: ['convert'], modules: [...COMMON, 'interpret-data', 'classics', 'almanac', 'convert', ...BRIEF, ...ASK] },
-  zeri: { tabs: ['zeri'], modules: [...COMMON, 'interpret-data', 'classics', 'almanac', 'zeri-shensha', 'zeri', ...BRIEF, ...ASK] },
-  chenggu: { tabs: ['chenggu'], modules: [...COMMON, 'interpret-data', 'classics', 'almanac', 'chenggu', ...BRIEF, ...ASK] },
-  xiaoliuren: { tabs: ['xiaoliuren'], modules: [...COMMON, 'interpret-data', 'classics', 'almanac', 'xiaoliuren', ...ASK, ...BRIEF, ...EVENT_PROMPT] },
+  almanac: { tabs: ['almanac'], modules: [...COMMON, 'interpret-data', 'classics', 'festival-data', 'folk-festivals', 'almanac', ...BRIEF, ...ASK] },
+  convert: { tabs: ['convert'], modules: [...COMMON, 'interpret-data', 'classics', 'festival-data', 'folk-festivals', 'almanac', 'convert', ...BRIEF, ...ASK] },
+  zeri: { tabs: ['zeri'], modules: [...COMMON, 'interpret-data', 'classics', 'festival-data', 'folk-festivals', 'almanac', 'zeri-shensha', 'zeri', ...BRIEF, ...ASK] },
+  chenggu: { tabs: ['chenggu'], modules: [...COMMON, 'interpret-data', 'classics', 'festival-data', 'folk-festivals', 'almanac', 'chenggu', ...BRIEF, ...ASK] },
+  xiaoliuren: { tabs: ['xiaoliuren'], modules: [...COMMON, 'interpret-data', 'classics', 'festival-data', 'folk-festivals', 'almanac', 'xiaoliuren', ...ASK, ...BRIEF, ...EVENT_PROMPT] },
   qian: { tabs: ['qian'], modules: [...COMMON, 'classics', 'qian', ...BRIEF, ...ASK] },
   guanyin: { tabs: ['guanyin'], modules: [...COMMON, 'classics', 'guanyin-data', 'guanyin', ...BRIEF, ...ASK] },
   star: { tabs: ['star'], modules: [...COMMON, 'classics', 'star', ...BRIEF, ...ASK] },
@@ -336,6 +337,17 @@ export function buildModule(name) {
 const readSrc = (name) => fs.readFileSync(path.join(root, 'src', name), 'utf8');
 const readPkg = () => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
+// 入口读取器：只允许白名单里的界面文件进 client.js。
+// 以前这条约束是「assembleEntry 恰好只写了五个 readSrc」这个实现事实，
+// 谁往拼接里加一行 engine 模块就静默进包；2026-12-29 起改成显式拦截。
+const ENTRY_SET = new Set(ENTRY_SOURCES);
+const readEntrySrc = (name) => {
+  if (!ENTRY_SET.has(name)) {
+    throw new Error(`入口只能拼 ENTRY_SOURCES 白名单里的界面文件，${name} 不在其中（引擎请走 client.<name>.js 分块）`);
+  }
+  return name === 'panel-kit.js' ? stripKitCssSource(readSrc(name)) : readSrc(name);
+};
+
 /** 生成完整单包产物（测试与单文件页对照用，不是发出去的 client.js） */
 export function assemble(tail) {
   const body = tail ?? readSrc('app.js');
@@ -376,12 +388,12 @@ ${body}
 
 /** 正式入口：界面 + 懒加载器；引擎按 tab 落到 client.<name>.js */
 export function assembleEntry(tail) {
-  const body = tail ?? readSrc('app.js');
-  const core = readSrc('core.js');
-  const kit = stripKitCssSource(readSrc('panel-kit.js'));
+  const body = tail ?? readEntrySrc('app.js');
+  const core = readEntrySrc('core.js');
+  const kit = readEntrySrc('panel-kit.js');
   // 结果拼接的唯一入口：与独立页（tools/build-html.mjs 的 page）共用同一份
-  const compose = readSrc('compose.js');
-  const lazy = readSrc('engine-lazy.js');
+  const compose = readEntrySrc('compose.js');
+  const lazy = readEntrySrc('engine-lazy.js');
   const pkg = readPkg();
   return `// 由 tools/build-client.mjs 生成，请勿手改。
 window.__ModuleLoader__.load({

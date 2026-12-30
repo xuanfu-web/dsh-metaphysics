@@ -211,6 +211,8 @@ export function buildZeri(input) {
 
     const avoidText = grade.remains.map((g) => g.name);
     const v = verdictOf(grade, { chongSelf, avoidText });
+    // 当日吉时：直接取黄历层算好的吉时/凶时（民俗提示，供「这个日子几点办」用）
+    const luckyHours = (a.hours || []).filter((hh) => hh.luck === '吉').slice(0, 3).map((hh) => hh.name || `${hh.zhi}时`);
     return {
       date: a.meta.date,
       weekday: a.meta.weekday,
@@ -225,6 +227,7 @@ export function buildZeri(input) {
       reasons,
       verdict: v.verdict,
       verdictText: v.text,
+      luckyHours,
       grade: {
         key: grade.key,
         label: grade.label,
@@ -295,6 +298,23 @@ export function buildZeri(input) {
     };
   }
 
+  // 事件导向速查：只看一天时给一条一句话结论 + 当日吉时（民俗提示，非定论）
+  const quickVerdict = days === 1 && list.length === 1 ? {
+    date: list[0].date,
+    task,
+    verdict: list[0].verdict,
+    text: `${list[0].verdictText}`,
+    luckyHours: list[0].luckyHours,
+    oneLine: `「${task}」${list[0].date}（${list[0].weekday}）：${list[0].verdict}${list[0].luckyHours.length ? `，吉时 ${list[0].luckyHours.join('、')}` : ''}`,
+  } : null;
+  // 汇总（放 return 之前算好，避免在对象字面量里引用尚未就绪的 best/usable/avoid）
+  const recDates = ranked.filter((d) => d.verdict === '推荐' && !d.excluded).slice(0, 5).map((d) => d.date);
+  const useDates = ranked.filter((d) => d.verdict === '可用' && !d.excluded).slice(0, 5).map((d) => d.date);
+  const avoidList = list.filter((d) => d.verdict === '回避').map((d) => `${d.date}（${d.reasons.join('；') || '综合减分'}）`);
+  const zeriSummary = days === 1 && list.length === 1
+    ? `「${task}」${list[0].date}（${list[0].weekday}）：${list[0].verdict}${list[0].luckyHours.length ? `，吉时 ${list[0].luckyHours.join('、')}` : ''}。${list[0].verdictText}`
+    : `「${task}」择日 ${startDate} 起 ${list.length} 天：推荐 ${recDates.length} 天（${recDates.join('、') || '无'}）、可用 ${useDates.length} 天、回避 ${avoidList.length} 天。`;
+
   return {
     system: 'zeri',
     meta: {
@@ -306,10 +326,12 @@ export function buildZeri(input) {
       ...(candidates ? { candidates: candidates.map(ymd) } : {}),
       scope: `宜忌按《协纪辨方书》卷十一「用事」逐条神煞，吉凶轻重按卷十「宜忌」六等与德神制化；${shengXiao ? `已给当事人属相（${shengXiao}），凡当日冲该属相径直排除。` : '未给当事人属相，未做冲属相排除。'}六等阈值为本仓校准（吉凶权重比 3/2、1、2/3、1/2），非古籍常数；卷十等第表的逐月逐日单元格未全量编码。评分仅用于排序引导。`,
     },
-    best: ranked.filter((d) => d.verdict === '推荐' && !d.excluded).slice(0, 5).map((d) => d.date),
-    usable: ranked.filter((d) => d.verdict === '可用' && !d.excluded).slice(0, 5).map((d) => d.date),
-    avoid: list.filter((d) => d.verdict === '回避').map((d) => `${d.date}（${d.reasons.join('；') || '综合减分'}）`),
+    best: recDates,
+    usable: useDates,
+    avoid: avoidList,
     days: list,
+    summary: zeriSummary,
+    ...(quickVerdict ? { quickVerdict } : {}),
     ...(compare ? { compare } : {}),
     excludedCount: list.filter((d) => d.excluded).length,
     shenshaRef: {

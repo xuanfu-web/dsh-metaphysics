@@ -1261,6 +1261,9 @@
 .mp-zr-h span{font-size:12px;color:var(--muted)}
 .mp-zr-lead{font-size:13px;color:var(--ink);margin-bottom:8px}
 .mp-zr-lead b{color:var(--red)}
+.mp-zr-go{display:inline-block;margin:0 0 8px 8px;padding:3px 10px;font-size:11.5px;color:var(--red);background:var(--soft);border:1px solid var(--line);border-radius:14px;cursor:pointer;vertical-align:1px}
+.mp-zr-go:hover{background:var(--hover);border-color:var(--red)}
+.mp-zr-go .mp-zr-go-d{color:var(--ink2)}
 .mp-zr-t{width:100%;border-collapse:collapse;font-size:12px;line-height:1.7}
 .mp-zr-t th,.mp-zr-t td{text-align:left;padding:5px 7px;border-bottom:1px dashed var(--line);vertical-align:top}
 .mp-zr-t thead th{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
@@ -1531,6 +1534,14 @@
 .mp-al-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:8px 0}
 .mp-al-cell{background:var(--card);padding:6px 8px;min-width:0}
 .mp-al-cell em{display:block;font-style:normal;font-size:10.5px;color:var(--muted);margin-bottom:2px}
+.mp-al-cell b{font-size:13px;font-weight:600;color:var(--ink);line-height:1.6}
+.mp-al-cells{display:flex;flex-wrap:wrap;gap:8px}
+.mp-al-cells .mp-al-cell{flex:1 1 45%}
+.mp-xl-s{margin:6px 0;font-size:12.5px;line-height:1.8;color:var(--ink2)}
+.mp-xl-s em{font-style:normal;font-weight:600;color:var(--red);margin-right:6px}
+.mp-xl-s span{display:block;color:var(--muted);font-size:11.5px;margin-left:2em}
+.mp-st-stars{letter-spacing:1px;color:var(--lu);font-size:12px;margin-right:6px}
+.mp-st-dim{color:var(--ink2);font-weight:500;font-size:12.5px;line-height:1.8}
 .mp-al-cell b{font-size:12.5px;color:var(--ink);font-weight:600;line-height:1.45;display:block}
 .mp-al-row{margin:9px 0}
 .mp-al-hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
@@ -1543,6 +1554,27 @@
 .mp-al-hour.good i{color:var(--lu)}
 .mp-al-hour.bad{border-color:var(--hair)}
 .mp-al-hour.bad u{color:var(--ji)}
+.mp-al-adv .mp-al-adv-txt{font-size:11px;line-height:1.75;color:var(--ink2);display:block}
+.mp-al-adv .mp-al-adv-txt::first-letter{color:var(--quan)}
+.mp-al-month{margin:8px 0;border:1px solid var(--hair);border-radius:8px;padding:7px 8px;background:var(--band)}
+.mp-al-month-head{font-size:11px;color:var(--muted);margin-bottom:6px}
+.mp-al-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mp-al-mcell{display:flex;flex-direction:column;gap:1px;border:1px solid var(--hair);border-radius:5px;padding:3px 4px;font-size:10.5px;line-height:1.35;min-height:46px;background:var(--card)}
+.mp-al-mcell b{font-size:12px;color:var(--ink);font-weight:600}
+.mp-al-mcell span{color:var(--muted);font-size:9.5px}
+.mp-al-mcell em{font-style:normal;display:flex;flex-wrap:wrap;gap:2px;margin-top:auto}
+.mp-al-mcell em i{font-style:normal;font-size:9px;border-radius:3px;padding:0 3px;line-height:1.4}
+.mp-al-mcell em i.term{background:var(--quan);color:var(--on-accent)}
+.mp-al-mcell em i.rest{background:var(--ji);color:var(--on-accent)}
+.mp-al-mcell em i.work{background:var(--warn);color:var(--on-accent)}
+.mp-al-mcell em i.fest{background:var(--band);color:var(--quan);border:1px solid var(--hair)}
+.mp-al-mcell.weekend b{color:var(--ji)}
+.mp-al-mcell.weekend span{color:var(--ji)}
+.mp-al-mcell.rest{background:color-mix(in srgb,var(--ji) 8%,var(--card))}
+.mp-al-mcell.rest b{color:var(--ji)}
+.mp-al-mcell.work{background:color-mix(in srgb,var(--warn) 8%,var(--card))}
+.mp-al-mcell.term{border-color:var(--quan)}
+.mp-al-mcell.today{outline:2px solid var(--quan);outline-offset:-1px;background:color-mix(in srgb,var(--quan) 10%,var(--card))}
 .mp-al-hex{margin-top:8px;font-size:12px;color:var(--ink2)}
 .mp-al-hex b{color:var(--quan)}
 .mp-al-note{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);font-size:11px;line-height:1.7;color:var(--muted)}
@@ -5322,15 +5354,51 @@ h3.mp-env-adv-h{display:block}
     const xiu = r.xiu ? `${r.xiu.name}宿（${r.xiu.luck}·${r.xiu.zheng}·${r.xiu.animal}）` : '';
     const nayin = r.nayin && r.nayin.day ? r.nayin.day.name : '';
     const chong = r.chong ? `${r.chong.text}${r.chong.sha ? ` ${r.chong.sha}` : ''}` : '';
-    const hours = (r.hours || []).map((h) => `<span class="mp-al-hour ${h.luck === '吉' ? 'good' : 'bad'}">`
+    const hours = (r.hours || []).map((h) => `<span class="mp-al-hour ${h.luck === '吉' ? 'good' : 'bad'}"${h.advice ? ` title="${esc(h.advice)}"` : ''}>`
       + `<i>${esc(h.zhi)}</i><em>${esc((h.ganZhi || '').slice(0, 1))}</em><b>${esc(h.shen || '')}</b>`
       + `<u>${esc(h.luck || '')}</u></span>`).join('');
+    // 时家值神行动倾向：黄道时辰给「利…」、黑道给「宜避…」，纯参考不作定论。
+    // 只在有时辰倾向数据时拼一行，缺失（老版本数据）就跳过，渲染不吃字段。
+    const adv = (r.hours || []).filter((h) => h.advice)
+      .map((h) => `${esc(h.zhi)}时·${esc(h.advice)}`).join('　');
+    const advRow = adv ? `<div class="mp-al-row mp-al-adv"><em>时辰倾向</em><span class="mp-al-adv-txt">${adv}</span></div>` : '';
     const pos = r.positions || {};
     const posRow = (k, v) => (v ? `<span class="mp-al-chip">${esc(k)}·${esc(typeof v === 'string' ? v : v.dir || '')}</span>` : '');
     const lucky = r.lucky || {};
     const godBadge = god ? `<span class="mp-al-badge ${god.luck === '吉' ? 'good' : 'bad'}">${esc(god.name)}·${esc(god.type)}·${esc(god.luck)}</span>` : '';
+    // 当月月历（monthGrid 可选）：面板端只是把引擎算好的概览格子摆出来。
+    // 每格 = 日号 + 农历，法定休（红）/ 调休班（紫）/ 节气（青徽）/ 民俗节日（名称）/
+    // 周末（灰）；hover 出该格更细的安排与习俗。无 monthGrid（老数据/未请求）就整段跳过。
+    let monthHTML = '';
+    if (Array.isArray(r.monthGrid) && r.monthGrid.length) {
+      const mkCell = (d) => {
+        const h = d.holiday || null;
+        const isWeekend = d.weekday === '日' || d.weekday === '六';
+        const cls = ['mp-al-mcell'];
+        if (d.date === r.meta.date) cls.push('today');
+        if (h) cls.push(h.status === '休' ? 'rest' : 'work');
+        else if (isWeekend) cls.push('weekend');
+        if (d.term) cls.push('term');
+        const tags = [];
+        if (d.term) tags.push(`<i class="term">${esc(d.term.name)}</i>`);
+        if (h) tags.push(`<i class="${h.status === '休' ? 'rest' : 'work'}">${h.status}·${esc(h.label)}</i>`);
+        if (d.festivals && d.festivals.length) tags.push(`<i class="fest">${esc(d.festivals.map((f) => f.name).join('、'))}</i>`);
+        const title = [
+          `${d.date}　星期${d.weekday}`,
+          `农历${d.lunarText}`,
+          `建除 ${d.zhiXing}日`,
+          h ? (h.status === '休' ? `休：${h.label}（第${h.dayIndex}/${h.totalDays}天）` : `班：${h.label}调休`) : '',
+          d.festivals && d.festivals.length ? `习俗：${d.festivals.map((f) => f.custom).join('；')}` : '',
+          d.term ? `节气：${d.term.name}` : '',
+        ].filter(Boolean).join('\n');
+        const jd = d.date.slice(8);
+        return `<div class="${cls.join(' ')}" title="${esc(title)}"><b>${esc(Number(jd))}</b><span>${esc(d.lunarText.slice(2))}</span>${tags.length ? `<em>${tags.join('')}</em>` : ''}</div>`;
+      };
+      monthHTML = `<div class="mp-al-month"><div class="mp-al-month-head">${esc(r.meta.date.slice(0, 7))}　月历</div><div class="mp-al-month-grid">${r.monthGrid.map(mkCell).join('')}</div></div>`;
+    }
     return `<section class="mp-al" aria-label="黄历">
       <div class="mp-al-h"><b>${esc(r.meta.date || '')}</b><i>${esc(r.meta.weekday || '')}　${esc((r.lunar || {}).text || '')}</i></div>
+      ${monthHTML}
       <div class="mp-al-gz">${esc(g.year || '')}年　${esc(g.month || '')}月　${esc(g.day || '')}日　属${esc(g.shengXiao || '')}　建除 ${esc(r.zhiXing || '')}日　${godBadge}</div>
       <div class="mp-al-yiji">
         <div class="mp-al-col"><em>宜</em><div class="mp-al-chips">${chips(r.yi)}</div></div>
@@ -5339,6 +5407,7 @@ h3.mp-env-adv-h{display:block}
       <div class="mp-al-grid">${cell('二十八宿', xiu)}${cell('日柱纳音', nayin)}${cell('胎神', r.taiShen)}${cell('冲煞', chong)}</div>
       <div class="mp-al-row"><em>吉神方位</em><div class="mp-al-chips">${posRow('喜神', pos.xiShen)}${posRow('财神', pos.caiShen)}${posRow('福神', pos.fuShen)}${posRow('阳贵', pos.yangGui)}${posRow('阴贵', pos.yinGui)}</div></div>
       <div class="mp-al-row"><em>时刻吉凶</em><div class="mp-al-hours">${hours}</div></div>
+      ${advRow}
       <div class="mp-al-row"><em>吉配生肖</em><div class="mp-al-chips">${lucky.liuhe ? `<span class="mp-al-chip">六合·${esc(lucky.liuhe)}</span>` : ''}${chips(lucky.sanhe || [])}</div></div>
       ${r.dailyHexagram ? `<div class="mp-al-hex">每日一卦：<b>${esc(r.dailyHexagram.name)}</b>　${esc(r.dailyHexagram.meaning || '')}</div>` : ''}
       <div class="mp-al-note">${esc((r.meta && r.meta.scope) || '')}</div>
@@ -5739,6 +5808,9 @@ h3.mp-env-adv-h{display:block}
       const gradeCell = g.label
         ? `<b>${esc(g.label)}</b><em>吉${esc(g.ji)} / 凶${esc(g.xiong)}　${esc(g.decision || '')}</em>`
         : '—';
+      const luckyCell = (d.luckyHours || []).length
+        ? `<em>${esc(d.luckyHours.join('、'))}</em>`
+        : '—';
       return `<tr class="mp-zr-row${isBest ? ' top' : ''}${d.excluded ? ' off' : ''}">
         <th scope="row"><b>${esc(d.date)}</b>${isBest ? '<i class="mp-zr-best">最优</i>' : ''}
           <em>${esc(d.weekday)}　${esc(d.lunar)}</em></th>
@@ -5747,6 +5819,7 @@ h3.mp-env-adv-h{display:block}
         <td class="mp-zr-grade">${gradeCell}</td>
         <td><span class="mp-zr-v ${cls}">${esc(d.verdict)}</span></td>
         <td class="mp-zr-why">${esc(d.reasons.join('；') || '无特别加减分')}</td>
+        <td class="mp-zr-lucky">${luckyCell}</td>
       </tr>`;
     }).join('');
     const list = (label, arr) => `<span><em>${esc(label)}</em>${arr.length ? esc(arr.join('、')) : '无'}</span>`;
@@ -5755,12 +5828,18 @@ h3.mp-env-adv-h{display:block}
         + (r.compare.best.ties.length > 1
           ? `；同分 ${esc(r.compare.best.ties.filter((d) => d !== r.compare.best.date).join('、'))}` : '')
       : '这一组都因冲属相被排除，没有可用的日子';
+    // 与黄历月视图联动：最优（及同分）日期可一键切到黄历 tab 看当天全貌，date 状态复用。
+    const goAlmanac = r.compare.best
+      ? `<button type="button" class="mp-zr-go" data-go-almanac data-go-almanac-date="${esc(r.compare.best.date)}"
+          title="切到黄历月视图，看该日全貌">看黄历月视图 <span class="mp-zr-go-d">${esc(r.compare.best.date)}</span></button>`
+      : '';
     return `<section class="mp-zr" aria-label="择日候选比较">
       <div class="mp-zr-h"><b>择日 · ${esc(meta.task || '')}</b>
         <span>候选 ${esc(meta.days)} 天${meta.shengXiao ? `　当事人属${esc(meta.shengXiao)}` : '（未给属相，未做冲煞排除）'}</span></div>
       <div class="mp-zr-lead">${bestLead}</div>
+      ${goAlmanac}
       <table class="mp-zr-t"><thead><tr>
-        <th scope="col">日期</th><th scope="col">日干支 / 建除</th><th scope="col">分</th><th scope="col">卷十等第</th><th scope="col">结论</th><th scope="col">理由</th>
+        <th scope="col">日期</th><th scope="col">日干支 / 建除</th><th scope="col">分</th><th scope="col">卷十等第</th><th scope="col">结论</th><th scope="col">理由</th><th scope="col">吉时</th>
       </tr></thead><tbody>${rows}</tbody></table>
       <div class="mp-zr-lists">
         ${list('推荐', r.best)}${list('可用', r.usable)}${list('回避', r.avoid)}
@@ -5770,6 +5849,62 @@ h3.mp-env-adv-h{display:block}
       ${ref.juan10 ? `<p class="mp-zr-note">卷十依据：${esc(ref.juan10.text)}（${esc(ref.juan10.corpusLines || '')}）；${esc(ref.juan10.thresholdsNote || '')}${esc(ref.juan10.note || '')}</p>` : ''}
       <p class="mp-zr-note">${esc(meta.scope || '')}</p>
       <p class="mp-zr-note">${esc(r.disclaimer || '')}</p>
+    </section>`;
+  };
+
+  /**
+   * 小六壬·时辰/场景速断卡：结果 + 所问场景白话 + 起卦时机 + 时辰权重。
+   * 没有 scenes/timingHint 时（老数据）退回通用 quickHTML，渲染不吃字段。
+   */
+  pp.xiaoliurenHTML = function (r) {
+    if (!r || !(r.scenes || r.timingHint)) return pp.quickHTML(r);
+    const chip = (k, v) => (v ? `<span class="mp-al-chip">${esc(k)}：${esc(v)}</span>` : '');
+    const cell = (k, v) => (v ? `<div class="mp-al-cell"><em>${esc(k)}</em><b>${esc(v)}</b></div>` : '');
+    const scenes = (r.scenes || []).map((s) => `<p class="mp-xl-s"><em>${esc(s.topic)}</em><b>${esc(s.result)}</b>${s.text ? `<span>${esc(s.text)}</span>` : ''}</p>`).join('');
+    const timing = r.timingHint ? `<div class="mp-al-row"><em>起卦时机</em><b>${esc(r.timingHint)}</b></div>` : '';
+    return `<section class="mp-quick" aria-label="小六壬结果">
+      <div class="mp-quick-h"><b>小六壬</b>${chip('所问', r.question || '')}${chip('得', r.result ? `${r.result}·${r.luck || ''}` : '')}</div>
+      ${scenes || ''}
+      ${timing}
+      ${cell('时辰', r.hourWeight ? `${r.hourWeight.branch}时·${r.hourWeight.lean}` : '报数起课，时辰不参与')}
+    </section>`;
+  };
+
+  /**
+   * 星座·每日运势分层卡：四维话术 + 当日吉时 + 本周运。
+   * dims 缺失（老数据）退回通用 quickHTML。
+   */
+  pp.starHTML = function (r) {
+    if (!r || !Array.isArray(r.dims)) return pp.quickHTML(r);
+    const dimRow = (d) => `<div class="mp-al-row"><em>${esc(d.name)}</em>`
+      + `<span class="mp-st-stars">${'★'.repeat(d.stars)}${'☆'.repeat(5 - d.stars)}</span>`
+      + `<b class="mp-st-dim">${esc(d.text)}</b></div>`;
+    const hours = (r.luckyHours || []).length ? `<div class="mp-al-row"><em>当日吉时</em><b>${esc(r.luckyHours.join('、'))}</b></div>` : '';
+    const week = r.week ? `<div class="mp-al-row"><em>本周运</em><b>${esc(r.week.level)}</b><span>${esc(r.week.text)}</span></div>` : '';
+    return `<section class="mp-quick" aria-label="星座运势结果">
+      <div class="mp-quick-h"><b>星座 · ${esc((r.sign && r.sign.name) || '')}</b></div>
+      ${r.dims.map(dimRow).join('')}
+      ${hours}
+      ${week}
+    </section>`;
+  };
+
+  /**
+   * 公农历转换·节假日补注卡：双向可读的转换结果 + 节假日/节气/习俗。
+   * 无 festival 字段（老数据）退回通用 quickHTML。
+   */
+  pp.convertHTML = function (r) {
+    if (!r || !r.festival) return pp.quickHTML(r);
+    const cell = (k, v) => (v ? `<div class="mp-al-cell"><em>${esc(k)}</em><b>${esc(v)}</b></div>` : '');
+    const festivals = (r.holidays || []).map((f) => `<p class="mp-xl-s"><em>${esc(f.name)}</em>${f.custom ? `<span>习俗：${esc(f.custom)}</span>` : ''}</p>`).join('');
+    const dir = r.direction === 'lunar2solar' ? '农历→公历' : '公历→农历';
+    return `<section class="mp-quick" aria-label="公农历转换结果">
+      <div class="mp-quick-h"><b>公农历转换</b><span class="mp-zr-go-d">${esc(dir)}</span></div>
+      <div class="mp-al-row mp-al-cells">
+        ${cell('公历', r.solarText || '')}${cell('农历', r.lunarText || r.lunarTextStr || '')}
+      </div>
+      <div class="mp-al-row"><em>今日为</em><b>${esc(r.festival)}</b></div>
+      ${festivals || ''}
     </section>`;
   };
 

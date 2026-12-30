@@ -97,6 +97,50 @@ function daySeed(y, m, d, salt) {
 
 const COLORS = ['晨雾白', '海盐蓝', '苔原绿', '落日橘', '琥珀黄', '黛蓝', '藕荷粉', '石墨灰', '橄榄绿', '雾紫'];
 
+/** 四维星级（1–5 星）的白话分层：每一档一句话（属娱乐向提示，非现实预测）。 */
+const DIM_TEXT = {
+  事业: {
+    1: '节奏偏慢，别硬抢进度；把手头的磨扎实，机会在后面。',
+    2: '起色不明显，宜守成、练内功；等一个明确信号再动。',
+    3: '不温不火，按部就班走即可；有进展但别指望一步到位。',
+    4: '有推进的窗口，抓住一两个关键节点，主动一点。',
+    5: '势头顺，敢接敢冲；但别贪多，稳住已经到手的。',
+  },
+  感情: {
+    1: '关系偏淡或易有误会，先别急着下结论，多点耐心。',
+    2: '升温慢，适合细水长流地经营，别患得患失。',
+    3: '平稳，单身的有机缘要主动，有伴的多说心里话。',
+    4: '有暖意，主动一步关系更近；小心话赶话伤到人。',
+    5: '状态好，感情运旺；把握当下，别被小事扫了兴。',
+  },
+  财运: {
+    1: '守住钱包，别做冲动消费或高风险投入；量入为出。',
+    2: '偏紧，计划着花；大额决策缓一缓，别在情绪里下单。',
+    3: '平平，正常收支；想进账要靠踏实，不靠投机。',
+    4: '有进项机会，偏财要谨慎，正财稳稳接住。',
+    5: '财运顺，有入账窗口；但见好就收，别加杠杆。',
+  },
+  健康: {
+    1: '容易疲惫，注意休息与情绪；小毛病变大前先调理。',
+    2: '状态一般，规律作息、少熬夜；别硬撑。',
+    3: '平稳，日常注意饮食运动即可；无大碍。',
+    4: '精力不错，适合开始一个锻炼习惯；别过度透支。',
+    5: '状态佳，活力足；趁势养好身体，保持节奏。',
+  },
+};
+
+/** 周运分层：同一周内同星座结果一致（用周种子按星座与周数派生）。 */
+const WEEK_LEVELS = [
+  { level: '平稳', text: '整体不惊不险，按部就班推进，别追求一步到位。' },
+  { level: '上升', text: '有向上的苗头，抓一两个关键节点主动一步。' },
+  { level: '顺遂', text: '顺风多，想做的事容易落地；但别得意忘形。' },
+  { level: '起伏', text: '波折与机会并存，大事慢一拍，小事别上头。' },
+  { level: '蓄力', text: '适合沉淀与准备，表面平淡，内里在攒劲。' },
+];
+
+/** 吉时窗口：给当日两个「相对顺」的时段（按小时，属娱乐向）。 */
+const GOOD_HOURS = ['晨 7–9', '巳 9–11', '午 11–13', '申 15–17', '酉 17–19', '戌 19–21'];
+
 /**
  * 星座 + 四维星级。
  * @param {{year:number, month:number, day:number, hour?:number|null, minute?:number}} input 公历日期（可带时刻）
@@ -162,8 +206,19 @@ export function buildStar(input) {
 
   const dims = ['事业', '感情', '财运', '健康'].map((k, i) => {
     const stars = (daySeed(year, month, day, i + 1) % 5) + 1;
-    return { name: k, stars };
+    const tbl = DIM_TEXT[k] || {};
+    return { name: k, stars, text: tbl[stars] || '' };
   });
+
+  // 周运：按 ISO 周一所在周派生周种子，一周内同一星座结果一致
+  const dayJd = partsToJd({ year, month, day, hour: 12, minute: 0 });
+  const weekSeed = daySeed(Math.floor(dayJd / 7), Math.floor(dayJd / 13), Math.floor(dayJd / 17), idx + 7);
+  const weekTier = WEEK_LEVELS[weekSeed % WEEK_LEVELS.length];
+  // 吉时：按日种子从 GOOD_HOURS 里确定性取两个（当日同结果）
+  const luckyHours = [
+    GOOD_HOURS[daySeed(year, month, day, 20) % GOOD_HOURS.length],
+    GOOD_HOURS[daySeed(year, month, day, 21) % GOOD_HOURS.length],
+  ];
 
   return {
     system: 'star',
@@ -199,7 +254,10 @@ export function buildStar(input) {
       dims,
       luckyColor: COLORS[daySeed(year, month, day, 10) % COLORS.length],
       luckyNumber: (daySeed(year, month, day, 11) % 9) + 1,
+      luckyHours,
+      week: weekTier,
     },
+    summary: `${sign.name}（${sign.element}·守护星${sign.planet}）今日四维：${dims.map((d) => `${d.name}${d.stars}星`).join('、')}；${dims[0].name}「${dims[0].text}」吉时 ${luckyHours.join('、')}，本周运「${weekTier.level}」${weekTier.text}`,
     sources: [
       '太阳视黄经：VSOP87B 截断级数（105 项）+ 岁差 + 章动主项 + 光行差，与二十四节气同一套算法',
       '宫界：黄经每 30° 换一宫，与十二中气同刻；换宫时刻按当地时区（1929 年前为北京地方平时）折算',

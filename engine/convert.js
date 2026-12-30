@@ -19,6 +19,50 @@ const MONTH_TEXT = ['正', '二', '三', '四', '五', '六', '七', '八', '九
 const DAY_TENS = ['初', '十', '廿'];
 const DAY_UNITS = ['十', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 
+/**
+ * 节假日补注（民俗提示，非官方放假日历）：
+ * 按农历日期识别传统节日（春节、元宵、端午、中秋、重阳、腊八、小年、除夕等），
+ * 按公历日期识别现代公历节（元旦、劳动节、国庆节等），
+ * 按节气交节当日识别二十四节气。
+ * 返回 [{name, kind, note?}]；kind ∈ 'lunar' | 'solar' | 'jieqi'；非节日返回 []。
+ */
+const LUNAR_FESTIVAL = [
+  { m: 1, d: 1, name: '春节' }, { m: 1, d: 15, name: '元宵节' },
+  { m: 2, d: 2, name: '龙抬头' },
+  { m: 3, d: 3, name: '上巳节' },
+  { m: 5, d: 5, name: '端午节' },
+  { m: 7, d: 7, name: '七夕' }, { m: 7, d: 15, name: '中元节' },
+  { m: 8, d: 15, name: '中秋节' },
+  { m: 9, d: 9, name: '重阳节' },
+  { m: 12, d: 8, name: '腊八节' }, { m: 12, d: 23, name: '小年' },
+];
+const SOLAR_FESTIVAL = [
+  { m: 1, d: 1, name: '元旦' }, { m: 5, d: 1, name: '劳动节' },
+  { m: 10, d: 1, name: '国庆节' },
+];
+
+function festivalAnnotations(lunar, solar, jieQi, laYueLength) {
+  const out = [];
+  const hit = LUNAR_FESTIVAL.find((f) => !lunar.isLeap && f.m === lunar.month && f.d === lunar.day);
+  if (hit) out.push({ name: hit.name, kind: 'lunar' });
+  // 除夕：腊月（非闰）最后一天
+  if (!lunar.isLeap && lunar.month === 12 && laYueLength > 0 && lunar.day === laYueLength) {
+    out.push({ name: '除夕', kind: 'lunar' });
+  }
+  const sHit = SOLAR_FESTIVAL.find((f) => f.m === solar.month && f.d === solar.day);
+  if (sHit) out.push({ name: sHit.name, kind: 'solar' });
+  // 二十四节气：交节当日
+  const jq = jieQi && jieQi.prev;
+  if (jq && jq.name && jq.date === solarText(solar)) {
+    out.push({ name: jq.name, kind: 'jieqi', note: '交节当日' });
+  }
+  return out;
+}
+
+function solarText(solar) {
+  return `${solar.year}-${String(solar.month).padStart(2, '0')}-${String(solar.day).padStart(2, '0')}`;
+}
+
 function dayText(day) {
   if (day === 10) return '初十';
   if (day === 20) return '二十';
@@ -116,24 +160,33 @@ export function buildConvert(input) {
 
   const a = buildAlmanac(solar);
   const jdn = toJDN(solar.year, solar.month, solar.day);
-  const solarText = `${solar.year}-${String(solar.month).padStart(2, '0')}-${String(solar.day).padStart(2, '0')}`;
+  const solarText2 = solarText(solar);
+  // 腊月（非闰）长度：用于判断「除夕」。solar2lunar 与 lunar2solar 都能拿到农历年。
+  const months12 = lunarMonths(lunar.lunarYear);
+  const laYue = months12.find((x) => x.month === 12 && !x.isLeap);
+  const laYueLength = laYue ? laYue.length : 0;
+  const holidays = festivalAnnotations(lunar, solar, a.jieQi, laYueLength);
+  const lunarTextStr = lunarText(lunar.lunarYear, lunar.month, lunar.day, lunar.isLeap);
   return {
     system: 'convert',
     meta: {
       mode,
-      solarDate: solarText,
+      solarDate: solarText2,
       weekday: `星期${WEEK[(jdn + 1) % 7]}`,
       ...(note ? { note } : {}),
+      ...(holidays.length ? { festival: holidays.map((h) => h.name).join('、') } : {}),
       scope: '公农历互转按本地定朔历（1600–2400）；农历闰月须显式指定，不自动猜同名月',
     },
-    solar: { year: solar.year, month: solar.month, day: solar.day, text: solarText },
+    solar: { year: solar.year, month: solar.month, day: solar.day, text: solarText2 },
     lunar: {
       year: lunar.lunarYear,
       month: lunar.month,
       day: lunar.day,
       isLeap: lunar.isLeap,
-      text: lunarText(lunar.lunarYear, lunar.month, lunar.day, lunar.isLeap),
+      text: lunarTextStr,
     },
+    ...(holidays.length ? { holidays } : {}),
+    summary: `${solarText2}（星期${WEEK[(jdn + 1) % 7]}）对应${lunarTextStr}${holidays.length ? `；今日为：${holidays.map((h) => h.name).join('、')}` : ''}。`,
     ganzhi: {
       year: a.ganzhi.year,
       month: a.ganzhi.month,

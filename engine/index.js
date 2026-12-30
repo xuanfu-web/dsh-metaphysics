@@ -21,7 +21,8 @@ import { crossCheck, crossText, crossSection } from './crosscheck.js';
 import { pastSignals, verifyFit } from './verify.js';
 import { buildRecord, normalizeMarks, recordSummary, reusable, marksFrom, themeGroupOf, recordFacts, toFactCase, exportCases, KIND_OF_GROUP } from './verify-record.js';
 import { rectifyBirth } from './rectify.js';
-import { buildAlmanac } from './almanac.js';
+import { buildAlmanac, monthOverview } from './almanac.js';
+import { buildAlmanacFull } from './almanac-full.js';
 import { buildZeri } from './zeri.js';
 import { buildChenggu } from './chenggu.js';
 import { buildXiaoliuren } from './xiaoliuren.js';
@@ -1716,7 +1717,20 @@ function computeRaw(args = {}) {
   }
   if (system === 'almanac') {
     const dt = parseDateTime(args.datetime);
-    const result = buildAlmanac({ year: dt.year, month: dt.month, day: dt.day });
+    const input = { year: dt.year, month: dt.month, day: dt.day };
+    // 引擎端优先走增强层（吉神凶煞/彭祖百忌/节假日/民俗节日）；
+    // lunar-javascript 不可用（如浏览器端降级路径）时退回通行简表口径。
+    let result;
+    try {
+      result = buildAlmanacFull(input);
+    } catch {
+      result = buildAlmanac(input);
+    }
+    // 月视图（可选）：调用方传 monthGrid:true 时才附当月概览，默认单日查询不背这块
+    // 开销。monthOverview 是两端共有的轻量层，面板端据此渲染当月格子。
+    if (args.monthGrid) {
+      result = { ...result, monthGrid: monthOverview(dt.year, dt.month) };
+    }
     return { ...result, summary: almanacText(result) };
   }
   if (system === 'zeri') {
@@ -2009,6 +2023,22 @@ function almanacText(r) {
   const lucky = r.lucky ? `吉配生肖：六合${r.lucky.liuhe || '—'}　三合${(r.lucky.sanhe || []).join('、') || '—'}` : '';
   const nayin = r.nayin && r.nayin.day ? `日柱纳音：${r.nayin.day.name}` : '';
   const hours = (r.hours || []).map((h) => `${h.zhi}${h.ganZhi.slice(0, 1)}·${h.shen}${h.luck === '吉' ? '吉' : '凶'}`).join(' ');
+  // 时家值神行动倾向（almanac-full 与简表都带；黄道时辰给倾向短句，黑道时辰给宜避提醒）。
+  // 只在有 advice 时拼一行，措辞是「利 / 宜避」的参考，不作择日定论。
+  const hourAdvice = (r.hours || []).filter((h) => h.advice)
+    .map((h) => `${h.zhi}时·${h.advice}`).join('；');
+  // 增强字段（almanac-full 提供；简表路径没有这些字段，渲染时跳过）
+  const jiShen = r.jiShen && r.jiShen.length ? `吉神宜趋：${r.jiShen.join('、')}` : '';
+  const xiongSha = r.xiongSha && r.xiongSha.length ? `凶神宜忌：${r.xiongSha.join('、')}` : '';
+  const pengZu = r.pengZu && r.pengZu.length ? `彭祖百忌：${r.pengZu.join('　')}` : '';
+  const holiday = r.holiday
+    ? (r.holiday.status === '班'
+      ? `法定：${r.holiday.label}调休上班（${r.holiday.source === 'estimated' ? '预计' : '官方'}）`
+      : `法定：${r.holiday.label}放假第${r.holiday.dayIndex}天，共${r.holiday.totalDays}天（${r.holiday.source === 'estimated' ? '预计' : '官方'}）`)
+    : '';
+  const festivals = r.festivals && r.festivals.length
+    ? `民俗节日：${r.festivals.map((f) => `${f.name}（${f.custom}）`).join('；')}`
+    : '';
   return [
     `【黄历】${r.meta.date} ${r.meta.weekday}　${r.lunar.text}`,
     `干支：${g.year}年　${g.month}月　${g.day}日　属${g.shengXiao}`,
@@ -2017,9 +2047,15 @@ function almanacText(r) {
     [xiu, nayin, tai].filter(Boolean).join('　'),
     `宜：${r.yi.join('、')}`,
     `忌：${r.ji.join('、')}`,
+    jiShen,
+    xiongSha,
+    pengZu,
+    holiday,
+    festivals,
     pos,
     lucky,
     hours ? `时辰吉凶：${hours}` : '',
+    hourAdvice ? `时辰倾向：${hourAdvice}` : '',
     `节气：上一节 ${r.jieQi.prev ? `${r.jieQi.prev.name} ${r.jieQi.prev.date}` : '—'}${jq}`,
     r.dailyHexagram ? `每日一卦：${r.dailyHexagram.name}　${r.dailyHexagram.meaning || ''}` : '',
     `口径：${r.meta.scope}`,

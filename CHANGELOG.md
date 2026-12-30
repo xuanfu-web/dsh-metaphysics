@@ -1,3 +1,34 @@
+## 0.91.0（2026-12-30）
+
+### 黄历增强层
+
+- **逐日吉神宜趋与凶神宜忌**：引擎端接入 `engine/almanac-full.js`，在通行简表之上叠 `lunar-javascript` 同源的吉神、凶煞两列，简报里成行输出（2026-10-27：母仓、守日、天马 / 月建、小时、土府、白虎、阴位）。
+- **彭祖百忌、法定节假日与民俗节日**：日干与日支两段彭祖百忌随日柱给出；节假日按国办公告快照给放假/调休、第几天与共几天（2026-10-01 国庆节·休·共 7 天），民俗节日附习俗说明（2026-02-17 春节）；公告未公布的年份只给公历固定日粗估并标 `estimated`。
+- **节假日与民俗节日两端都有**：`festival-data.js` 与 `folk-festivals.js` 是纯查表，写入共享顺序并排进含黄历的五个分块，面板与离线页现在也能看到节假日、调休与民俗习俗；面板端仍不收录吉神宜趋 / 凶神宜忌 / 彭祖百忌，口径行如实写「未收录（仅引擎端提供）」。
+- **边界与守卫**：增强层本体只在引擎端，`SERVER_ONLY` 白名单 + 产物扫描 `lunar-javascript` 字样守着；分块结果按「简表投影」与源码对拍（剥掉吉神/凶煞/彭祖三字段后逐字节一致），差异写进 `docs/口径-DeepSeek派.md` 第六节。
+- **署名与预算**：`NOTICE` 补 lunar-javascript（MIT）与 dsh-almanac 数据的来源与许可；黄历渲染与共享数据落在 chart 块，按实测抬预算（126 → 130），bagua off 基线随之重生。
+
+### 黄历月视图与时辰倾向（方向2 + 方向3）
+
+- **当月月历概览**：引擎新增 `monthOverview(year, month)`（`engine/almanac.js`），逐日产出 `{ date, weekday, lunarText, holiday, festivals, term, zhiXing }`；almanac 参数新增 `monthGrid: true` 时在结果附 `monthGrid` 数组（根 index.js 的 OPTION_KEYS / SYSTEM_PARAMS / OPTION_HINTS 与 schema-budget / guard-inputs 测试同步登记）。
+- **面板月视图**：`panel-kit.js` 的 almanac 卡片在节气行前插入 `.mp-al-month` 网格——休（法定假）红、班（调休）黄、周末灰、节气描边；每格 title 带完整日期、农历、建除、休班、习俗与节气。面板端 `app.js` 组装参数时自动给 almanac 加 `monthGrid: true`。
+- **时辰倾向（方向3）**：12 值神配行动短句（`TIAN_SHEN_ADVICE`，黄道「利…」/黑道「宜避…」），引擎端每个 hours 元素附 `advice`，简报在时刻吉凶行后输出「时辰倾向」；面板 hours 卡片 hover 显示对应建议。
+- **门禁与预算**：入口 raw cap 抬 410 → 414（`chunks.test.mjs` 注释登记）；theme 硬编码色清零（badge 用 `--quan/--ji/--warn` + `--on-accent`）；bagua off 基线重生（2 个 almanac case 补 `hours[].advice`）；离线页 `命理排盘.html` 重建。全量 269/269 个测试文件通过。
+
+### 五子功能增强层（小六壬·时辰场景 / 星座·每日分层 / 择日·事件速查 / 公农历·节假日补注 / 梅花·四层解卦）
+
+- **小六壬·时辰/场景速断**：`engine/xiaoliuren.js` 结果新增 `scenes`（按所问场景给一句白话）、`timingHint`（何时问最清）、`hourWeight`（时辰偏倚，仅时间起课，报数起课为 `null`）；`summary` 改为「结果 + 所问场景 + 时辰」三段。
+- **星座·每日运势分层**：`engine/star.js` 四维（事业/感情/财运/健康）各加一句白话话术（`DIM_TEXT` 五档，随星级派生），`daily` 新增 `luckyHours`（日种子取两个吉时段）与 `week`（周种子五档周运）；`summary` 把四维星数、话术、吉时、周运排进一段。话术随盘走且同日同结果，星级仍是哈希娱乐项。
+- **择日·事件导向速查**：`engine/zeri.js` 每日行附当日吉时（黄历 `hours` 吉时辰前三个），只给一天时附 `quickVerdict`（一句话结论 + 吉时）；面板候选比较卡加「吉时」列（`src/panel-kit.js`）。
+- **公农历转换·节假日补注**：`engine/convert.js` 新增 `festivalAnnotations`（农历十五节 + 除夕「腊月非闰最后一天」+ 公历元旦/劳动/国庆 + 节气当日），命中时 `summary` 附「今日为：春节」并给 `holidays` 数组。
+- **梅花·解卦层级**：`engine/meihua.js` 新增 `reading` 四层——`layer1` 体用（按 `rel.level` 四档白话）、`layer2` 本卦/变卦（`bianDir`）、`layer3` 互卦、`layer4` 爻动白话（六爻各一句）。
+- **面板卡片化与联动**：`panel-kit.js` 给小六壬/星座/公农历新增专属速查卡（`xiaoliurenHTML` 场景+起卦时机+时辰权重、`starHTML` 四维话术+吉时+周运、`convertHTML` 双向转换+节假日/习俗），替代原先纯文本 `summary` 倾倒；择日候选卡加「看黄历月视图」按钮（`data-go-almanac`，`app.js` 委托切到 almanac tab 并把最优日期带过去）；`app.js` 分派相应扩展，`test/panel-chart-first.test.mjs` 分支数 19→22、渲染器 23→26。
+- **门禁与基线**：`test/tools.test.mjs` 星座块旧断言「只给星级不给话术」随用户口径更新为「每维带白话话术 + 吉时与周运 + 话术随盘走」；`chunk-budget.json` 定向抬 convert 34→37、liuyao 34→38、xiaoliuren 34→39（新增功能文案，删字对 gzip 是反效果，见文档记录）；bagua off 基线重生（9 个 case：meihua 2 / zeri 2 / xiaoliuren 2 / star 1 / convert 2）；离线页 `命理排盘.html` 重建。全量 269/269 个测试文件通过。口径记录见 `docs/口径-DeepSeek派.md` 第七节。
+
+### DSH 0.4.0-rc.2 适配声明
+
+- **兼容声明**：`engines.dsh` 上界从 `<0.4.0` 提到 `<0.5.0`，`dshReleases` 增加 `0.4.0-rc.2: compatible`，`dshOperations` 记录 `install / start / uninstall` 三项均通过。
+- **隔离安装回归**：用 rc.2 自带 CLI（`resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-desktop-host\lib\cli.js`，新版入口已取代旧 `lib\bin.js`）与打包 pnpm 11.28.5，在临时 `DSH_HOME` 的 `e2e` profile 中安装 `link:` 包，退出码 0，`+ dsh-metaphysics 0.90.10`；`--dump-config` 中 `id: metaphysics` 恰好一项。卸载退出码 0，依赖与 bundle 项消失。逐项证据追加在 `docs/store-evidence.md`。
 ## 0.90.10（2026-12-25）
 
 ### DSH 0.3.0-rc.5 适配复核

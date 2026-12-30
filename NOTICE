@@ -42,3 +42,16 @@ MIT 许可，版权行 "Copyright (c) 2026 dsh-metaphysics contributors" 原样�
 许可
 ----
   MIT（见 LICENSE）。分发时请保留本 NOTICE 与 LICENSE。
+
+第三方依赖与数据（2026-12-30 起）
+----------------------------------
+  * lunar-javascript（6tail，MIT）：黄历引擎端增强层 `engine/almanac-full.js` 用它取逐日
+    吉神宜趋 / 凶神宜忌 / 彭祖百忌。它只在引擎端加载，不进任何浏览器分块，
+    由 tools/check-bundle.mjs 的 SERVER_ONLY 断言守住。
+  * dsh-almanac（shuxidemosheng，MIT）：`engine/festival-data.js`（法定节假日与调休）
+    与 `engine/folk-festivals.js`（民俗节日习俗）依其 MIT 许可复制、修改、再分发，
+    两份文件头部保留原版权声明；程序内 `sources` 字段同时注明来源。
+    这两份是纯查表数据，引擎端与浏览器端（面板 / 离线页）共用。
+    致谢与知会措辞见 `docs/dsh-almanac-attribution.md`。
+  * 法定节假日本身源自国务院办公厅公告（公有领域），民俗习俗为通识性描述；
+    公告未发布的年份只给公历固定日的粗估，并在结果里标 `estimated`。

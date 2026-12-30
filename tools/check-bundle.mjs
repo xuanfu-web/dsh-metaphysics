@@ -19,6 +19,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { assemble, assembleEntry, assembleChunk, assembleShared, minifyBundle, CHUNKS, SHARED_CHUNK_FILE, SHARED_TIER_FILE, SHARED_TIERS, MODULE_ORDER as ORDER } from './build-client.mjs';
+import { ENTRY_GZIP_CAP } from './entry-budget.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -282,9 +283,13 @@ try {
 // 2026-12-06：外层松档 180KB 收回，与 test/css-strip.test.mjs 实际执行的 139KB 统一为单一口径。
 // 2026-12-07：撤掉「余量 ≥10KB」这条硬线（它把 cap 减 10KB 又写成一条断言，等于用规则保护规则；
 // 这几轮「为了守住离上限 10KB，就把上限抬 1KB」的循环就是它逼出来的）。体积只留两件：
-// ① 绝对上限（本文件的 ENTRY_GZIP_CAP，一个数说了算）；② 结构性守卫（引擎不许进入口，由
-// client-bundle.test.mjs 锁）。距上限只剩 8KB 时这里仍会有提示，但不判失败。
-const ENTRY_GZIP_CAP = 139 * 1024;
+// ① 绝对上限；② 结构性守卫（引擎不许进入口）。
+// 2026-12-29：139 → 180KB。数搬到 tools/entry-budget.mjs，闸与测试共读一份（此前两处各写死
+// 139，改一处必红另一处）。同时把「结构性守卫」从注释里的说法改成真断言：入口白名单在
+// entry-budget，引擎不许出现在入口产物里由 test/entry-structure.test.mjs 逐模块抽查——
+// 以前这里写着「由 client-bundle.test.mjs 锁」，可那个文件只有一条体积断言，没有白名单。
+// 放宽的理由：入口由本地宿主从磁盘读，不经网络，130 → 180KB 只多几毫秒冷解析；紧上限换来的
+// 是「每次加界面都抬 1KB」的成本，不是任何用户价值。分块预算（chunk-budget.json）不动。
 const entryGzip = zlib.gzipSync(Buffer.from(raw, 'utf8')).length;
 if (entryGzip >= ENTRY_GZIP_CAP) problems.push(`client.js gzip ${Math.round(entryGzip / 1024)}KB 超出 ${Math.round(ENTRY_GZIP_CAP / 1024)}KB 预算`);
 if (entryGzip < ENTRY_GZIP_CAP) {
@@ -303,6 +308,12 @@ if (chunksGzip > CHUNKS_TOTAL_GZIP_CAP) {
 // 不报错，只在结果里静默少一块内容（新加数据表时最容易踩）。
 // 分块缺依赖不能一概而论（index 跨体系引用、interpret 引用 liuyao 都是故意落空的），
 // 所以这里只锁全局顺序这一条硬事实。
+//
+// 例外：引擎端专用模块（2026-12-30）。almanac-full 依赖 lunar-javascript，浏览器分块装不上，
+// 所以它不进 ORDER、也不进任何分块；index.js 对它的静态 import 在打包时按现有规则落成 undefined，
+// 调用方用 try/catch 退回简表。白名单是显式的——写错名字或真的漏登记别的模块，仍会报红。
+// 节假日（festival-data）与民俗节日（folk-festivals）是纯查表数据，两端都有，不在白名单里。
+const SERVER_ONLY = new Set(['almanac-full']);
 const IMPORT_RE = /^import\s*\{([\s\S]*?)\}\s*from\s*'\.\/([a-z-]+)\.js';?/gm;
 const rankOf = new Map(ORDER.map((n, i) => [n, i]));
 for (const name of ORDER) {
@@ -310,9 +321,29 @@ for (const name of ORDER) {
   for (const m of src.matchAll(IMPORT_RE)) {
     const dep = m[2];
     const ri = rankOf.get(dep);
-    if (ri === undefined) { problems.push(`${name}.js 引用了未登记的模块 ./${dep}.js（ORDER 里没有）`); continue; }
+    if (ri === undefined) {
+      if (SERVER_ONLY.has(dep)) continue;
+      problems.push(`${name}.js 引用了未登记的模块 ./${dep}.js（ORDER 里没有）`);
+      continue;
+    }
     if (ri < rankOf.get(name)) continue;
     problems.push(`模块顺序倒置：${name}.js 依赖 ${dep}.js，但 ORDER 里 ${dep} 排在 ${name} 之后或同位——分块里会取到 undefined`);
+  }
+}
+
+// 引擎端专用模块不许被排进任何分块（排进去就等于把 lunar-javascript 塞进浏览器）
+for (const [chunkName, def] of Object.entries(CHUNKS)) {
+  for (const mod of def.modules || []) {
+    if (SERVER_ONLY.has(mod)) {
+      problems.push(`引擎端专用模块 ${mod}.js 被排进了 ${chunkName} 分块（浏览器端没有 lunar-javascript）`);
+    }
+  }
+}
+// 产物里出现 lunar-javascript 的字样，就说明增强层漏进了浏览器产物
+for (const f of fs.readdirSync(root).filter((x) => /^client\..+\.js$/.test(x))) {
+  const txt = fs.readFileSync(path.join(root, f), 'utf8');
+  if (txt.includes('lunar-javascript')) {
+    problems.push(`${f} 里出现了 lunar-javascript 引用——引擎端增强层漏进了浏览器分块`);
   }
 }
 

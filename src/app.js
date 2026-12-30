@@ -940,6 +940,9 @@ function chartHTML(result) {
               : result.kind === 'wuyunliuqi' ? PP.wuyunliuqiHTML(result.r)
               : result.kind === 'taiyi' ? PP.taiyiHTML(result.r)
               : result.kind === 'fengshui' ? PP.fengshuiHTML(result.r)
+              : result.kind === 'xiaoliuren' ? PP.xiaoliurenHTML(result.r)
+              : result.kind === 'star' ? PP.starHTML(result.r)
+              : result.kind === 'convert' ? PP.convertHTML(result.r)
               : PP.quickHTML(result.r);
 
   // 各体系渲染器都把「先说结论」方框摆在盘面前面（panel-kit 侧这么设计，测试也钉着）；
@@ -1276,6 +1279,9 @@ function App() {
           ? (dt && dt.time ? `${dt.date}T${dt.time}` : dt.date)
           : datetime;
       }
+      // 黄历同时要当月月历（引擎端 monthGrid 可选）：面板一进来就把当月概览算好，
+      // 免得用户想扫一眼整月还得另起一次查询。其他体系不需要这块额外开销。
+      if (k === 'almanac') args.monthGrid = true;
       // 星座的出生地只用来解上升点，本地城市表就够，不联网 geocode：
       // 星盘不像八字那样要真太阳时，城市级经度差一分钟以内不影响宫头到度。
       if (k === 'star' && addressV.trim()) {
@@ -1944,6 +1950,14 @@ STATS.cacheHits++;
     if (askCopyBtn) { copyAskPrompt(); return; }
     const traceBack = e.target && e.target.closest ? e.target.closest('[data-trace-close]') : null;
     if (traceBack) { traceClose(); return; }
+    const goAlmanac = e.target && e.target.closest ? e.target.closest('[data-go-almanac]') : null;
+    if (goAlmanac) {
+      // 择日→黄历月视图联动：把候选最优日带过去，date 是各 date tab 共享状态。
+      const d = goAlmanac.getAttribute('data-go-almanac-date');
+      if (d) setDate(d);
+      setTab('almanac');
+      return;
+    }
     const head = e.target && e.target.closest ? e.target.closest('.mp-it-head') : null;
     if (!head) return;
     const box = head.closest('.mp-it');

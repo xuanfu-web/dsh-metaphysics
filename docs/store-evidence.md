@@ -3,7 +3,7 @@
 `package.json` 当前声明：
 
 ```json
-"engines": { "node": ">=18", "dsh": ">=0.2.2-alpha.2 <0.4.0" },
+"engines": { "node": ">=18", "dsh": ">=0.2.2-alpha.2 <0.5.0" },
 "dsh": {
   "compatibility": {
     "dshReleases": {
@@ -13,7 +13,8 @@
       "0.2.2-rc.5": "unknown",
       "0.3.0-rc.2": "unknown",
       "0.3.0-rc.4": "compatible",
-      "0.3.0-rc.5": "compatible"
+      "0.3.0-rc.5": "compatible",
+      "0.4.0-rc.2": "compatible"
     },
     "dshOperations": {
       "0.2.2-rc.5": {
@@ -27,6 +28,11 @@
         "uninstall": "passed"
       },
       "0.3.0-rc.5": {
+        "install": "passed",
+        "start": "passed",
+        "uninstall": "passed"
+      },
+      "0.4.0-rc.2": {
         "install": "passed",
         "start": "passed",
         "uninstall": "passed"
@@ -206,3 +212,88 @@ about 5.7 MiB, leaving roughly 2.6 MiB of headroom.
 For the record, `.md` files are not matched by the scanner's `SCANNABLE_SOURCE`
 pattern and never counted against this budget; `.js`, `.html`, `.json` and
 `.yml` are.
+
+
+## 0.4.0-rc.2 — 2026-12-30
+
+### 环境与测试对象
+
+- Windows 11 x64，DeepSeek Harness **0.4.0-rc.2**（`dsh --version` 返回该版本，
+  运行中的桌面进程与打包宿主包一致）。
+- 打包的 pnpm **11.28.5**。测试对象为当前工作区的 `metaphysics-bundle`
+  （源码版 `0.90.10`），用 `link:` 装入临时 profile。
+- 隔离测试使用 `%TEMP%` 下新建的 `DSH_HOME` 和 `e2e` profile；运行中的
+  `desktop` profile 只用于实际调用已加载的工具，没有为测试改写它。
+
+### start — passed
+
+当前桌面运行时（0.4.0-rc.2）已加载工作区包，`metaphysics_chart` /
+`metaphysics_help` 实际执行链路走通（本轮在运行中的 desktop profile 直接
+调用 almanac 并验证 monthGrid 月视图输出）。工具注册与执行通过。
+
+### install — passed
+
+用 rc.2 宿主可执行文件以 `ELECTRON_RUN_AS_NODE=1` 运行
+`<DSH_INSTALL_DIR>\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh-desktop-host\lib\cli.js`
+（新版 CLI 入口；旧版 `lib\bin.js` 已不在 asar 中）：
+
+```
+dsh plugin --profile e2e add <metaphysics-bundle>
+```
+
+退出码 0。输出含 `+ dsh-metaphysics 0.90.10 <- ..\..\Documents\...\metaphysics-bundle`
+与 `Done in 343ms using pnpm v11.28.5`。随后 `--profile e2e --dump-config`
+中 `# == dsh-metaphysics / - id: metaphysics` 恰好出现一次。
+
+### uninstall — passed
+
+```
+dsh plugin --profile e2e remove dsh-metaphysics
+```
+
+退出码 0，输出 `Done in 339ms using pnpm v11.28.5`；依赖与 bundle 项消失。
+卸载后 profile 回到不含 metaphysics 的配置。
+
+---
+
+## 五子功能增强层证据（2026-12-30）
+
+### 引擎层冒烟（Agent 端 node 直调五个体系）
+
+```
+star    : 摩羯座（土象·守护星土星）今日四维：事业4星、感情1星、财运4星、健康3星；
+          事业「有推进的窗口，抓住一两个关键节点，主动一点。」吉时 晨 7–9、午 11–13，本周运「平稳」…
+zeri-1d: 「签约」2026-12-30（星期三）：推荐，吉时 子时、丑时、辰时。卷十作 上吉（吉足胜凶，从宜不从忌）…
+zeri-5d: 「搬家」择日 2026-12-30 起 5 天：推荐 1 天（2026-12-30）、可用 0 天、回避 3 天。
+convert : 2026-02-17（星期二）对应农历2026年正月初一；今日为：春节。
+xlr     : 小六壬得「小吉」（吉）…你所问「感情」…时辰：巳时·近午，阳气正盛，宜果断
+meihua  : 数字起卦：3 / 5。得火风鼎，动在四爻；体用小凶…由火风鼎变为山风蛊…
+```
+
+五引擎各自产出完整 summary 字符串，quick 面板直接显示。
+
+### 门禁全绿
+
+- `tools/test-all.mjs`：269/269 个测试文件通过（20.7s，6 路并发）。
+- `tools/check-bundle.mjs`：单块硬顶 200KB / 每块预算 25 份，分块 25 个，与源码一致。
+- `tools/check-assertions.mjs`：269 个文件 23625 条 PASS（基线 23368）。
+- `tools/check-patterns.mjs`：126 个文件约定检查 + 699 个文件凭据扫描通过。
+- `tools/check-verification.mjs` / `check-eol` / `check-html-sinks` / `check-perf`：全部通过。
+
+### 预算定向抬升（chunk-budget.json）
+
+convert 34→37、liuyao 34→38、xiaoliuren 34→39：新增功能文案（节假日表 / 梅花四层解卦 / 小六壬场景速断），删字对 gzip 是反效果（前几轮已验证），故按实测 +8% 抬，理由记入 `_doc`。
+
+### bagua off 基线重生
+
+9 个 case 随引擎变化：meihua 2 / zeri 2 / xiaoliuren 2 / star 1 / convert 2。用测试自身 `stable`（删 handle/shortId/revision/brief、抹 schools.school、castAt/asOf 抹成日期、Jd 取整、折叠相邻重复文案）重算 49 组写入 `test/fixtures/bagua/off-baseline.json`。
+
+### 面板
+
+`src/panel-kit.js` 择日候选比较卡加「吉时」列（`mp-zr-lucky`），随 client.js 发布；其余四体系 + 择日单日走通用 quickHTML 显示 `summary`。`client.js` 已重建含 `mp-zr-lucky`。
+
+### 面板卡片化与联动（五子功能第二层）
+
+- `panel-kit.js` 新增三个专属速查卡：`xiaoliurenHTML`（场景白话 + 起卦时机 + 时辰权重）、`starHTML`（四维话术 + 当日吉时 + 本周运）、`convertHTML`（公历/农历双栏 + 节假日 + 习俗），替代原先 `quickHTML` 纯文本 `summary` 倾倒；`app.js` 分派加 `xiaoliuren/star/convert` 三分支，`test/panel-chart-first.test.mjs` 分支数 19→22、渲染器 23→26。
+- 择日候选卡加「看黄历月视图」按钮（`data-go-almanac` + `data-go-almanac-date`），`app.js` 全局点击委托捕获后 `setTab('almanac')` + `setDate(最优日)`，把候选最优日带进黄历月视图，date 为各 date tab 共享状态。
+- 门禁：`check-bundle`（client.js 444KB/gzip 132KB/25 分块/单块硬顶 200KB）、`check-eol`、`check-verification`、`check-html-sinks`、`check-perf`、`check-patterns` 全绿；全量 269/269 测试文件通过。

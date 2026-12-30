@@ -17,7 +17,30 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
   ok('黄历：建除为建日', a.zhiXing === '建', a.zhiXing);
   ok('黄历：冲煞为冲龙', a.chong.shengXiao === '龙' && /冲龙/.test(a.chong.text), a.chong.text);
   ok('黄历：宜忌都是数组且非空', Array.isArray(a.yi) && a.yi.length > 0 && Array.isArray(a.ji) && a.ji.length > 0);
-  ok('黄历：把「不是全量黄历」写进口径', /未收录/.test(a.meta.scope), a.meta.scope);
+  // 2026-12-30：引擎端接了 almanac-full 增强层，口径由「未收录」改成「已收录」；
+  // 浏览器分块仍是简表（「未收录」那一版由 chunks.test 的分块路径守着）。
+  ok('黄历：引擎端口径写明已收录且仍是简表口径', /已收录/.test(a.meta.scope) && /简表/.test(a.meta.scope), a.meta.scope);
+  ok('黄历：增强字段齐全（吉神宜趋 / 凶神宜忌 / 彭祖百忌）',
+    Array.isArray(a.jiShen) && a.jiShen.length > 0
+    && Array.isArray(a.xiongSha) && a.xiongSha.length > 0
+    && Array.isArray(a.pengZu) && a.pengZu.length === 2,
+    `${(a.jiShen || []).length}/${(a.xiongSha || []).length}/${(a.pengZu || []).length}`);
+  ok('黄历：来源里列明 lunar-javascript 与节假日数据',
+    (a.sources || []).some((s) => /lunar-javascript/.test(s)),
+    (a.sources || []).slice(-2).join(' | '));
+  ok('黄历：简报里带吉神与彭祖这两行',
+    /吉神宜趋/.test(a.summary) && /彭祖百忌/.test(a.summary),
+    a.summary.split('\n').filter((l) => /吉神宜趋|彭祖百忌/.test(l)).join(' / '));
+  // 节假日与民俗节日：取已公布年份的固定日，不做区间断言
+  const nationalDay = compute({ system: 'almanac', datetime: '2026-10-01' });
+  ok('黄历：国庆当天认出法定节假日与调休天数',
+    nationalDay.holiday && nationalDay.holiday.label === '国庆节'
+    && nationalDay.holiday.status === '休' && nationalDay.holiday.totalDays === 7,
+    nationalDay.holiday && `${nationalDay.holiday.label}/${nationalDay.holiday.status}/${nationalDay.holiday.totalDays}天`);
+  const springFest = compute({ system: 'almanac', datetime: '2026-02-17' });
+  ok('黄历：春节当天带民俗节日与习俗',
+    Array.isArray(springFest.festivals) && springFest.festivals.some((f) => f.name === '春节' && f.custom.length > 6),
+    springFest.festivals && springFest.festivals.map((f) => f.name).join(','));
   const again = compute({ system: 'almanac', datetime: '2026-10-27' });
   ok('黄历：同日同卦（确定性）', again.dailyHexagram.name === a.dailyHexagram.name, a.dailyHexagram.name);
   const lichun = compute({ system: 'almanac', datetime: '2024-02-10' }); // 春节，已过立春
@@ -126,9 +149,13 @@ const read = (p) => fs.readFileSync(new URL(p, ROOT), 'utf8');
   const b = compute({ system: 'star', datetime: '2026-10-27' });
   ok('星座：同日同结果', a.daily.luckyNumber === b.daily.luckyNumber
     && a.daily.dims.map((d) => d.stars).join() === b.daily.dims.map((d) => d.stars).join());
-  // 0.90.2 按用户口径：卡上只留星级，五档「顺风缓行」话术一个都不许回流
-  ok('星座：只给星级不给档位话术', !('tone' in a.daily) && a.daily.dims.every((d) => !('text' in d) && !('tip' in d)),
-    JSON.stringify(a.daily));
+  // 0.90.2 卡上只留星级；0.90.9+ 按用户口径开放「每日运势分层」：每维带一句话白话话术，
+  // 并加吉时与周运。星级字段保留，话术由星级派生（确定性，同日同盘同话术）。
+  ok('星座：每维带白话话术', a.daily.dims.length === 4 && a.daily.dims.every((d) => typeof d.text === 'string' && d.text.length > 4),
+    JSON.stringify(a.daily.dims));
+  ok('星座：带吉时与周运', Array.isArray(a.daily.luckyHours) && a.daily.luckyHours.length > 0
+    && a.daily.week && typeof a.daily.week.level === 'string', JSON.stringify({ luckyHours: a.daily.luckyHours, week: a.daily.week }));
+  ok('星座：话术随盘走且确定（同日同话术）', a.daily.dims.every((d) => d.text === compute({ system: 'star', datetime: '2026-10-27' }).daily.dims.find((x) => x.name === d.name).text));
   ok('星座：四项基调各 1–5 星', a.daily.dims.length === 4 && a.daily.dims.every((d) => d.stars >= 1 && d.stars <= 5));
   ok('星座：写明娱乐向', /娱乐/.test(a.disclaimer), a.disclaimer);
 }

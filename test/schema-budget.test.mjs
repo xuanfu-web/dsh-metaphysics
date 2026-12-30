@@ -130,7 +130,9 @@ const NEW_KEYS = ['no', 'except', 'baguaCard', 'baguaTopics', 'baguaYears', 'bag
   // 0.90.5 新增：紫微流派框（一次设满十六项）
   'school',
   // 起名知识增强新增：与同属 name 的 surname / givenName / limit 一样放在 options。
-  'style', 'fixed', 'nameLength'];
+  'style', 'fixed', 'nameLength',
+  // 黄历月视图新增：monthGrid 附当月月历概览（almanac 专用，放 options）。
+  'monthGrid'];
 ok('新增参数都在 options 里且带说明', NEW_KEYS.every((k) => optionKeys.includes(k)
   && typeof props.options.properties[k].description === 'string'
   && props.options.properties[k].description.length >= 12), NEW_KEYS.join(','));

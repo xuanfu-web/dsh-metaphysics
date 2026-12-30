@@ -3,11 +3,12 @@
 // 提供：农历日期、年/月/日干支（年按立春界，另列春节界生肖）、节气、建除十二神、
 // 冲煞（冲什么生肖 / 煞在何方）、财神与喜神方位、建除简表宜忌、每日一卦。
 //
-// 诚实边界：本插件不依赖 lunar-javascript；逐日全量吉神凶煞与彭祖百忌未收录——
-// 输出里如实标注「未收录」，不臆造。值日十二神、二十八宿、胎神、吉神方位按通行表收录
-// （见返回值的 scope）。宜忌只按「建除十二神」通行简表给出（传统择日的第一层判据），
-// 不是逐日全量黄历。
+// 诚实边界：宜忌只按「建除十二神」通行简表给出（传统择日的第一层判据），不是逐日全量黄历；
+// 逐日吉神宜趋 / 凶神宜忌 / 彭祖百忌只在引擎端增强层（almanac-full.js）提供，浏览器端不收录——
+// 输出里如实标注，不臆造。法定节假日与调休、民俗节日习俗是纯查表，两端都有。
 import { solarToLunar } from './lunar.js';
+import { holidayOf, announcedYears } from './festival-data.js';
+import { folkFestivalsOf } from './folk-festivals.js';
 import { nayinOf } from './nayin.js';
 import {
   toJDN, fromJDN, dayGanzhiIndex, ganzhiName, termWindow, termInstantJd, STEMS, BRANCHES, TERM_NAMES,
@@ -99,6 +100,27 @@ export const TIAN_SHEN_TYPE = {
   青龙: '黄道', 明堂: '黄道', 金匮: '黄道', 天德: '黄道', 玉堂: '黄道', 司命: '黄道',
   天刑: '黑道', 朱雀: '黑道', 白虎: '黑道', 天牢: '黑道', 玄武: '黑道', 勾陈: '黑道',
 };
+
+/**
+ * 时家值神的行动倾向短句（参考，不作择日定论）。
+ * 黄道诸神给「利…」的倾向，黑道诸神给「宜避…」的提醒——都是时辰层面的
+ * 民俗参考，不是对某件具体事情的结论；具体办什么仍要结合当天建除与所问事项。
+ * 措辞刻意用「利 / 宜避」，不写「吉 / 凶 / 宜做某件事」，避免被当成定论。
+ */
+export const TIAN_SHEN_ADVICE = {
+  青龙: '利动身、开业、会友',
+  明堂: '利签约、求名、见贵',
+  金匮: '利理财、置产、纳财',
+  天德: '利祈福、嫁娶、修造',
+  玉堂: '利文书、就学、谋划',
+  司命: '利祭祀、安床、求嗣',
+  天刑: '宜避诉讼、勿动刑责',
+  朱雀: '宜避口舌、慎写文书',
+  白虎: '宜避动土、防血光',
+  天牢: '宜避求官、防是非缠身',
+  玄武: '宜防盗失、慎远行',
+  勾陈: '宜缓决断、防拖延反复',
+};
 /** 十二神起例：以月支（日家）或日支（时家）为锚的偏移。 */
 const TIAN_SHEN_OFFSET = { 子: 4, 丑: 2, 寅: 0, 卯: 10, 辰: 8, 巳: 6, 午: 4, 未: 2, 申: 0, 酉: 10, 戌: 8, 亥: 6 };
 
@@ -186,6 +208,34 @@ export function dailyHexagram(year, month, day) {
 /** 节气名（TERM_NAMES 与 termWindow 的 index 一一对应）。 */
 const termName = (t) => (t && (t.name || TERM_NAMES[t.index])) || '';
 
+/** 交节日的日序（黄历按日出版，交节当天即算新节）。 */
+const termDayIndex = (jd) => Math.floor(jd + 0.5);
+
+/**
+ * 农历月-日 → 民俗节日名。键与 folk-festivals.js 的习俗表逐字一致，只列通识节日；
+ * 闰月不列（与 lunar-javascript 的主表/次要表口径一致：2025–2027 三年逐日对拍无差异）。
+ */
+const FOLK_OF_LUNAR_DAY = {
+  '1-1': ['春节'], '1-4': ['接神日'], '1-7': ['人日'], '1-8': ['谷日', '顺星节'], '1-9': ['天日'], '1-10': ['地日'],
+  '1-15': ['元宵节'], '1-20': ['天穿节'], '1-25': ['填仓节'],
+  '2-1': ['中和节'], '2-2': ['龙头节'], '3-3': ['上巳节'], '5-5': ['端午节'],
+  '6-6': ['天贶节'], '6-24': ['观莲节'], '7-7': ['七夕节'], '7-15': ['中元节'], '7-22': ['财神节'], '7-29': ['地藏节'],
+  '8-15': ['中秋节'], '9-9': ['重阳节'], '10-1': ['寒衣节'], '10-15': ['下元节'],
+  '12-8': ['腊八节'], '12-16': ['尾牙'], '12-24': ['祭灶日'],
+};
+
+/** 当天的民俗节日（含习俗说明）；除夕按「次日为正月初一」判定，不猜月长。 */
+function folkFestivalsOn(year, month, day, lunar) {
+  if (lunar.isLeap) return [];
+  const names = (FOLK_OF_LUNAR_DAY[`${lunar.month}-${lunar.day}`] || []).slice();
+  if (lunar.month === 12) {
+    const t = new Date(Date.UTC(year, month - 1, day + 1));
+    const ny = solarToLunar(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+    if (ny.month === 1 && ny.day === 1 && !ny.isLeap) names.push('除夕');
+  }
+  return folkFestivalsOf(names);
+}
+
 /**
  * 黄历主函数。
  * @param {{year:number, month:number, day:number}} input 公历日期（必须真实存在）
@@ -203,7 +253,6 @@ export function buildAlmanac(input) {
   // 不比当天正午的时刻。用正午比时刻时，交节落在午后的那半年，整天还挂在上个月——
   // 每年 12 个「节」约一半在午后，等于每年约 6 天的月柱、建除、值日神全错。
   // 八字侧仍按精确到分的交节时刻判月柱（见 bazi.js），两者不共用这一层。
-  const termDayIndex = (jd) => Math.floor(jd + 0.5);
 
   // 年柱：立春界；同时给出春节界口径
   const lichunJd = termInstantJd(year, 2);
@@ -261,6 +310,7 @@ export function buildAlmanac(input) {
       shen: shen ? shen.name : null,
       type: shen ? shen.type : null,
       luck: shen ? shen.luck : null,
+      advice: shen ? TIAN_SHEN_ADVICE[shen.name] || null : null,
     };
   });
   const sanheGroup = sanheGroupOf(dayBranch)?.branches.join('') || '';
@@ -279,6 +329,9 @@ export function buildAlmanac(input) {
     caiShenFull: posOf(POS_CAI, dayGz.stem),
   };
   const lunarText = `农历${springGz.name}年${lunarMonthText(lunar.month, lunar.isLeap)}${dayText(lunar.day)}`;
+  const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const holiday = holidayOf(dateStr);
+  const festivals = folkFestivalsOn(year, month, day, lunar);
   const boundaryNote = yearGz.name !== springGz.name
     ? `年界：本条按立春界作${yearGz.name}年·属${SHENGXIAO[BRANCHES.indexOf(yearGz.branch)]}（命理排盘用）；春节界为${springGz.name}年·属${SHENGXIAO[BRANCHES.indexOf(springGz.branch)]}，两种都对，取用场合不同`
     : null;
@@ -289,7 +342,7 @@ export function buildAlmanac(input) {
       date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
       weekday: `星期${weekday}`,
       ...(boundaryNote ? { boundaryNote } : {}),
-      scope: '通行口径：宜忌按建除十二神简表；已收录值日十二神（黄道/黑道）、时辰吉凶、二十八宿、胎神、吉神方位、纳音、六合三合吉配；逐日全量吉神凶煞与彭祖百忌未收录',
+      scope: '通行口径：宜忌按建除十二神简表；已收录值日十二神（黄道/黑道）、时辰吉凶、二十八宿、胎神、吉神方位、纳音、六合三合吉配、法定节假日与调休、民俗节日习俗；逐日吉神宜趋 / 凶神宜忌与彭祖百忌未收录（仅引擎端提供）',
     },
     lunar: {
       year: springYear,
@@ -326,15 +379,68 @@ export function buildAlmanac(input) {
       sha: shaOf(dayBranch) ? `煞${shaOf(dayBranch)}` : null,
     },
     dailyHexagram: dailyHexagram(year, month, day),
+    ...(holiday ? { holiday } : {}),
+    ...(festivals.length ? { festivals } : {}),
+    holidayYears: announcedYears(),
     sources: [
       '农历与节气：本地天文历法（定朔 + 节气黄经）',
       '建除十二神与冲煞：传统通行口径',
       '值日/时家十二神（青龙…勾陈）、二十八宿、胎神、吉神方位：通行表',
+      '法定节假日与调休 / 民俗节日习俗：dsh-almanac（MIT 数据；节假日抄自国务院办公厅公告，未公布年份为粗估并标 estimated）',
       '宜忌：建除十二神通行简表（非逐日全量黄历）',
       '每日一卦：按公历日期确定性取卦（同日同卦）',
     ],
     disclaimer: '黄历为传统民俗口径的本地确定性计算；宜忌仅按建除简表，属娱乐参考，不构成择日结论。',
   };
+}
+
+/**
+ * 当月概览（月视图数据）：比 buildAlmanac 轻，只取月历格子需要的字段，
+ * 不重算时辰/值神/胎神/纳音/卦——那些是单日卡片的事，月视图用不到。
+ *
+ * 返回当月 1 日到最后一天（含该月节气当天）：date / weekday / lunarText /
+ * holiday（法定假休班，同单日口径）/ festivals（民俗节日+习俗）/ term（当天交节
+ * 则为 {name}，否则 null）/ zhiXing（建除）。逐格数据都来自单日口径同源，两端共有。
+ *
+ * @param {number} year 公历年份
+ * @param {number} month 1–12
+ */
+export function monthOverview(year, month) {
+  const total = daysInMonth(year, month);
+  const jieTerms = termWindow(year, { jieOnly: true });
+  const rows = [];
+  for (let day = 1; day <= total; day++) {
+    const jdn = toJDN(year, month, day);
+    const lunar = solarToLunar(year, month, day);
+    const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const holiday = holidayOf(dateStr);
+    const festivals = folkFestivalsOn(year, month, day, lunar);
+    let term = null;
+    for (const t of jieTerms) {
+      if (termDayIndex(t.jd) === jdn) { term = { name: termName(t.index) }; break; }
+    }
+    const monthBranchIdx = ((2 + ((prevJieOf(jieTerms, jdn) - 2) / 2)) % 12 + 12) % 12;
+    const dayGz = ganzhiName(dayGanzhiIndex(jdn));
+    rows.push({
+      date: dateStr,
+      weekday: '日一二三四五六'[(jdn + 1) % 7],
+      lunarText: lunarMonthText(lunar.month, lunar.isLeap) + dayText(lunar.day),
+      ...(holiday ? { holiday } : {}),
+      ...(festivals.length ? { festivals } : {}),
+      ...(term ? { term } : {}),
+      zhiXing: zhixingOf(dayGz.branch, BRANCHES[monthBranchIdx]),
+    });
+  }
+  return rows;
+}
+
+/** 返回「日序 ≤ jdn」的最近交节 index（节，不含中气）；无则回落到小寒 index=1。 */
+function prevJieOf(jieTerms, jdn) {
+  let prev = 1;
+  for (const t of jieTerms) {
+    if (termDayIndex(t.jd) <= jdn) prev = t.index; else break;
+  }
+  return prev;
 }
 
 /** 由月干序与月支序求六十甲子序（同旬组合必然存在）。 */
