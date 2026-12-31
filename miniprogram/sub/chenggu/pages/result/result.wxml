@@ -412,6 +412,111 @@
         </view>
       </block>
 
+      <!-- 双盘对比 + 逐项对照解读（仅八字） -->
+      <view class="card cmp-card" wx:if="{{canCompare}}">
+        <view class="cmp-hd">
+          <view class="cmp-title">双盘对比</view>
+          <view class="cmp-tagline">机械口径 · 不下合婚断语</view>
+        </view>
+        <view class="cmp-sub">填另一人的生辰，并排看两个八字的差异与互补</view>
+        <view class="cmp-form">
+          <view class="cmp-field cmp-field-date">
+            <text class="cmp-lbl">对方生辰</text>
+            <input class="cmp-inp" value="{{cmp.date}}" data-field="date" bindinput="onCmpInput" placeholder="1995-01-01" maxlength="10" />
+          </view>
+          <view class="cmp-field cmp-field-time">
+            <text class="cmp-lbl">时刻</text>
+            <input class="cmp-inp" value="{{cmp.time}}" data-field="time" bindinput="onCmpInput" placeholder="09:30" maxlength="5" />
+          </view>
+          <view class="cmp-field">
+            <text class="cmp-lbl">性别</text>
+            <view class="cmp-seg">
+              <view class="cmp-seg-i {{cmp.gender === 'male' ? 'on' : ''}}" data-g="male" bindtap="onCmpGender">男</view>
+              <view class="cmp-seg-i {{cmp.gender === 'female' ? 'on' : ''}}" data-g="female" bindtap="onCmpGender">女</view>
+            </view>
+          </view>
+          <button class="cmp-go" bindtap="runCompare">对比</button>
+        </view>
+        <view class="cmp-msg" wx:if="{{cmpMsg}}">{{cmpMsg}}</view>
+
+        <block wx:if="{{cmpRes}}">
+          <!-- 两张个人卡 -->
+          <view class="cmp-grid">
+            <view class="cmp-p {{cmpRes.a.cls}}">
+              <view class="cmp-p-h"><text class="cmp-p-badge">{{cmpRes.a.tag}}</text><text class="cmp-p-label">{{cmpRes.a.label}}</text><text class="cmp-p-sex">{{cmpRes.a.sex}}</text></view>
+              <view class="cmp-pz">{{cmpRes.a.pillars}}</view>
+              <view class="cmp-pm"><text class="cmp-dm {{cmpRes.a.dmCls}}">{{cmpRes.a.dm}}</text><text class="cmp-pm-l">日主</text><text class="cmp-pm-lv">{{cmpRes.a.level}}</text></view>
+              <view class="cmp-ys">
+                <text class="cmp-ys-i fav" wx:if="{{cmpRes.a.fav.length}}">喜 {{cmpRes.a.favText}}</text>
+                <text class="cmp-ys-i avo" wx:if="{{cmpRes.a.avo.length}}">忌 {{cmpRes.a.avoText}}</text>
+                <text class="cmp-ys-i neu" wx:if="{{cmpRes.a.neu.length}}">中 {{cmpRes.a.neuText}}</text>
+              </view>
+            </view>
+            <view class="cmp-p {{cmpRes.b.cls}}">
+              <view class="cmp-p-h"><text class="cmp-p-badge">{{cmpRes.b.tag}}</text><text class="cmp-p-label">{{cmpRes.b.label}}</text><text class="cmp-p-sex">{{cmpRes.b.sex}}</text></view>
+              <view class="cmp-pz">{{cmpRes.b.pillars}}</view>
+              <view class="cmp-pm"><text class="cmp-dm {{cmpRes.b.dmCls}}">{{cmpRes.b.dm}}</text><text class="cmp-pm-l">日主</text><text class="cmp-pm-lv">{{cmpRes.b.level}}</text></view>
+              <view class="cmp-ys">
+                <text class="cmp-ys-i fav" wx:if="{{cmpRes.b.fav.length}}">喜 {{cmpRes.b.favText}}</text>
+                <text class="cmp-ys-i avo" wx:if="{{cmpRes.b.avo.length}}">忌 {{cmpRes.b.avoText}}</text>
+                <text class="cmp-ys-i neu" wx:if="{{cmpRes.b.neu.length}}">中 {{cmpRes.b.neuText}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 五行分布双条 -->
+          <view class="cmp-wx">
+            <view class="cmp-wx-h">
+              <text class="cmp-wx-t">五行分布对比</text>
+              <view class="cmp-wx-lg"><text class="cmp-lg-bar a"></text><text>甲</text><text class="cmp-lg-bar b"></text><text>乙</text></view>
+            </view>
+            <view class="cmp-wx-row" wx:for="{{cmpRes.wxRows}}" wx:key="el">
+              <text class="cmp-wx-el {{item.cls}}">{{item.el}}</text>
+              <view class="cmp-wx-bars">
+                <view class="cmp-wx-bar a"><view class="cmp-wx-fill" style="width:{{item.aW}}%;background:{{item.color}}"></view></view>
+                <view class="cmp-wx-bar b"><view class="cmp-wx-fill" style="width:{{item.bW}}%;background:{{item.color}}"></view></view>
+              </view>
+              <view class="cmp-wx-num"><text class="a">{{item.aPct}}%</text><text class="b">{{item.bPct}}%</text></view>
+            </view>
+          </view>
+
+          <!-- 差异小结 -->
+          <view class="cmp-notes">
+            <view class="cmp-note {{item.tone}}" wx:for="{{cmpRes.notes}}" wx:key="k">
+              <text class="cmp-note-k">{{item.k}}</text>
+              <text class="cmp-note-t">{{item.text}}</text>
+            </view>
+          </view>
+
+          <!-- 逐项对照解读 -->
+          <view class="cmp-ij">
+            <view class="cmp-ij-hd">
+              <view class="cmp-ij-t">逐项对照解读</view>
+              <view class="cmp-ij-s">按两盘的实际取值逐项说，给的是可以拿来观察的方向，不是定论</view>
+            </view>
+            <view class="cmp-ij-row cmp-ij-head">
+              <view class="cmp-ij-k">项目</view>
+              <view class="cmp-ij-v a">甲 · 本盘</view>
+              <view class="cmp-ij-v b">乙 · 对比盘</view>
+            </view>
+            <view class="cmp-ij-row" wx:for="{{cmpRes.items}}" wx:key="k">
+              <view class="cmp-ij-k">{{item.k}}</view>
+              <view class="cmp-ij-v" wx:if="{{!item.skipCols}}"><text class="cmp-mini a">甲</text><text class="{{item.aCls}}">{{item.a}}</text></view>
+              <view class="cmp-ij-v" wx:else><text class="cmp-mini a">甲</text><text class="muted">—</text></view>
+              <view class="cmp-ij-v" wx:if="{{!item.skipCols}}"><text class="cmp-mini b">乙</text><text class="{{item.bCls}}">{{item.b}}</text></view>
+              <view class="cmp-ij-v" wx:else><text class="cmp-mini b">乙</text><text class="muted">—</text></view>
+              <view class="cmp-ij-say {{item.tone}}" wx:if="{{item.say}}">{{item.say}}</view>
+            </view>
+          </view>
+
+          <view class="cmp-foot">{{cmpRes.foot}}</view>
+          <view class="cmp-actions">
+            <button class="cmp-btn ghost" bindtap="clearCompare">收起</button>
+            <button class="cmp-btn go" bindtap="copyCompare">复制对照</button>
+          </view>
+        </block>
+      </view>
+
       <!-- 通用解析层 -->
       <view class="card env-card" wx:if="{{view.env}}">
         <view class="env-label">结论</view>

@@ -410,3 +410,114 @@ page {
   background: rgba(245, 241, 232, 0.94); border-top: 1rpx solid #e2d9c7;
 }
 .actions .btn { line-height: 80rpx; height: 80rpx; font-size: 28rpx; }
+
+/* ── 双盘对比 + 逐项对照解读（结果页 · 仅八字） ── */
+.wx-wood { color: #176d3f; }
+.wx-fire { color: #a02222; }
+.wx-earth { color: #683f27; }
+.wx-metal { color: #7d6f12; }
+.wx-water { color: #18558b; }
+.cmp-card { padding: 24rpx 22rpx 20rpx; }
+.cmp-hd { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.cmp-title { font-size: 31rpx; font-weight: 800; letter-spacing: 2rpx; font-family: "Songti SC", serif; color: #2a2620; }
+.cmp-tagline {
+  font-size: 19rpx; color: #8a5a00; padding: 4rpx 16rpx; border-radius: 999rpx;
+  border: 1rpx solid rgba(165, 123, 45, 0.45); background: rgba(165, 123, 45, 0.08); white-space: nowrap;
+}
+.cmp-sub { font-size: 22rpx; color: #8c8474; line-height: 1.55; margin-top: 4rpx; }
+.cmp-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14rpx 16rpx; margin-top: 18rpx; }
+.cmp-field { display: flex; flex-direction: column; gap: 6rpx; flex: 1 1 240rpx; min-width: 0; }
+.cmp-field-time { flex: 0 0 180rpx; }
+.cmp-field:last-of-type { flex: 0 0 180rpx; }
+.cmp-lbl { font-size: 21rpx; color: #8c8474; }
+.cmp-inp {
+  height: 68rpx; line-height: 68rpx; padding: 0 18rpx; box-sizing: border-box; width: 100%;
+  border: 1rpx solid #d8cdb8; border-radius: 16rpx; background: #fffdf8; color: #2a2620; font-size: 26rpx;
+}
+.cmp-seg { display: flex; height: 68rpx; border: 1rpx solid #d8cdb8; border-radius: 16rpx; overflow: hidden; background: #fffdf8; }
+.cmp-seg-i { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 26rpx; color: #6b6354; }
+.cmp-seg-i.on { background: #a72c23; color: #fff7ec; font-weight: 700; }
+.cmp-go {
+  flex: 0 0 140rpx; height: 68rpx; line-height: 68rpx; padding: 0; margin: 0; font-size: 26rpx; font-weight: 700;
+  border-radius: 999rpx; background: #a57b2d; color: #fffaf0; border: none;
+  box-shadow: 0 10rpx 20rpx -14rpx rgba(140, 100, 30, 0.8);
+}
+.cmp-go::after, .cmp-btn::after { border: none; }
+.cmp-msg { font-size: 22rpx; color: #8c8474; margin-top: 12rpx; line-height: 1.5; }
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; margin-top: 16rpx; }
+.cmp-p { border: 1rpx solid #e2d9c7; border-radius: 20rpx; background: #fffdf8; padding: 18rpx 18rpx 16rpx; min-width: 0; }
+.cmp-p.a { border-top: 6rpx solid #a57b2d; }
+.cmp-p.b { border-top: 6rpx solid #3f5c8a; }
+.cmp-p-h { display: flex; align-items: center; gap: 8rpx; margin-bottom: 8rpx; }
+.cmp-p-badge {
+  width: 38rpx; height: 38rpx; border-radius: 12rpx; color: #fff7ec; font-size: 23rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex: none; font-family: "Songti SC", serif;
+}
+.cmp-p.a .cmp-p-badge { background: #a57b2d; }
+.cmp-p.b .cmp-p-badge { background: #3f5c8a; }
+.cmp-p-label { font-size: 25rpx; font-weight: 700; color: #2a2620; }
+.cmp-p-sex { margin-left: auto; font-size: 20rpx; color: #8c8474; border: 1rpx solid #e2d9c7; border-radius: 999rpx; padding: 1rpx 12rpx; }
+.cmp-pz { font-family: "Songti SC", serif; font-size: 30rpx; letter-spacing: 1rpx; color: #2a2620; margin: 4rpx 0 10rpx; white-space: nowrap; overflow: hidden; }
+.cmp-pm { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8rpx; margin-bottom: 8rpx; }
+.cmp-dm { font-size: 36rpx; font-weight: 800; font-family: "Songti SC", serif; }
+.cmp-pm-l { font-size: 20rpx; color: #8c8474; }
+.cmp-pm-lv { margin-left: auto; font-size: 22rpx; font-weight: 600; color: #5b4a2c; }
+.cmp-ys { display: flex; flex-wrap: wrap; gap: 8rpx; }
+.cmp-ys-i { font-size: 21rpx; border-radius: 999rpx; padding: 2rpx 14rpx; border: 1rpx solid #e2d9c7; line-height: 1.6; }
+.cmp-ys-i.fav { color: #2f6b4f; border-color: rgba(47, 107, 79, 0.4); background: rgba(47, 107, 79, 0.08); }
+.cmp-ys-i.avo { color: #a72c23; border-color: rgba(167, 44, 35, 0.4); background: rgba(167, 44, 35, 0.07); }
+.cmp-ys-i.neu { color: #8c8474; }
+.cmp-wx { margin-top: 18rpx; border: 1rpx solid #e2d9c7; border-radius: 20rpx; background: #fffdf8; padding: 16rpx 18rpx 10rpx; }
+.cmp-wx-h { display: flex; align-items: center; margin-bottom: 8rpx; }
+.cmp-wx-t { font-size: 25rpx; font-weight: 700; color: #2a2620; letter-spacing: 1rpx; }
+.cmp-wx-lg { margin-left: auto; display: flex; align-items: center; gap: 8rpx; font-size: 20rpx; color: #8c8474; }
+.cmp-lg-bar { width: 26rpx; height: 8rpx; border-radius: 99rpx; background: #a57b2d; }
+.cmp-lg-bar.b { background: #3f5c8a; }
+.cmp-wx-row { display: flex; align-items: center; gap: 14rpx; padding: 7rpx 0; }
+.cmp-wx-el { width: 44rpx; flex: none; text-align: center; font-size: 26rpx; font-weight: 800; font-family: "Songti SC", serif; }
+.cmp-wx-bars { flex: 1; display: flex; flex-direction: column; gap: 6rpx; min-width: 0; }
+.cmp-wx-bar { height: 16rpx; border-radius: 99rpx; background: #f1eadc; overflow: hidden; }
+.cmp-wx-fill { height: 100%; border-radius: 99rpx; min-width: 4rpx; }
+.cmp-wx-bar.b .cmp-wx-fill { opacity: 0.55; }
+.cmp-wx-num { width: 92rpx; flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
+.cmp-wx-num .a { font-size: 21rpx; color: #2a2620; font-weight: 600; }
+.cmp-wx-num .b { font-size: 21rpx; color: #8c8474; }
+.cmp-notes { margin-top: 16rpx; display: flex; flex-direction: column; gap: 10rpx; }
+.cmp-note { display: flex; gap: 14rpx; align-items: flex-start; padding: 12rpx 16rpx; border-radius: 16rpx; background: #f7f1e4; }
+.cmp-note-k { flex: none; width: 76rpx; font-size: 23rpx; font-weight: 700; color: #8a5a00; letter-spacing: 1rpx; }
+.cmp-note.g { background: #eef5ef; }
+.cmp-note.g .cmp-note-k { color: #2f6b4f; }
+.cmp-note.r { background: #fbeeea; }
+.cmp-note.r .cmp-note-k { color: #a72c23; }
+.cmp-note-t { flex: 1; font-size: 24rpx; line-height: 1.65; color: #3a3429; }
+.cmp-ij { margin-top: 18rpx; border: 1rpx solid #e2d9c7; border-radius: 20rpx; background: #fffdf8; overflow: hidden; }
+.cmp-ij-hd { padding: 16rpx 18rpx 10rpx; }
+.cmp-ij-t { font-size: 26rpx; font-weight: 800; color: #2a2620; letter-spacing: 2rpx; font-family: "Songti SC", serif; }
+.cmp-ij-s { font-size: 20rpx; color: #8c8474; line-height: 1.5; margin-top: 2rpx; }
+.cmp-ij-row { display: grid; grid-template-columns: 132rpx 1fr 1fr; gap: 6rpx 12rpx; padding: 14rpx 18rpx; border-top: 1rpx solid #f0e8d8; align-items: start; }
+.cmp-ij-head { display: flex; gap: 0; padding-top: 6rpx; padding-bottom: 8rpx; background: #faf5ea; }
+.cmp-ij-head .cmp-ij-k { width: 132rpx; flex: none; }
+.cmp-ij-head .cmp-ij-v { flex: 1; color: #8c8474; font-size: 20rpx; letter-spacing: 1rpx; }
+.cmp-ij-head .cmp-ij-v.a { color: #a57b2d; font-weight: 700; }
+.cmp-ij-head .cmp-ij-v.b { color: #3f5c8a; font-weight: 700; }
+.cmp-ij-k { font-size: 24rpx; font-weight: 700; color: #2a2620; letter-spacing: 1rpx; line-height: 1.55; }
+.cmp-ij-v { font-size: 25rpx; line-height: 1.55; color: #3a3429; min-width: 0; word-break: break-word; }
+.cmp-mini {
+  display: inline-block; font-size: 18rpx; font-weight: 700; border-radius: 8rpx; padding: 0 8rpx; margin-right: 8rpx;
+  line-height: 1.5; vertical-align: 2rpx;
+}
+.cmp-mini.a { background: #f4ead7; color: #8a5a00; }
+.cmp-mini.b { background: #e6ecf5; color: #3f5c8a; }
+.cmp-ij-say {
+  grid-column: 1 / -1; margin-top: 2rpx; padding: 10rpx 14rpx; border-radius: 12rpx; font-size: 23rpx; line-height: 1.7;
+  color: #3a3429; background: #f7f1e4; border-left: 6rpx solid #d9b98a;
+}
+.cmp-ij-say.g { background: #eef5ef; border-left-color: #6fae86; }
+.cmp-ij-say.r { background: #fbeeea; border-left-color: #d48a7f; }
+.cmp-foot { margin-top: 14rpx; font-size: 20rpx; color: #a39a88; line-height: 1.6; }
+.cmp-actions { display: flex; gap: 14rpx; margin-top: 16rpx; }
+.cmp-btn {
+  flex: 1; height: 68rpx; line-height: 68rpx; font-size: 25rpx; border-radius: 999rpx; padding: 0; margin: 0;
+}
+.cmp-btn.ghost { background: #fffdf8; color: #5b5446; border: 1rpx solid #d8cdb8; }
+.cmp-btn.go { background: #a72c23; color: #fff7ec; font-weight: 700; }

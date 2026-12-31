@@ -55,7 +55,19 @@ function loadPage(rel) {
   if (!captured) throw new Error('页面没有调用 Page(): ' + rel);
   const pg = Object.create(captured);
   pg.data = JSON.parse(JSON.stringify(captured.data || {}));
-  pg.setData = function (patch) { Object.assign(this.data, patch); };
+  // 模拟小程序 setData：支持 'a.b' 路径写法
+  pg.setData = function (patch) {
+    for (const k of Object.keys(patch || {})) {
+      if (k.includes('.')) {
+        const parts = k.split('.');
+        let o = this.data;
+        for (let i = 0; i < parts.length - 1; i++) { if (!o[parts[i]]) o[parts[i]] = {}; o = o[parts[i]]; }
+        o[parts[parts.length - 1]] = patch[k];
+      } else {
+        this.data[k] = patch[k];
+      }
+    }
+  };
   return pg;
 }
 
@@ -204,9 +216,60 @@ for (const [sys, wantPlates] of [['bazi', 12], ['ziwei', 10]]) {
     frRows.push(`  ✗ fullread(${sys}) ${e && e.message ? e.message : e}`);
   }
 }
+// ── 双盘对比：八字结果页内输入对方生辰 → 对比 → 复制 / 收起 / 非法输入提示 ──
+const cmpRows = [];
+try {
+  const chunk = 'chart';
+  const form = loadPage(`sub/${chunk}/pages/form/form.js`);
+  form.onLoad({ sys: 'bazi' });
+  Object.assign(form.st, SAMPLE_INPUT.bazi || {});
+  form.onSubmit();
+  storage.delete('mp.compare.last');
+  const result = loadPage(`sub/${chunk}/pages/result/result.js`);
+  result.onLoad({ sys: 'bazi' });
+  if (!result.data.canCompare) throw new Error('八字结果页未开启双盘对比');
+  if (result.data.cmpRes) throw new Error('未点对比前不应有结果');
+  // 非法日期：提示且不残留旧结果
+  result.onCmpInput({ currentTarget: { dataset: { field: 'date' } }, detail: { value: '1995-02-30' } });
+  result.runCompare();
+  if (result.data.cmpRes || !/1995-01-01/.test(result.data.cmpMsg || '')) throw new Error('非法日期未给提示：' + result.data.cmpMsg);
+  // 正确入参
+  result.onCmpInput({ currentTarget: { dataset: { field: 'date' } }, detail: { value: '1995-01-01' } });
+  result.onCmpInput({ currentTarget: { dataset: { field: 'time' } }, detail: { value: '09:30' } });
+  result.onCmpGender({ currentTarget: { dataset: { g: 'female' } } });
+  result.runCompare();
+  const c = result.data.cmpRes;
+  if (!c || !c.ok) throw new Error('对比没出结果：' + result.data.cmpMsg);
+  if (result.data.cmp.gender !== 'female') throw new Error('性别切换失败');
+  if (!/已按 1995-01-01 09:30 排出对比盘/.test(result.data.cmpMsg)) throw new Error('状态文案不对：' + result.data.cmpMsg);
+  if (c.items.length !== 8 || c.wxRows.length !== 5) throw new Error('对比数据不完整');
+  clipboard = '';
+  result.copyCompare();
+  if (clipboard.length < 400 || !/逐项对照解读/.test(clipboard)) throw new Error('复制对照过短或缺标题：' + clipboard.length);
+  // 记住上次对方生辰
+  const again = loadPage(`sub/${chunk}/pages/result/result.js`);
+  again.onLoad({ sys: 'bazi' });
+  if (again.data.cmp.date !== '1995-01-01' || again.data.cmp.gender !== 'female') throw new Error('未预填上次对方生辰：' + JSON.stringify(again.data.cmp));
+  result.clearCompare();
+  if (result.data.cmpRes) throw new Error('收起后结果未清空');
+  // 非八字结果页不出现对比
+  const zi = loadPage(`sub/${chunk}/pages/result/result.js`);
+  storage.delete('mp.pending');
+  const zf = loadPage(`sub/${chunk}/pages/form/form.js`);
+  zf.onLoad({ sys: 'ziwei' });
+  Object.assign(zf.st, SAMPLE_INPUT.ziwei || {});
+  zf.onSubmit();
+  zi.onLoad({ sys: 'ziwei' });
+  if (zi.data.canCompare) throw new Error('紫微结果页不应开启八字双盘对比');
+  cmpRows.push(`  ✓ 八字双盘对比：输入→对比→复制=${clipboard.length}字→预填→收起  OK；紫微不显示`);
+} catch (e) {
+  failures.push(`compare(page): ${e && e.message ? e.message : e}`);
+  cmpRows.push(`  ✗ compare(page) ${e && e.message ? e.message : e}`);
+}
 checkHandlers('sub/chart/pages/fullread/fullread.wxml', 'sub/chart/pages/fullread/fullread.js');
 console.log('✓ 图文全解：结果页入口与全解页已检查');
 console.log(frRows.join('\n'));
+console.log(cmpRows.join('\n'));
 
 // WXML 里用到的事件处理函数都要在页面对象里存在
 function checkHandlers(rel, pageFile) {

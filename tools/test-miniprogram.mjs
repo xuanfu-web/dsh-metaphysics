@@ -146,6 +146,39 @@ try {
 console.log('== 图文全解（八字 12 版 / 紫微 10 版） ==');
 console.log(frRows.join('\n'));
 
+// 双盘对比 + 逐项对照解读：入参容错、两盘字段、五行归一、八项对照、复制文本
+const CMP = require(path.join(outDir, 'lib', 'compare.js'));
+try {
+  const E = engineOf('chart');
+  const base = E.compute(A.withGeo(E, A.buildArgs('bazi', { ...A.defaultState('bazi', now) }, now)));
+  const out = CMP.computeCompare(E, base, { date: '1995/1/1', time: '9:30', gender: 'male' });
+  if (!out || !out.ok) throw new Error('合法入参未出结果：' + (out && out.error));
+  if (out.meta.date !== '1995-01-01' || out.meta.time !== '09:30') throw new Error('日期/时刻未归一：' + JSON.stringify(out.meta));
+  if (!out.a.pillars || out.a.pillars.split('　').length !== 4) throw new Error('甲盘四柱不完整：' + out.a.pillars);
+  if (out.b.pillars.split('　').length !== 4) throw new Error('乙盘四柱不完整：' + out.b.pillars);
+  if (out.wxRows.length !== 5) throw new Error('五行行数不对：' + out.wxRows.length);
+  for (const r of out.wxRows) if (!(r.aW >= 0 && r.aW <= 100 && r.bW >= 0 && r.bW <= 100)) throw new Error('五行条宽度越界：' + JSON.stringify(r));
+  if (!(out.sim >= 0 && out.sim <= 100)) throw new Error('相似度越界：' + out.sim);
+  if (out.notes.length < 2) throw new Error('差异小结过少：' + out.notes.length);
+  if (out.items.length !== 8) throw new Error('逐项对照项数不是 8：' + out.items.length);
+  for (const it of out.items) if (!it.k) throw new Error('对照项缺标题');
+  if (!out.copyText || out.copyText.length < 400) throw new Error('复制对照过短：' + (out.copyText ? out.copyText.length : 0));
+  if (!/双盘对比/.test(out.copyText) || !/逐项对照解读/.test(out.copyText)) throw new Error('复制对照缺小节标题');
+  if (/undefined|NaN|\[object Object\]/.test(out.copyText)) throw new Error('复制对照含脏文本');
+  const bad = CMP.computeCompare(E, base, { date: '1995-02-30' });
+  if (bad.ok || !/1995-01-01/.test(bad.error || '')) throw new Error('非法日期未拦截：' + JSON.stringify(bad));
+  const noTime = CMP.computeCompare(E, base, { date: '1995-01-01', time: '' });
+  if (!noTime.ok || noTime.meta.time !== '12:00') throw new Error('空时刻未回落 12:00');
+  const notBazi = CMP.computeCompare(E, { system: 'ziwei' }, { date: '1995-01-01' });
+  if (notBazi.ok) throw new Error('非八字不应出对比');
+  console.log('== 双盘对比 ==');
+  console.log(`  ✓ 甲/乙四柱 + 五行归一 + 相似度 ${out.sim}%（${out.simWord}）+ 小结 ${out.notes.length} 条 + 对照 ${out.items.length} 项 + 复制 ${out.copyText.length} 字`);
+  console.log('  ✓ 日期容错（1995/1/1→1995-01-01）、空时刻回落、非法日期拦截、非八字拦截');
+} catch (e) {
+  fails.push(`compare: ${e && e.message ? e.message : e}`);
+  console.log('== 双盘对比 ==\n  ✗ ' + (e && e.message ? e.message : e));
+}
+
 // 体积检查：单分包（引擎 + 页面）必须 < 2MB
 const subs = fs.readdirSync(path.join(outDir, 'sub'));
 let total = 0, over = [];

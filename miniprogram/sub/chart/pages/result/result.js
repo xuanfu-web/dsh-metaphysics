@@ -2,6 +2,7 @@ const E = require('../../engine.js');
 const { BY_KEY } = require('../../../../lib/systems.js');
 const argsLib = require('../../../../lib/args.js');
 const render = require('../../../../lib/render.js');
+const compare = require('../../../../lib/compare.js');
 const store = require('../../../../lib/store.js');
 
 function parseArgsQuery(raw) {
@@ -31,6 +32,10 @@ Page({
     canFullRead: false,
     frCount: 0,
     frSubtitle: '',
+    canCompare: false,
+    cmp: { date: '', time: '', gender: 'male' },
+    cmpMsg: '',
+    cmpRes: null,
   },
 
   onLoad(options) {
@@ -69,6 +74,7 @@ Page({
       const args = argsLib.withGeo(E, rawArgs);
       this.finalArgs = args;
       const r = E.compute(args);
+      this.baseR = r;
       let chenggu = null;
       if (sys === 'bazi' && !args.hourUnknown) chenggu = buildChenggu(args);
       const view = render.buildView(E, sys, r, args, { label: BY_KEY[sys].label, chenggu });
@@ -76,8 +82,18 @@ Page({
       let canFR = false;
       if (sys === 'bazi' && typeof E.buildFullRead === 'function' && !args.hourUnknown) canFR = true;
       if (sys === 'ziwei' && typeof E.buildZiweiFullRead === 'function') canFR = true;
+      // 双盘对比只对八字开放（与网页口径一致）；预填上一次用过的对方生辰，省得反复输
+      const canCmp = sys === 'bazi' && typeof E.compute === 'function';
+      let lastCmp = null;
+      if (canCmp) {
+        const saved = store.get('mp.compare.last', null);
+        if (saved && saved.date) lastCmp = { date: saved.date, time: saved.time || '09:30', gender: saved.gender === 'female' ? 'female' : 'male' };
+      }
       this.setData({
         loading: false, err: '', view,
+        canCompare: canCmp,
+        cmp: lastCmp || { date: '', time: '', gender: 'male' },
+        cmpMsg: '', cmpRes: null,
         canFullRead: canFR,
         frCount: sys === 'bazi' ? 12 : 10,
         frSubtitle: sys === 'bazi'
@@ -111,6 +127,39 @@ Page({
     if (!this.data.canFullRead || !this.finalArgs) return;
     store.set('mp.fullread.pending', { sys: this.sys, args: this.finalArgs, at: Date.now() });
     wx.navigateTo({ url: '../fullread/fullread?sys=' + this.sys });
+  },
+
+  onCmpInput(e) {
+    const field = e.currentTarget.dataset.field;
+    if (!field) return;
+    this.setData({ ['cmp.' + field]: String((e.detail && e.detail.value) || '') });
+  },
+
+  onCmpGender(e) {
+    const g = e.currentTarget.dataset.g === 'female' ? 'female' : 'male';
+    if (this.data.cmp.gender === g) return;
+    this.setData({ 'cmp.gender': g });
+  },
+
+  runCompare() {
+    const base = this.baseR;
+    const out = compare.computeCompare(E, base, this.data.cmp);
+    if (!out || !out.ok) {
+      this.setData({ cmpRes: null, cmpMsg: (out && out.error) || '对比没排出来，检查一下对方生辰' });
+      return;
+    }
+    store.set('mp.compare.last', { date: out.meta.date, time: out.meta.time, gender: out.meta.gender });
+    this.setData({ cmpRes: out, cmpMsg: out.meta.status });
+  },
+
+  copyCompare() {
+    const c = this.data.cmpRes;
+    if (!c || !c.copyText) return;
+    wx.setClipboardData({ data: String(c.copyText).slice(0, 12000) });
+  },
+
+  clearCompare() {
+    this.setData({ cmpRes: null, cmpMsg: '' });
   },
 
   copyAll() {
