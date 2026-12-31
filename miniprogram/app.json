@@ -1,0 +1,159 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/about/about"
+  ],
+  "window": {
+    "navigationBarTitleText": "烛微命盘",
+    "navigationBarBackgroundColor": "#f5f1e8",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f1e8",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "subpackages": [
+    {
+      "root": "sub/chart",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result",
+        "pages/fullread/fullread"
+      ]
+    },
+    {
+      "root": "sub/name",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/fengshui",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/liuyao",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/qimen",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/daliuren",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/tarot",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/almanac",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/convert",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/zeri",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/chenggu",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/xiaoliuren",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/qian",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/guanyin",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/star",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/astro",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/mbti",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/constitution",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/wuyunliuqi",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    },
+    {
+      "root": "sub/taiyi",
+      "pages": [
+        "pages/form/form",
+        "pages/result/result"
+      ]
+    }
+  ]
+}

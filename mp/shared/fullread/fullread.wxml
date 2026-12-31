@@ -1,0 +1,227 @@
+<view class="fr-page">
+  <view wx:if="{{loading}}" class="loading">正在展开图文全解…</view>
+
+  <view wx:elif="{{err}}" class="wrap">
+    <view class="card err-card">
+      <view class="err-title">这一步没走完</view>
+      <view class="err-msg">{{err}}</view>
+      <view class="form-actions">
+        <button class="btn ghost" bindtap="backResult">返回结果页</button>
+      </view>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 吸顶：标题 + 版别切换 + 逐版目录 -->
+    <view class="fr-top" id="fr-top">
+      <view class="fr-head">
+        <view class="fr-seal">{{label}}</view>
+        <view class="fr-head-main">
+          <view class="fr-title">图文全解</view>
+          <view class="fr-sub">{{totalPlates}} 版 · 一版讲透一件事 · 点目录跳到对应版</view>
+        </view>
+      </view>
+      <view class="fr-eds">
+        <view class="fr-ed {{index === edIndex ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key" data-i="{{index}}" bindtap="onEd">
+          <text class="fr-ed-name">{{item.label}}</text>
+          <text class="fr-ed-hint">{{item.hint}}</text>
+        </view>
+      </view>
+      <scroll-view scroll-x class="fr-nav" enhanced show-scrollbar="{{false}}">
+        <view class="fr-nav-row">
+          <view class="fr-nav-chip {{item.id === activeId ? 'on' : ''}}" wx:for="{{nav}}" wx:key="id" data-id="{{item.id}}" bindtap="onNav"
+                style="{{item.id === activeId ? 'background:' + item.acc + ';border-color:' + item.acc : ''}}">
+            <text class="fr-nav-ic" style="{{item.id === activeId ? '' : 'color:' + item.acc}}">{{item.icon}}</text>
+            <text class="fr-nav-t">{{item.label}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="wrap fr-body">
+      <!-- 盘面小档案 -->
+      <view class="card fr-meta-card" wx:if="{{metaRows.length}}">
+        <view class="kv fr-meta-row" wx:for="{{metaRows}}" wx:key="k">
+          <text class="kv-k fr-meta-k">{{item.k}}</text><text class="kv-v">{{item.v}}</text>
+        </view>
+      </view>
+
+      <!-- 逐版 -->
+      <view class="fr-plate" id="fr-{{p.id}}" wx:for="{{plates}}" wx:for-item="p" wx:key="id" style="border-top-color:{{p.acc}}">
+        <view class="fr-ph">
+          <view class="fr-no" style="background:{{p.acc}}">{{p.no}}</view>
+          <view class="fr-ph-main">
+            <view class="fr-kicker">{{p.kicker}} · {{p.label}} · 第 {{index + 1}} / {{plates.length}} 版</view>
+            <view class="fr-pt">{{p.title}}</view>
+          </view>
+        </view>
+        <view class="fr-right" wx:if="{{p.right}}" style="color:{{p.acc}};border-color:{{p.acc}}">{{p.right}}</view>
+        <view class="fr-lead" wx:if="{{p.hasLead}}" style="border-left-color:{{p.acc}}">
+          <text class="fr-lead-k" wx:if="{{p.lead}}" style="color:{{p.acc}}">{{p.lead}}</text><text>{{p.rest}}</text>
+        </view>
+
+        <block wx:for="{{p.blocks}}" wx:for-item="blk" wx:key="index">
+
+          <!-- 统计卡 -->
+          <view class="fr-stats" wx:if="{{blk.t === 'stats'}}">
+            <view class="fr-stat" wx:for="{{blk.items}}" wx:for-item="it" wx:key="k">
+              <view class="fr-stat-k">{{it.k}}</view>
+              <view class="fr-stat-v"><text class="fr-stat-num">{{it.v}}</text><text class="fr-stat-s" wx:if="{{it.s}}">{{it.s}}</text></view>
+              <view class="fr-stat-n" wx:if="{{it.n}}">{{it.n}}</view>
+            </view>
+          </view>
+
+          <!-- 双列卡 -->
+          <view class="fr-block" wx:elif="{{blk.t === 'cols'}}">
+            <view class="fr-bh" wx:if="{{blk.h}}">{{blk.h}}</view>
+            <view class="fr-cols">
+              <view class="fr-col" wx:for="{{blk.items}}" wx:for-item="it" wx:key="k">
+                <view class="fr-col-k">{{it.k}}<text class="fr-col-v" wx:if="{{it.v}}"> · {{it.v}}</text></view>
+                <view class="fr-para"><text class="fr-strong">{{it.lead}}</text><text>{{it.rest}}</text></view>
+              </view>
+            </view>
+          </view>
+
+          <!-- 正文段 -->
+          <view class="fr-block" wx:elif="{{blk.t === 'prose'}}">
+            <view class="fr-bh" wx:if="{{blk.h}}">{{blk.h}}</view>
+            <view class="fr-para"><text class="fr-strong">{{blk.lead}}</text><text>{{blk.rest}}</text></view>
+          </view>
+
+          <!-- 提示条 -->
+          <view class="fr-note" wx:elif="{{blk.t === 'note'}}">
+            <text class="fr-note-mark">※</text>
+            <view class="fr-note-t"><text class="fr-strong" wx:if="{{blk.h}}">{{blk.h}}：</text>{{blk.text}}</view>
+          </view>
+
+          <!-- 行动条 -->
+          <view class="fr-action" wx:elif="{{blk.t === 'action'}}" style="border-left-color:{{p.acc}}">
+            <view class="fr-action-h">
+              <text class="fr-pri" style="background:{{p.acc}}">{{blk.p}}</text>
+              <text class="fr-action-t">{{blk.title}}</text>
+            </view>
+            <view class="fr-para"><text class="fr-strong">{{blk.lead}}</text><text>{{blk.rest}}</text></view>
+            <view class="fr-steps" wx:if="{{blk.steps.length}}">
+              <view class="fr-step" wx:for="{{blk.steps}}" wx:for-item="st" wx:key="*this">
+                <text class="fr-step-no" style="background:{{p.acc}}">{{index + 1}}</text>
+                <text class="fr-step-t">{{st}}</text>
+              </view>
+            </view>
+            <view class="fr-tag avoid" wx:if="{{blk.avoid}}"><text class="fr-tag-k">不要</text><text>{{blk.avoid}}</text></view>
+            <view class="fr-tag watch" wx:if="{{blk.watch}}"><text class="fr-tag-k">怎么验</text><text>{{blk.watch}}</text></view>
+          </view>
+
+          <!-- 条目清单 -->
+          <view class="fr-block" wx:elif="{{blk.t === 'list'}}">
+            <view class="fr-bh" wx:if="{{blk.h}}">{{blk.h}}</view>
+            <view class="fr-li" wx:for="{{blk.items}}" wx:for-item="it" wx:key="index">
+              <view class="fr-li-h">
+                <text class="fr-li-no" wx:if="{{it.no}}" style="background:{{p.acc}}">{{it.no}}</text>
+                <view class="fr-li-titles">
+                  <view class="fr-li-t">{{it.title}}</view>
+                  <view class="fr-li-s" wx:if="{{it.sub}}">{{it.sub}}</view>
+                </view>
+                <text class="fr-conf {{it.confClass}}" wx:if="{{it.conf !== null}}">把握 {{it.conf}}%</text>
+                <text class="fr-conf {{it.confClass}}" wx:elif="{{it.confShown}}">把握 {{it.confShown}}</text>
+              </view>
+              <view class="fr-para"><text class="fr-strong">{{it.lead}}</text><text>{{it.rest}}</text></view>
+              <view class="fr-li-act" wx:if="{{it.action}}">
+                <text class="fr-li-act-k" style="color:{{p.acc}}">可以</text>
+                <text class="fr-para">{{it.action}}</text>
+              </view>
+              <view class="fr-steps" wx:if="{{it.steps.length}}">
+                <view class="fr-step" wx:for="{{it.steps}}" wx:for-item="st" wx:key="*this">
+                  <text class="fr-step-no" style="background:{{p.acc}}">{{index + 1}}</text>
+                  <text class="fr-step-t">{{st}}</text>
+                </view>
+              </view>
+              <view class="fr-tag avoid" wx:if="{{it.avoid}}"><text class="fr-tag-k">不要</text><text>{{it.avoid}}</text></view>
+              <view class="fr-tag watch" wx:if="{{it.watch}}"><text class="fr-tag-k">怎么验</text><text>{{it.watch}}</text></view>
+              <view class="fr-ev-chips" wx:if="{{it.ev.length}}">
+                <text class="fr-ev-chip" wx:for="{{it.ev}}" wx:for-item="e" wx:key="*this">◆ {{e}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 表格 -->
+          <view class="fr-block" wx:elif="{{blk.t === 'table'}}">
+            <view class="fr-bh" wx:if="{{blk.h}}">{{blk.h}}</view>
+            <scroll-view scroll-x class="fr-tbl-scroll" enhanced show-scrollbar="{{false}}">
+              <view class="fr-tbl" style="min-width:{{blk.wide ? '140%' : '100%'}}">
+                <view class="fr-tr head" wx:if="{{blk.cols.length}}">
+                  <view class="fr-td" wx:for="{{blk.cols}}" wx:for-item="c" wx:key="index">{{c}}</view>
+                </view>
+                <view class="fr-tr" wx:for="{{blk.rows}}" wx:for-item="row" wx:key="index">
+                  <view class="fr-td" wx:for="{{row}}" wx:for-item="cell" wx:key="index">{{cell}}</view>
+                </view>
+              </view>
+            </scroll-view>
+            <view class="fr-tbl-note" wx:if="{{blk.note}}">{{blk.note}}</view>
+          </view>
+
+          <!-- 时间轴 -->
+          <view class="fr-block" wx:elif="{{blk.t === 'timeline'}}">
+            <view class="fr-bh" wx:if="{{blk.h}}">{{blk.h}}</view>
+            <view class="fr-tl">
+              <view class="fr-tl-item" wx:for="{{blk.items}}" wx:for-item="it" wx:key="index">
+                <view class="fr-tl-dot" style="background:{{p.acc}}"></view>
+                <view class="fr-tl-body">
+                  <view class="fr-tl-h">
+                    <text class="fr-tl-year">{{it.year}}</text>
+                    <text class="fr-tl-age" wx:if="{{it.age}}">{{it.age}}</text>
+                    <text class="fr-vd {{it.verdict}}" wx:if="{{it.verdictText}}">{{it.verdictText}}</text>
+                    <text class="fr-conf {{it.confClass}}" wx:if="{{it.conf !== null}}">把握 {{it.conf}}%</text>
+                    <text class="fr-conf {{it.confClass}}" wx:elif="{{it.confShown}}">把握 {{it.confShown}}</text>
+                  </view>
+                  <view class="fr-tl-t">{{it.title}}</view>
+                  <view class="fr-para fr-tl-n"><text class="fr-strong">{{it.lead}}</text><text>{{it.rest}}</text></view>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <!-- 键值行 -->
+          <view class="fr-block" wx:elif="{{blk.t === 'kv'}}">
+            <view class="fr-kv" wx:for="{{blk.items}}" wx:for-item="it" wx:key="k">
+              <text class="fr-kv-k">{{it.k}}</text>
+              <view class="fr-kv-v"><text>{{it.v}}</text><text class="fr-kv-n" wx:if="{{it.note}}">{{it.note}}</text></view>
+            </view>
+          </view>
+
+          <!-- 依据 -->
+          <view class="fr-ev" wx:elif="{{blk.t === 'evidence'}}">
+            <view class="fr-ev-h" wx:if="{{blk.h}}"><text class="fr-ev-dia">◆</text>{{blk.h}}</view>
+            <view class="fr-ev-item" wx:for="{{blk.items}}" wx:for-item="e" wx:key="*this"><text class="fr-ev-dia">◇</text><text>{{e}}</text></view>
+          </view>
+
+          <!-- 走势条（应期） -->
+          <view class="fr-block" wx:elif="{{blk.t === 'bars'}}">
+            <view class="fr-bars-legend"><text class="fr-lg good">顺</text><text class="fr-lg mid">平</text><text class="fr-lg bad">紧</text><text class="fr-bars-hint">中线为 0，向左偏紧、向右偏顺</text></view>
+            <view class="fr-bars">
+              <view class="fr-bar-row" wx:for="{{blk.items}}" wx:for-item="it" wx:key="label">
+                <view class="fr-bar-lbl"><text class="fr-bar-y">{{it.label}}</text><text class="fr-bar-sub">{{it.sub}}</text></view>
+                <view class="fr-bar-track">
+                  <view class="fr-bar-mid"></view>
+                  <view class="fr-bar-fill {{it.cls}}" style="left:{{it.leftPct}}%;width:{{it.widthPct}}%"></view>
+                </view>
+                <text class="fr-bar-tag {{it.cls}}">{{it.tierText || it.tier}}</text>
+              </view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <view class="fr-foot" wx:if="{{readNote}}">
+        <view class="fr-foot-h">怎么读这一册</view>
+        <view class="fr-foot-t">{{readNote}}</view>
+        <view class="fr-foot-v" wx:if="{{versionLabel}}">{{versionLabel}}</view>
+      </view>
+      <view class="fr-disclaimer">图文全解与结果页共用同一套引擎与口径；命理内容属传统文化参考，不构成医疗、法律、投资或命运断言。</view>
+    </view>
+
+    <view class="actions">
+      <button class="btn ghost" bindtap="backResult">返回结果</button>
+      <button class="btn go" bindtap="copyAll">复制全解</button>
+    </view>
+  </block>
+</view>

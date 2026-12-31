@@ -1,0 +1,494 @@
+<view class="page">
+  <view class="wrap">
+    <view wx:if="{{loading}}" class="loading">正在排盘…</view>
+
+    <view wx:elif="{{err}}" class="card err-card">
+      <view class="err-title">这一步没走完</view>
+      <view class="err-msg">{{err}}</view>
+      <view class="form-actions">
+        <button class="btn ghost" bindtap="goHome">回首页</button>
+        <button class="btn go" bindtap="backEdit">返回修改</button>
+      </view>
+    </view>
+
+    <block wx:else>
+      <!-- 头部：非命盘类的 factHead，或命盘类的 brief -->
+      <view class="card head-card">
+        <block wx:if="{{view.fact}}">
+          <view class="head-kicker">{{view.fact.kicker}}</view>
+          <view class="head-headline">{{view.fact.headline}}</view>
+          <view class="kv" wx:for="{{view.fact.facts}}" wx:key="k">
+            <text class="kv-k">{{item.k}}</text><text class="kv-v">{{item.v}}</text>
+          </view>
+          <view class="head-note" wx:if="{{view.fact.note}}">{{view.fact.note}}</view>
+        </block>
+        <block wx:elif="{{view.brief}}">
+          <view class="head-title">{{view.brief.title}}</view>
+          <view class="chips" wx:if="{{view.brief.chips.length}}">
+            <text class="chip-tag" wx:for="{{view.brief.chips}}" wx:key="*this">{{item}}</text>
+          </view>
+          <view class="lead">{{view.brief.lead}}</view>
+          <block wx:if="{{view.brief.sections.length}}">
+            <view class="bs-item" wx:for="{{view.brief.sections}}" wx:key="h">
+              <view class="bs-h">{{item.h}}</view>
+              <view class="bs-t">{{item.t}}</view>
+            </view>
+          </block>
+          <view class="env-advice" wx:if="{{view.brief.advice.length}}">
+            <view class="mini-title">可以怎么做</view>
+            <view class="bullet" wx:for="{{view.brief.advice}}" wx:key="*this">· {{item}}</view>
+          </view>
+          <view class="head-note" wx:if="{{view.brief.caveat}}">{{view.brief.caveat}}</view>
+        </block>
+        <block wx:else>
+          <view class="head-headline">{{view.headline}}</view>
+        </block>
+      </view>
+
+      <view class="warn" wx:for="{{view.warnings}}" wx:key="*this">⚠ {{item}}</view>
+
+      <!-- 图文全解入口（八字 12 版 / 紫微 10 版） -->
+      <view class="fr-entry" wx:if="{{canFullRead}}" bindtap="openFullRead" hover-class="fr-entry-hover">
+        <view class="fr-entry-seal">解</view>
+        <view class="fr-entry-main">
+          <view class="fr-entry-t">图文全解 · {{frCount}} 版<text class="fr-entry-arrow"> ›</text></view>
+          <view class="fr-entry-s">{{frSubtitle}}</view>
+        </view>
+        <view class="fr-entry-go">打开</view>
+      </view>
+
+      <!-- 体系专属盘面 / 图表 -->
+      <block wx:for="{{view.blocks}}" wx:key="index" wx:for-item="b">
+
+        <!-- 八字 -->
+        <view class="card" wx:if="{{b.type === 'bazi'}}">
+          <view class="card-title">四柱</view>
+          <view class="pillar-grid">
+            <view class="pillar" wx:for="{{b.pillars}}" wx:for-item="p" wx:key="label">
+              <view class="p-label">{{p.label}}</view>
+              <view class="p-gz"><text style="color:{{p.stemColor}}">{{p.stem}}</text><text style="color:{{p.branchColor}}">{{p.branch}}</text></view>
+              <view class="p-god">{{p.tenGod}}</view>
+              <view class="p-hidden">{{p.hidden}}</view>
+              <view class="p-nayin">{{p.nayin}}</view>
+              <view class="p-shensha">{{p.shensha}}</view>
+            </view>
+          </view>
+          <view class="sub-title">五行分量</view>
+          <view class="wx-row" wx:for="{{b.wuxing}}" wx:key="name">
+            <text class="wx-name" style="color:{{item.color}}">{{item.name}}</text>
+            <view class="wx-bar"><view class="wx-fill" style="width:{{item.pct}}%;background:{{item.color}}"></view></view>
+            <text class="wx-val">{{item.val}}</text>
+          </view>
+          <block wx:if="{{b.dayun.length}}">
+            <view class="sub-title">大运</view>
+            <scroll-view scroll-x class="dayun-scroll">
+              <view class="dayun-row">
+                <view class="dayun-item" wx:for="{{b.dayun}}" wx:key="index">
+                  <view class="d-gz">{{item.ganzhi}}</view>
+                  <view class="d-age">{{item.age}}</view>
+                  <view class="tier {{item.tierClass}}">{{item.tier}}</view>
+                </view>
+              </view>
+            </scroll-view>
+          </block>
+          <view class="liunian" wx:if="{{b.liunian}}">
+            流年 {{b.liunian.year}} {{b.liunian.ganzhi}}
+            <text class="tier {{b.liunian.tierClass}}">{{b.liunian.tier}}</text>
+            <text class="d-note">{{b.liunian.note}}</text>
+          </view>
+        </view>
+
+        <!-- 紫微 -->
+        <view class="card" wx:elif="{{b.type === 'ziwei'}}">
+          <view class="card-title">紫微十二宫</view>
+          <view class="muted">{{b.bureau}} · {{b.lunar}} · 命宫 {{b.soul}}</view>
+          <view class="zwgrid">
+            <view class="zwcell {{item.isSoul ? 'soul' : ''}} {{item.isBody ? 'body' : ''}}" wx:for="{{b.palaces}}" wx:key="index">
+              <view class="zwhead"><text class="zwpalace">{{item.palace}}</text><text class="zwgz">{{item.ganzhi}}</text></view>
+              <view class="zwstars"><text class="zwstar" wx:for="{{item.main}}" wx:for-item="s" wx:key="*this">{{s}}</text></view>
+              <view class="zwaux">{{item.aux}}</view>
+              <view class="zwdx" wx:if="{{item.daxian}}">限 {{item.daxian}}</view>
+            </view>
+          </view>
+          <view class="taglist" wx:if="{{b.patterns.length}}">
+            <text class="tag" wx:for="{{b.patterns}}" wx:key="*this">{{item}}</text>
+          </view>
+        </view>
+
+        <!-- 六爻 -->
+        <view class="card" wx:elif="{{b.type === 'liuyao'}}">
+          <view class="card-title">六爻 · {{b.benName}}<text wx:if="{{b.bianName}}" class="muted"> → {{b.bianName}}</text></view>
+          <view class="hex" wx:for="{{b.lines}}" wx:key="pos">
+            <text class="hex-lbl">{{item.liuqin}} {{item.ganzhi}}</text>
+            <view class="hex-line-wrap">
+              <view wx:if="{{item.yang}}" class="hex-yang {{item.moving ? 'moving' : ''}}"></view>
+              <view wx:else class="hex-yin">
+                <view class="hex-yin-seg {{item.moving ? 'moving' : ''}}"></view>
+                <view class="hex-yin-seg {{item.moving ? 'moving' : ''}}"></view>
+              </view>
+            </view>
+            <text class="hex-tag">{{item.shi ? '世' : (item.ying ? '应' : '')}}</text>
+            <text class="hex-tag2">{{item.liushen}}</text>
+          </view>
+          <view class="muted">日辰 {{b.dayGanZhi}}<text wx:if="{{b.useGod}}"> · 用神 {{b.useGod}}</text></view>
+        </view>
+
+        <!-- 梅花 -->
+        <view class="card" wx:elif="{{b.type === 'meihua'}}">
+          <view class="card-title">梅花 · 本卦 {{b.ben}}<text wx:if="{{b.bian}}"> → 变卦 {{b.bian}}</text></view>
+          <view class="kv"><text class="kv-k">互卦</text><text class="kv-v">{{b.hu}} · 错卦 {{b.cuo}} · 综卦 {{b.zong}}</text></view>
+          <view class="kv"><text class="kv-k">动爻</text><text class="kv-v">{{b.movingName}}（第 {{b.moving}} 爻）</text></view>
+          <view class="hex" wx:for="{{b.lines}}" wx:key="pos">
+            <text class="hex-lbl">{{item.name}}</text>
+            <view class="hex-line-wrap">
+              <view wx:if="{{item.yang}}" class="hex-yang {{item.moving ? 'moving' : ''}}"></view>
+              <view wx:else class="hex-yin">
+                <view class="hex-yin-seg {{item.moving ? 'moving' : ''}}"></view>
+                <view class="hex-yin-seg {{item.moving ? 'moving' : ''}}"></view>
+              </view>
+            </view>
+            <text class="hex-tag">{{item.moving ? '动' : ''}}</text>
+          </view>
+          <view class="muted" wx:if="{{b.bodyUse}}">{{b.bodyUse}}</view>
+        </view>
+
+        <!-- 黄历 -->
+        <view class="card" wx:elif="{{b.type === 'almanac'}}">
+          <view class="card-title">{{b.lunar}}</view>
+          <view class="muted">{{b.gz.year}}年 {{b.gz.month}}月 {{b.gz.day}}日（{{b.gz.shengXiao}}年）· 值神 {{b.dayGod}} · 建除 {{b.zhiXing}}</view>
+          <view class="al-yiji">
+            <view class="al-col">
+              <view class="al-h yi">宜</view>
+              <view class="taglist"><text class="tag" wx:for="{{b.yi}}" wx:key="*this">{{item}}</text><text class="muted" wx:if="{{!b.yi.length}}">诸事不宜</text></view>
+            </view>
+            <view class="al-col">
+              <view class="al-h ji">忌</view>
+              <view class="taglist"><text class="tag bad" wx:for="{{b.ji}}" wx:key="*this">{{item}}</text><text class="muted" wx:if="{{!b.ji.length}}">百无禁忌</text></view>
+            </view>
+          </view>
+          <view class="al-facts">冲煞：{{b.chong}}　星宿：{{b.xiu}}　胎神：{{b.taiShen}}　纳音：{{b.nayin}}</view>
+          <view class="sub-title">十二时辰</view>
+          <view class="hours-grid">
+            <view class="hour {{item.luck === '吉' ? 'good' : 'bad'}}" wx:for="{{b.hours}}" wx:key="zhi">
+              <view class="h-name">{{item.name}}</view>
+              <view class="h-gz">{{item.ganZhi}}</view>
+              <view class="h-luck">{{item.luck}}</view>
+            </view>
+          </view>
+          <block wx:if="{{b.hasMonth}}">
+            <view class="sub-title">当月月历（色点 = 值神吉凶）</view>
+            <view class="cal-grid">
+              <view class="cal-cell {{item.isToday ? 'today' : ''}} {{item.luck === '吉' ? 'good' : (item.luck === '凶' ? 'bad' : '')}}"
+                    wx:for="{{b.monthGrid}}" wx:key="id">
+                <block wx:if="{{!item.empty}}">
+                  <view class="cal-day">{{item.day}}</view>
+                  <view class="cal-lunar">{{item.lunar}}</view>
+                </block>
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <!-- 塔罗 -->
+        <view class="card" wx:elif="{{b.type === 'tarot'}}">
+          <view class="card-title">塔罗<text wx:if="{{b.spread}}" class="muted"> · {{b.spread}}</text></view>
+          <view class="tarot-card" wx:for="{{b.cards}}" wx:key="idx">
+            <view class="t-pos">{{item.idx}} · {{item.position}}</view>
+            <view class="t-name">{{item.name}}
+              <text class="t-ori {{item.upright ? 'up' : 'rev'}}">{{item.orientation}}</text>
+            </view>
+            <view class="t-keys">{{item.keywords}}</view>
+            <view class="t-core">{{item.core}}</view>
+          </view>
+        </view>
+
+        <!-- 签 -->
+        <view class="card slip" wx:elif="{{b.type === 'slip'}}">
+          <view class="slip-top">
+            <text class="slip-no">第 {{b.no}} 签</text>
+            <text class="slip-level">{{b.level}}</text>
+          </view>
+          <view class="slip-title">{{b.title}}</view>
+          <view class="slip-verse">
+            <view wx:for="{{b.lines}}" wx:key="*this">{{item}}</view>
+          </view>
+          <view class="slip-omen" wx:if="{{b.omen}}">{{b.omen}}</view>
+          <view class="slip-meaning">{{b.meaning}}</view>
+          <view class="slip-advice">建议：{{b.advice}}</view>
+          <view class="taglist" wx:if="{{b.chips.length}}">
+            <text class="tag" wx:for="{{b.chips}}" wx:key="*this">{{item}}</text>
+          </view>
+        </view>
+
+        <!-- 人生 K 线 -->
+        <view class="card" wx:elif="{{b.type === 'trend'}}">
+          <view class="card-title">人生 K 线 · 逐年走势</view>
+          <view class="trend-bars">
+            <view class="trend-bar" wx:for="{{b.bars}}" wx:key="index">
+              <view class="trend-fill" style="height:{{item.h}}%"></view>
+            </view>
+          </view>
+          <view class="trend-axis"><text>{{b.firstAge}} 岁</text><text>{{b.lastAge}} 岁</text></view>
+          <view class="sub-title">大运分段</view>
+          <view class="taglist"><text class="tag" wx:for="{{b.segments}}" wx:key="*this">{{item}}</text></view>
+          <view class="sub-title">高峰</view>
+          <view class="bullet" wx:for="{{b.best}}" wx:key="*this">· {{item}}</view>
+          <view class="sub-title">低谷</view>
+          <view class="bullet" wx:for="{{b.worst}}" wx:key="*this">· {{item}}</view>
+        </view>
+
+        <!-- MBTI -->
+        <view class="card" wx:elif="{{b.type === 'mbti'}}">
+          <view class="mbti-code">{{b.code}}</view>
+          <view class="mbti-title">{{b.title}}</view>
+          <view class="muted">{{b.keywords}}</view>
+          <view class="lead">{{b.oneLine}}</view>
+          <view class="dim-row" wx:for="{{b.dims}}" wx:key="name">
+            <view class="dim-head"><text>{{item.name}}</text><text class="dim-pick">{{item.picked}} · {{item.strength}}</text></view>
+            <view class="dim-bar"><view class="dim-fill" style="width:{{item.leftPct}}%"></view></view>
+            <view class="dim-ends"><text>{{item.left}} {{item.leftPct}}%</text><text>{{item.right}} {{item.rightPct}}%</text></view>
+          </view>
+        </view>
+
+        <!-- 体质 -->
+        <view class="card" wx:elif="{{b.type === 'constitution'}}">
+          <view class="card-title">主质：{{b.primary.name}}（{{b.primary.converted}} 分 · {{b.primary.level}}）</view>
+          <view class="lead">{{b.primary.oneLine}}</view>
+          <view class="para">{{b.primary.trait}}</view>
+          <view class="para">{{b.primary.tendency}}</view>
+          <view class="muted" wx:if="{{b.secondary}}">兼夹：{{b.secondary}}</view>
+          <view class="sub-title">调养方向</view>
+          <view class="bullet" wx:for="{{b.primary.care}}" wx:key="*this">· {{item}}</view>
+          <view class="sub-title">九种体质转化分</view>
+          <view class="sbar-row" wx:for="{{b.scales}}" wx:key="name">
+            <text class="sbar-name">{{item.name}}</text>
+            <view class="sbar"><view class="sbar-fill" style="width:{{item.converted}}%"></view></view>
+            <text class="sbar-val">{{item.converted}}</text>
+          </view>
+        </view>
+
+        <!-- 风水（命卦） -->
+        <view class="card" wx:elif="{{b.type === 'fengshui'}}">
+          <view class="card-title">命卦 {{b.num}}{{b.gua}} · {{b.group}}</view>
+          <view class="lead">本命方位 {{b.direction}} · {{b.compatible}}</view>
+          <view class="sub-title">四吉方</view>
+          <view class="fs-grid">
+            <view class="fs-item good" wx:for="{{b.lucky}}" wx:key="star">
+              <view class="fs-star">{{item.star}}</view>
+              <view class="fs-dir">{{item.direction}}（{{item.palace}}）</view>
+            </view>
+          </view>
+          <view class="sub-title">四凶方</view>
+          <view class="fs-grid">
+            <view class="fs-item bad" wx:for="{{b.unlucky}}" wx:key="star">
+              <view class="fs-star">{{item.star}}</view>
+              <view class="fs-dir">{{item.direction}}（{{item.palace}}）</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 起名 -->
+        <view class="card" wx:elif="{{b.type === 'name'}}">
+          <view class="name-top">
+            <text class="name-full">{{b.fullName}}</text>
+            <text class="name-score">{{b.total}}<text class="name-grade">{{b.grade}}</text></text>
+          </view>
+          <view class="para">{{b.summary}}</view>
+          <view class="sbar-row" wx:for="{{b.dims}}" wx:key="label">
+            <text class="sbar-name">{{item.label}}</text>
+            <view class="sbar"><view class="sbar-fill" style="width:{{item.score}}%"></view></view>
+            <text class="sbar-val">{{item.score}}</text>
+          </view>
+          <view class="sub-title">五格</view>
+          <view class="wuge-row">
+            <view class="wuge-item" wx:for="{{b.wuge}}" wx:key="key">
+              <view class="w-name">{{item.key}}</view>
+              <view class="w-num">{{item.num}}</view>
+              <view class="tier mid">{{item.level}}</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 择日 -->
+        <view class="card" wx:elif="{{b.type === 'zeri'}}">
+          <view class="card-title">择日结果</view>
+          <view class="kv"><text class="kv-k">首选</text><text class="kv-v">{{b.bestText || '—'}}</text></view>
+          <view class="kv"><text class="kv-k">可用</text><text class="kv-v">{{b.usableText || '—'}}</text></view>
+          <view class="kv"><text class="kv-k">回避</text><text class="kv-v">{{b.avoidCount}} 天</text></view>
+          <view class="sub-title">逐日评分</view>
+          <view class="zeri-row" wx:for="{{b.days}}" wx:key="date">
+            <text class="z-date">{{item.short}}</text>
+            <text class="tier {{item.cls}}">{{item.verdict}}</text>
+            <view class="z-bar"><view class="z-fill {{item.cls}}" style="width:{{item.pct}}%"></view></view>
+            <text class="z-score">{{item.score}}</text>
+            <text class="z-zx">{{item.zhiXing}}</text>
+          </view>
+        </view>
+
+        <!-- 小六壬 -->
+        <view class="card" wx:elif="{{b.type === 'xiaoliuren'}}">
+          <view class="card-title">小六壬</view>
+          <view class="xlr-steps">
+            <text class="tag" wx:for="{{b.steps}}" wx:key="*this">{{item}}</text>
+          </view>
+          <view class="xlr-result">
+            <text class="xlr-palace">{{b.palace}}</text>
+            <text class="tier {{b.luck === '吉' ? 'good' : (b.luck === '凶' ? 'bad' : 'mid')}}">{{b.luck}}</text>
+          </view>
+          <view class="para">{{b.text}}</view>
+          <view class="scene" wx:for="{{b.scenes}}" wx:key="name">
+            <text class="scene-name">{{item.name}}</text><text class="scene-text">{{item.text}}</text>
+          </view>
+          <view class="head-note" wx:if="{{b.timingHint}}">{{b.timingHint}}</view>
+        </view>
+
+        <!-- 星座 -->
+        <view class="card" wx:elif="{{b.type === 'star'}}">
+          <view class="card-title">太阳星座 · {{b.name}}（{{b.element}}）</view>
+          <view class="lead">{{b.keywords}}</view>
+          <view class="para">{{b.text}}</view>
+          <view class="muted">相合：{{b.compatible}}</view>
+          <view class="sub-title">今日提示</view>
+          <view class="star-dim" wx:for="{{b.daily.dims}}" wx:key="name">
+            <text class="sd-name">{{item.name}}</text>
+            <text class="sd-stars">{{item.stars}} 星</text>
+            <text class="sd-text">{{item.text}}</text>
+          </view>
+          <view class="muted" wx:if="{{b.daily.color}}">幸运色 {{b.daily.color}} · 幸运数 {{b.daily.number}} · 吉时 {{b.daily.hours}}</view>
+        </view>
+
+        <!-- 称骨 -->
+        <view class="card" wx:elif="{{b.type === 'chenggu'}}">
+          <view class="card-title">称骨 · {{b.label}}（{{b.band}}）</view>
+          <view class="lead">{{b.text}}</view>
+          <view class="slip-verse" wx:if="{{b.songText}}"><view>{{b.songText}}</view></view>
+          <view class="para" wx:if="{{b.songPlain}}">{{b.songPlain}}</view>
+        </view>
+
+        <!-- 合盘 -->
+        <view class="card score-card" wx:elif="{{b.type === 'hepan'}}">
+          <view class="score-big">{{b.total}}</view>
+          <view class="score-lv">{{b.level}}</view>
+        </view>
+
+        <!-- 奇门 -->
+        <view class="card" wx:elif="{{b.type === 'qimen'}}">
+          <view class="card-title">奇门 · {{b.ju}}</view>
+          <view class="kv"><text class="kv-k">四柱</text><text class="kv-v">{{b.siZhuText}}</text></view>
+          <view class="kv" wx:if="{{b.zhiFu}}"><text class="kv-k">值符</text><text class="kv-v">{{b.zhiFu}}</text></view>
+          <view class="kv" wx:if="{{b.zhiShi}}"><text class="kv-k">值使</text><text class="kv-v">{{b.zhiShi}}</text></view>
+        </view>
+
+        <!-- 大六壬 -->
+        <view class="card" wx:elif="{{b.type === 'daliuren'}}">
+          <view class="card-title">大六壬 · {{b.dayGanZhi}} {{b.hourZhi}}时</view>
+          <view class="sc-row">
+            <view class="sc-item" wx:for="{{b.chuan}}" wx:key="label">
+              <view class="sc-label">{{item.label}}</view>
+              <view class="sc-zhi">{{item.zhi}}</view>
+              <view class="sc-jiang">{{item.jiang}}</view>
+              <view class="sc-lq">{{item.liuqin}}</view>
+            </view>
+          </view>
+          <view class="muted" wx:if="{{b.geJu}}">课体：{{b.geJu}}</view>
+        </view>
+
+        <!-- 太乙 -->
+        <view class="card" wx:elif="{{b.type === 'taiyi'}}">
+          <view class="card-title">太乙神数 · {{b.year}} 年{{b.jinian ? '（积年 ' + b.jinian + '）' : ''}}</view>
+          <view class="kv"><text class="kv-k">局</text><text class="kv-v">{{b.dunText}}{{b.ju}}局</text></view>
+          <view class="kv"><text class="kv-k">太乙落宫</text><text class="kv-v">{{b.palace}}（{{b.dir}}）{{b.li}}</text></view>
+          <view class="kv"><text class="kv-k">主算 / 客算</text><text class="kv-v">{{b.zhu}} / {{b.ke}}</text></view>
+          <view class="kv"><text class="kv-k">格局</text><text class="kv-v">{{b.grade}}</text></view>
+          <view class="para" wx:if="{{b.gradeText}}">{{b.gradeText}}</view>
+        </view>
+
+        <!-- 五运六气 -->
+        <view class="card" wx:elif="{{b.type === 'wuyun'}}">
+          <view class="card-title">五运六气 · {{b.year}} {{b.ganzhi}} 年</view>
+          <view class="kv"><text class="kv-k">中运</text><text class="kv-v">{{b.zhongyun}}</text></view>
+          <view class="kv"><text class="kv-k">司天</text><text class="kv-v">{{b.sitian}}</text></view>
+          <view class="kv"><text class="kv-k">在泉</text><text class="kv-v">{{b.zaiquan}}</text></view>
+        </view>
+      </block>
+
+      <!-- 通用解析层 -->
+      <view class="card env-card" wx:if="{{view.env}}">
+        <view class="env-label">结论</view>
+        <view class="env-head">{{view.env.headline}}</view>
+        <view class="env-meta">
+          <text wx:if="{{view.env.direction}}">方向 {{view.env.direction}}</text>
+          <text wx:if="{{view.env.confidence}}">把握 {{view.env.confidence}}</text>
+        </view>
+        <view class="env-cond" wx:if="{{view.env.condition}}">前提：{{view.env.condition}}</view>
+        <view class="factor" wx:for="{{view.env.factors}}" wx:key="name">
+          <view class="f-name">{{item.name}}<text class="f-state">{{item.state}}</text></view>
+          <view class="f-impact">{{item.impact}}</view>
+        </view>
+        <view class="timeline" wx:if="{{view.env.timeline.length}}">
+          <view class="tl-item" wx:for="{{view.env.timeline}}" wx:key="window">
+            <view class="tl-w">{{item.window}}<text class="tl-p">{{item.pace}}</text></view>
+            <view class="tl-n">{{item.note}}</view>
+          </view>
+        </view>
+        <view class="env-advice" wx:if="{{view.env.advice.length}}">
+          <view class="mini-title">建议</view>
+          <view class="bullet" wx:for="{{view.env.advice}}" wx:key="*this">· {{item}}</view>
+        </view>
+        <view class="env-risk" wx:if="{{view.env.risk}}">注意：{{view.env.risk}}</view>
+      </view>
+
+      <view class="card" wx:if="{{view.dims.length}}">
+        <view class="card-title">分项解读</view>
+        <view class="dim-item" wx:for="{{view.dims}}" wx:key="label">
+          <view class="dim-t">{{item.label}}<text class="dim-c" wx:if="{{item.confidence}}">{{item.confidence}}</text></view>
+          <view class="para">{{item.text}}</view>
+          <view class="dim-advice" wx:if="{{item.advice}}">{{item.advice}}</view>
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{view.sections.length}}">
+        <view class="card-title">解析</view>
+        <view class="section" wx:for="{{view.sections}}" wx:key="label">
+          <view class="section-h">{{item.label}}</view>
+          <view class="para">{{item.text}}</view>
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{view.tables.length}}">
+        <view class="card-title">数据表</view>
+        <view class="tbl" wx:for="{{view.tables}}" wx:for-item="tb" wx:key="title">
+          <view class="tbl-title">{{tb.title}}</view>
+          <scroll-view scroll-x class="tbl-scroll">
+            <view class="tbl-inner">
+              <view class="tbl-row head" wx:if="{{tb.columns.length}}">
+                <view class="tbl-cell" wx:for="{{tb.columns}}" wx:for-item="c" wx:key="index">{{c}}</view>
+              </view>
+              <view class="tbl-row" wx:for="{{tb.rows}}" wx:for-item="row" wx:key="index">
+                <view class="tbl-cell" wx:for="{{row}}" wx:for-item="cell" wx:key="index">{{cell}}</view>
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{view.plain}}">
+        <view class="card-title">白话总结</view>
+        <view class="para">{{view.plain}}</view>
+      </view>
+
+      <view class="card" wx:if="{{!view.brief && !view.fact && view.summary}}">
+        <view class="card-title">摘要</view>
+        <view class="para pre">{{view.summary}}</view>
+      </view>
+
+      <view class="disclaimer" wx:if="{{view.disclaimer}}">{{view.disclaimer}}</view>
+      <view class="muted center" wx:if="{{view.shortId}}">盘号 {{view.shortId}}</view>
+    </block>
+  </view>
+
+  <view class="actions" wx:if="{{!loading && !err}}">
+    <button class="btn ghost" bindtap="backEdit">返回修改</button>
+    <button class="btn go" bindtap="copyAll">复制全文</button>
+  </view>
+</view>

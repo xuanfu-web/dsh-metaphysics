@@ -1,0 +1,65 @@
+<view class="page">
+  <view class="wrap">
+    <view class="hero">
+      <view class="hero-seal">烛</view>
+      <view class="hero-txt">
+        <view class="brand-title">烛微命盘</view>
+        <view class="brand-sub">二十三套命理排盘与速查 · 本地计算</view>
+      </view>
+    </view>
+
+    <view class="recent" wx:if="{{recent.length}}">
+      <text class="recent-lbl">最近</text>
+      <view class="recent-list">
+        <view class="chip" wx:for="{{recent}}" wx:key="k" data-sys="{{item.k}}" bindtap="openSys">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="gcard" wx:for="{{groups}}" wx:key="title" style="border-left-color:{{item.color}}">
+      <view class="ghead">
+        <view class="gicon" style="background:{{item.color}}">{{item.icon}}</view>
+        <view class="gmeta">
+          <view class="gtitle">{{item.title}}</view>
+          <view class="ghint">{{item.hint}}</view>
+        </view>
+      </view>
+      <view class="gtiles">
+        <view class="tile" wx:for="{{item.items}}" wx:for-item="it" wx:key="k" data-sys="{{it.k}}" bindtap="openSys" hover-class="tile-hover">
+          <view class="tile-b" style="color:{{item.color}}">{{it.label}}</view>
+          <view class="tile-s">{{it.tip}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="sec-head">
+      <view class="sec-title">全部体系</view>
+      <view class="sec-hint">含星座、称骨等平铺入口</view>
+    </view>
+    <view class="allgrid">
+      <view class="allbtn" wx:for="{{all}}" wx:key="k" data-sys="{{item.k}}" bindtap="openSys" hover-class="tile-hover">
+        <view class="allbtn-b">{{item.label}}</view>
+        <view class="allbtn-s">{{item.tip}}</view>
+      </view>
+    </view>
+
+    <view class="sec-head" wx:if="{{archives.length}}">
+      <view class="sec-title">本机档案</view>
+      <view class="clear" bindtap="clearArchives">清空</view>
+    </view>
+    <view class="arch" wx:if="{{archives.length}}">
+      <view class="arch-item" wx:for="{{archives}}" wx:key="id" data-id="{{item.id}}" bindtap="openArchive">
+        <view class="arch-main">
+          <view class="arch-top"><text class="arch-sys">{{item.label}}</text><text class="arch-title">{{item.title}}</text></view>
+          <view class="arch-sub">{{item.headline}}</view>
+          <view class="arch-at">{{item.at}}</view>
+        </view>
+        <view class="arch-del" catchtap="removeArchive" data-id="{{item.id}}">删除</view>
+      </view>
+    </view>
+
+    <view class="foot">
+      <view class="foot-btn" bindtap="openAbout">关于与免责声明</view>
+      <view class="foot-note">全部计算在本机完成，不联网、不上传；结果仅供传统文化参考。</view>
+    </view>
+  </view>
+</view>
