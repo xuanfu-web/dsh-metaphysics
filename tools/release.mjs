@@ -174,10 +174,18 @@ async function fetchPackument(name) {
   return res.json();
 }
 
-// npm 可执行：NPM_CLI → PATH 里的 npm → 与当前 node 同装的 npm CLI。
-// 第三档是必需的：本机 PATH 里没有 npm，node 来自 .workbuddy 的独立发行版，
+// npm 可执行：NPM_CLI → PATH 里的 npm → 与当前 node 同装的 npm CLI → PATH 里的 pnpm → DSH 自带 pnpm。
+// 第三、四、五档是必需的：本机 PATH 里没有 npm，node 来自 DSH 的独立发行版，
 // 0.87.3 那次 release.mjs 就是在「校验 npm 身份」一步报 spawnSync npm ENOENT 的。
+// 这台机器没有 npm CLI（PATH 里没有，node 发行版也没带），但 DSH 自带 pnpm，
+// pnpm 兼容本脚本用到的 whoami/publish 子命令（release 注释也声明「发布只能走 pnpm」）。
 let npmPlan = null;
+
+function pnpmCliGuess() {
+  // DSH 布局：<dependencies>/node/bin/node.exe 与 <dependencies>/pnpm/bin/pnpm.mjs 同级。
+  // 由 execPath 反推：dirname(dirname(dirname(execPath))) = <dependencies>，拼 pnpm/bin/pnpm.mjs。
+  return path.join(path.dirname(path.dirname(path.dirname(process.execPath))), 'pnpm', 'bin', 'pnpm.mjs');
+}
 
 function npmPlanOf() {
   if (npmPlan) return npmPlan;
@@ -187,7 +195,13 @@ function npmPlanOf() {
   if (!probe.error && probe.status === 0) return (npmPlan = { cmd: 'npm', args: (rest) => rest });
   const guess = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
   if (existsSync(guess)) return (npmPlan = { cmd: process.execPath, args: (rest) => [guess, ...rest] });
-  fail('找不到 npm：设 NPM_CLI=/path/to/npm-cli.js，或把 npm 加进 PATH');
+  // 第四档：PATH 里的 pnpm（`pnpm publish`/`pnpm whoami` 与 npm 兼容）。
+  const pnpm = spawnSync('pnpm', ['--version'], { encoding: 'utf8', windowsHide: true, timeout: 10000, env: childEnv() });
+  if (!pnpm.error && pnpm.status === 0) return (npmPlan = { cmd: 'pnpm', args: (rest) => rest });
+  // 第五档：DSH 自带 pnpm（node 直跑 .mjs）。
+  const pnpmCli = pnpmCliGuess();
+  if (existsSync(pnpmCli)) return (npmPlan = { cmd: process.execPath, args: (rest) => [pnpmCli, ...rest] });
+  fail('找不到 npm/pnpm：设 NPM_CLI=/path/to/npm-cli.js，或把 npm/pnpm 加进 PATH');
 }
 
 function npm(rest, label, opts) {
