@@ -594,6 +594,7 @@
 
   <view class="actions" wx:if="{{!loading && !err}}">
     <button class="btn ghost" bindtap="backEdit">返回修改</button>
-    <button class="btn go" bindtap="copyAll">复制全文</button>
+    <button class="btn ghost" bindtap="copyAll">复制全文</button>
+    <button class="btn gold" bindtap="openPoster">生成海报</button>
   </view>
 </view>

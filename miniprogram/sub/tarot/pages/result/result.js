@@ -162,6 +162,12 @@ Page({
     this.setData({ cmpRes: null, cmpMsg: '' });
   },
 
+  openPoster() {
+    if (!this.finalArgs) return;
+    store.set('mp.poster.pending', { sys: this.sys, args: this.finalArgs, at: Date.now() });
+    wx.navigateTo({ url: '../poster/poster?sys=' + this.sys });
+  },
+
   copyAll() {
     const v = this.data.view;
     if (!v || !v.copy) return;

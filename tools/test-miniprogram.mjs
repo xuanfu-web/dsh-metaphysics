@@ -179,6 +179,74 @@ try {
   console.log('== 双盘对比 ==\n  ✗ ' + (e && e.message ? e.message : e));
 }
 
+// 结果长图（海报）：23 个体系都要能出模型 + 排完版；坐标合法、宽度 750、高度不超上限；重点体系有专属可视化
+const POSTER = require(path.join(outDir, 'lib', 'poster.js'));
+const fakeMeasure = (ch, size) => (ch && ch.charCodeAt(0) > 255 ? size : size * 0.55);
+const fakeCtx = (() => {
+  const c = {
+    calls: 0, fillStyle: '', strokeStyle: '', lineWidth: 1, textBaseline: 'top', textAlign: 'left', _fs: 16,
+    set font(v) { const m = /(\d+)px/.exec(String(v)); if (m) this._fs = Number(m[1]); },
+    get font() { return this._fs + 'px'; },
+    measureText(t) { let w = 0; for (const ch of String(t)) w += ch.charCodeAt(0) > 255 ? this._fs : this._fs * 0.55; return { width: w }; },
+    beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {}, fill() { this.calls++; }, stroke() { this.calls++; },
+    fillText() { this.calls++; }, scale() {}, setTransform() {},
+  };
+  return c;
+})();
+const posterRows = [];
+for (const s of SYSTEMS) {
+  try {
+    const E = engineOf(s.chunk);
+    const state = { ...A.defaultState(s.k, now), ...(SAMPLES[s.k] || {}) };
+    let args = A.withGeo(E, A.buildArgs(s.k, state, now));
+    const r = E.compute(args);
+    const view = buildView(E, s.k, r, args, { label: s.label || s.k });
+    const model = POSTER.buildPosterModel(E, s.k, r, args, view, s.label || s.k);
+    if (!model || !model.header || !model.header.title) throw new Error('海报模型为空');
+    const layout = POSTER.layoutPoster(model, fakeMeasure);
+    if (layout.w !== 750) throw new Error('版面宽不是 750：' + layout.w);
+    if (!(layout.h > 400 && layout.h <= POSTER.MAX_H + 500)) throw new Error('高度异常：' + layout.h);
+    if (!layout.prims || layout.prims.length < 20) throw new Error('绘制指令过少：' + (layout.prims ? layout.prims.length : 0));
+    for (const p of layout.prims) {
+      for (const k of ['x', 'y', 'w', 'h', 'size', 'x1', 'x2', 'y1', 'y2']) {
+        if (k in p && !Number.isFinite(p[k])) throw new Error(`坐标 ${k} 非数值：` + JSON.stringify(p));
+        if (k === 'x' && (p.x < -1 || p.x > 751)) throw new Error('x 越界：' + JSON.stringify(p));
+        if (k === 'w' && p.w > 751) throw new Error('宽越界：' + JSON.stringify(p));
+      }
+      if (p.t === 'text' && /undefined|NaN|\[object/.test(p.text)) throw new Error('海报文案含脏文本：' + p.text);
+    }
+    const types = new Set(model.sections.map((x) => x.t));
+    if (s.k === 'bazi') {
+      for (const need of ['pillars', 'bars', 'grid', 'bullets', 'para']) if (!types.has(need)) throw new Error('八字海报缺版块 ' + need);
+    }
+    if (s.k === 'ziwei' && !types.has('grid')) throw new Error('紫微海报缺十二宫网格');
+    if (s.k === 'liuyao' && !types.has('lines')) throw new Error('六爻海报缺爻线');
+    if (s.k === 'hepan' && !types.has('score')) throw new Error('合盘海报缺分数卡');
+    if (s.k === 'mbti' && !types.has('bars')) throw new Error('MBTI 海报缺四维条');
+    fakeCtx.calls = 0;
+    const n = POSTER.drawPosterPrims(fakeCtx, layout.prims);
+    if (n !== layout.prims.length || fakeCtx.calls < n * 0.4) throw new Error('绘制指令调用异常');
+    posterRows.push(`  ✓ ${s.k.padEnd(13)} 高 ${String(layout.h).padStart(4)} · 指令 ${String(layout.prims.length).padStart(3)} · 版块 ${[...types].join('/')}`);
+  } catch (e) {
+    fails.push(`poster(${s.k}): ${e && e.message ? e.message : e}`);
+    posterRows.push(`  ✗ poster(${s.k}) ${e && e.message ? e.message : e}`);
+  }
+}
+// 超长内容：必须触发截断且总高压在上限内
+try {
+  const many = { w: 750, maxH: POSTER.MAX_H, header: { seal: '烛', brand: '测试', title: '超长测试', meta: '2026-12-31', shortId: '' }, sections: Array.from({ length: 120 }, (_, i) => ({ t: 'para', title: '段落 ' + (i + 1), text: '内容内容内容内容内容内容内容内容内容内容内容内容内容内容内容内容内容内容内容内容。' })), footer: { brand: '烛微命盘', line: '本地排盘', disclaimer: '仅供参考' } };
+  const lay = POSTER.layoutPoster(many, fakeMeasure);
+  if (!lay.truncated) throw new Error('超长内容没有标记截断');
+  if (lay.h > POSTER.MAX_H + 600) throw new Error('截断后仍超上限：' + lay.h);
+  if (!/完整解读请回到小程序结果页/.test(lay.prims.filter((p) => p.t === 'text').map((p) => p.text).join(''))) throw new Error('缺截断提示');
+  posterRows.push(`  ✓ 超长截断：120 段压到高 ${lay.h}（上限 ${POSTER.MAX_H}），带回到结果页提示`);
+} catch (e) {
+  fails.push(`poster(truncate): ${e && e.message ? e.message : e}`);
+  posterRows.push(`  ✗ poster(truncate) ${e && e.message ? e.message : e}`);
+}
+console.log('== 结果长图（23 体系） ==');
+console.log(posterRows.join('\n'));
+
 // 体积检查：单分包（引擎 + 页面）必须 < 2MB
 const subs = fs.readdirSync(path.join(outDir, 'sub'));
 let total = 0, over = [];
@@ -196,7 +264,8 @@ const must = ['app.js', 'app.json', 'app.wxss', 'sitemap.json', 'project.config.
   'pages/index/index.js', 'pages/index/index.wxml', 'pages/about/about.js',
   'shared/form/form.js', 'shared/result/result.js'];
 const missing = must.filter((f) => !fs.existsSync(path.join(outDir, f)) && !f.startsWith('shared/'));
-for (const name of subs) for (const f of ['engine.js', 'pages/form/form.js', 'pages/form/form.wxml', 'pages/result/result.js', 'pages/result/result.wxml']) {
+for (const name of subs) for (const f of ['engine.js', 'pages/form/form.js', 'pages/form/form.wxml', 'pages/result/result.js', 'pages/result/result.wxml',
+  'pages/poster/poster.js', 'pages/poster/poster.wxml', 'pages/poster/poster.wxss', 'pages/poster/poster.json']) {
   if (!fs.existsSync(path.join(outDir, 'sub', name, f))) missing.push(`sub/${name}/${f}`);
 }
 if (missing.length) fails.push('缺文件：' + missing.join(', '));

@@ -153,8 +153,8 @@ async function main() {
   appJson.subpackages = CHUNKS_TO_BUILD.map((name) => ({
     root: `sub/${name}`,
     pages: name === 'chart'
-      ? ['pages/form/form', 'pages/result/result', 'pages/fullread/fullread']
-      : ['pages/form/form', 'pages/result/result'],
+      ? ['pages/form/form', 'pages/result/result', 'pages/fullread/fullread', 'pages/poster/poster']
+      : ['pages/form/form', 'pages/result/result', 'pages/poster/poster'],
   }));
   fs.writeFileSync(path.join(outDir, 'app.json'), JSON.stringify(appJson, null, 2) + '\n');
 
@@ -181,10 +181,10 @@ async function main() {
     totalEngine += size;
     sizes.push([name, size]);
     // 共享页面复制进分包
-    for (const page of ['form', 'result']) {
+    for (const page of ['form', 'result', 'poster']) {
       const dst = path.join(subRoot, 'pages', page);
       fs.mkdirSync(dst, { recursive: true });
-      for (const ext of ['.js', '.wxml', '.json']) {
+      for (const ext of page === 'poster' ? ['.js', '.wxml', '.json', '.wxss'] : ['.js', '.wxml', '.json']) {
         copyFile(path.join(srcDir, 'shared', page, page + ext), path.join(dst, page + ext));
       }
     }
