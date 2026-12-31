@@ -107,28 +107,68 @@ const CSS = `
 .mp-viewsw button{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;padding:4px 11px;border-radius:999px;cursor:pointer;transition:background .14s,color .14s}
 .mp-viewsw button:hover{color:var(--dsw-alias-label-primary)}
 .mp-viewsw button.on{background:var(--dsw-alias-brand-primary);color:var(--mp-on-brand,#fff)}
-.mp-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:10px}
-.mp-tgroup{padding:12px 12px 10px;border:1px solid var(--dsw-alias-border-l1,#ded7c7);border-radius:14px;
-  background:var(--dsw-alias-bg-layer-2,#f7f3ea);
-  box-shadow:0 1px 2px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
-.mp-tgroup-head h2{display:flex;align-items:center;gap:7px;margin:0;font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary);letter-spacing:.06em}
-.mp-tgroup-head h2::before{content:"";flex:none;width:7px;height:7px;border-radius:2px;background:var(--dsw-alias-brand-primary)}
-.mp-tgroup-head p{margin:3px 0 9px;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary)}
-.mp-ttools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;grid-auto-rows:1fr}
-.mp-tool{display:flex;flex-direction:column;gap:1px;padding:7px 9px;text-align:left;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;
-  background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 72%,transparent);color:var(--dsw-alias-label-primary);font-family:inherit;cursor:pointer;
-  transition:border-color .14s,background .14s,box-shadow .14s}
-.mp-tool b{font-size:13px;font-weight:600;letter-spacing:.02em}
-.mp-tool span{font-size:11px;line-height:1.4;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px}
+.mp-tgroup{--gac:var(--dsw-alias-brand-primary);position:relative;overflow:hidden;padding:13px 13px 11px;border:1px solid color-mix(in srgb,var(--gac) 20%,var(--dsw-alias-border-l1,#ded7c7));border-radius:16px;
+  background:
+    radial-gradient(120% 85% at 0% 0%,color-mix(in srgb,var(--gac) 9%,transparent),transparent 58%),
+    linear-gradient(180deg,var(--dsw-alias-bg-layer-2,#f7f3ea),color-mix(in srgb,var(--dsw-alias-bg-layer-2,#f7f3ea) 88%,var(--dsw-alias-bg-layer-1,#fff)));
+  box-shadow:0 1px 2px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent),0 16px 30px -26px color-mix(in srgb,var(--gac) 50%,transparent)}
+.mp-tgroup::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,var(--gac),color-mix(in srgb,var(--gac) 16%,transparent))}
+.mp-tgroup-head h2{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:700;color:var(--dsw-alias-label-primary);letter-spacing:.06em}
+.mp-tgroup-head h2::before{content:"问";flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;
+  font:600 13px/1 "Songti SC","SimSun",serif;letter-spacing:0;color:var(--gac);
+  background:color-mix(in srgb,var(--gac) 12%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gac) 26%,transparent)}
+.mp-tgroup:nth-child(1) .mp-tgroup-head h2::before{content:"问"}
+.mp-tgroup:nth-child(2) .mp-tgroup-head h2::before{content:"人"}
+.mp-tgroup:nth-child(3) .mp-tgroup-head h2::before{content:"日"}
+.mp-tgroup:nth-child(4) .mp-tgroup-head h2::before{content:"典"}
+.mp-tgroup-head p{margin:3px 0 10px;padding-left:34px;font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-secondary)}
+.mp-ttools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;grid-auto-rows:1fr}
+.mp-tool{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:8px;align-items:center;padding:8px 9px;text-align:left;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 78%,transparent);border-radius:11px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 72%,transparent),color-mix(in srgb,var(--dsw-alias-bg-layer-2,#f7f3ea) 52%,transparent));
+  color:var(--dsw-alias-label-primary);font-family:inherit;cursor:pointer;
+  transition:border-color .15s,background .15s,box-shadow .15s,transform .15s}
+.mp-tool::before{grid-column:1;grid-row:1 / span 2;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;
+  font:600 13px/1 "Songti SC","SimSun",serif;letter-spacing:0;color:var(--gac);
+  background:color-mix(in srgb,var(--gac) 11%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gac) 24%,transparent);
+  transition:background .15s,color .15s}
+.mp-tool[data-tab="liuyao"]::before{content:"爻"}
+.mp-tool[data-tab="tarot"]::before{content:"牌"}
+.mp-tool[data-tab="meihua"]::before{content:"梅"}
+.mp-tool[data-tab="xiaoliuren"]::before{content:"六"}
+.mp-tool[data-tab="qian"]::before{content:"福"}
+.mp-tool[data-tab="guanyin"]::before{content:"观"}
+.mp-tool[data-tab="bazi"]::before{content:"八"}
+.mp-tool[data-tab="ziwei"]::before{content:"紫"}
+.mp-tool[data-tab="hepan"]::before{content:"合"}
+.mp-tool[data-tab="mbti"]::before{content:"格"}
+.mp-tool[data-tab="constitution"]::before{content:"质"}
+.mp-tool[data-tab="trend"]::before{content:"K"}
+.mp-tool[data-tab="almanac"]::before{content:"黄"}
+.mp-tool[data-tab="zeri"]::before{content:"择"}
+.mp-tool[data-tab="convert"]::before{content:"农"}
+.mp-tool[data-tab="wuyunliuqi"]::before{content:"运"}
+.mp-tool[data-tab="fengshui"]::before{content:"风"}
+.mp-tool[data-tab="name"]::before{content:"名"}
+.mp-tool[data-tab="qimen"]::before{content:"奇"}
+.mp-tool[data-tab="daliuren"]::before{content:"壬"}
+.mp-tool[data-tab="taiyi"]::before{content:"乙"}
+.mp-tool b{grid-column:2;grid-row:1;align-self:end;font-size:13px;font-weight:600;letter-spacing:.02em;line-height:1.35}
+.mp-tool span{grid-column:2;grid-row:2;align-self:start;min-width:0;font-size:11px;line-height:1.4;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden}
 /* 触屏点完按钮会保留 :hover，浅色底一旦盖住选中态的实心品牌底，白字就落在白底上 = 整块空白卡。
    所以 hover 只作用于未选中的；选中态另外钉一遍，避免以后规则顺序一变又复活。 */
-.mp-tool:not(.on):hover{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-bg-layer-1)}
+.mp-tool:not(.on):hover{border-color:color-mix(in srgb,var(--gac) 52%,var(--dsw-alias-border-l1));background:var(--dsw-alias-bg-layer-1);transform:translateY(-1px);box-shadow:0 10px 18px -16px color-mix(in srgb,var(--gac) 65%,transparent)}
+.mp-tool:not(.on):hover::before{background:color-mix(in srgb,var(--gac) 18%,transparent)}
 .mp-tool.on:hover{background:var(--dsw-alias-brand-primary);border-color:transparent}
 .mp-tool.on{border-color:transparent;background:var(--dsw-alias-brand-primary);box-shadow:0 8px 18px -12px var(--dsw-alias-brand-primary)}
 .mp-tool.on b,.mp-tool.on span{color:var(--mp-on-brand,#fff)}
-.mp-tmore{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:6px;padding:7px;border:1px dashed var(--dsw-alias-border-l1);border-radius:9px;
-  background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;cursor:pointer}
-.mp-tmore:hover{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
+.mp-tool.on::before{color:var(--mp-on-brand,#fff);background:color-mix(in srgb,var(--mp-on-brand,#fff) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mp-on-brand,#fff) 30%,transparent)}
+.mp-tmore{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:6px;padding:8px;border:1px dashed color-mix(in srgb,var(--gac) 38%,var(--dsw-alias-border-l1));border-radius:11px;
+  background:color-mix(in srgb,var(--dsw-alias-bg-layer-1) 42%,transparent);color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.mp-tmore:hover{color:var(--gac);border-color:var(--gac);background:var(--dsw-alias-bg-layer-1)}
 /* 侧栏宽度不等于窗口宽度：用容器查询决定每组先露 4 项、其余折在「还有 N 个」后面 */
 /* 首屏每组只露 4 项，其余折在「还有 N 个」后面（宽窄屏同一口径） */
 .mp-tgroup:not(.open) .mp-ttools>.mp-tool:nth-child(n+5){display:none}
@@ -1958,8 +1998,18 @@ STATS.cacheHits++;
       setTab('almanac');
       return;
     }
+    const almDay = e.target && e.target.closest ? e.target.closest('[data-alm-date]') : null;
+    if (almDay) {
+      // 黄历月历格子：点哪天就直接排哪天的盘（带月视图），不用再点一次「看结果」。
+      const d = almDay.getAttribute('data-alm-date');
+      if (d) {
+        setDate(d);
+        run('almanac', { date: d, time });
+      }
+      return;
+    }
     const head = e.target && e.target.closest ? e.target.closest('.mp-it-head') : null;
-    if (!head) return;
+    if (head) {
     const box = head.closest('.mp-it');
     if (!box) return;
     const folded = !box.classList.contains('folded');
@@ -1968,6 +2018,15 @@ STATS.cacheHits++;
     const hint = head.querySelector('.mp-it-hint');
     if (hint) hint.textContent = folded ? '点击展开' : '点击收起';
     setFoldPref(folded);
+    return;
+  }
+    // 长段折叠的「全部展开 / 收起」：只动本卡里的 details.mp-fold，不重渲染
+    const foldAll = e.target && e.target.closest ? e.target.closest('[data-fold-all]') : null;
+    if (foldAll) {
+      const open = foldAll.getAttribute('data-fold-all') === '1';
+      const host = foldAll.closest('.mp-it-secs');
+      if (host) host.querySelectorAll('details.mp-fold').forEach((d) => { d.open = open; });
+    }
   };
 
   /** 改问题或方向：拿缓存的卦象重出解读，不重摇一卦 */
@@ -2275,6 +2334,43 @@ STATS.cacheHits++;
     }
     if (res.how === 'cancel') { setNotice('已取消保存'); return; }
     setNotice('盘面图保存失败：' + (res.reason || '未知原因') + '；可以改用「存 PDF」');
+  };
+
+  /** 存结果图：整份结果（盘面 + 图形 + 解读全文）一张 PNG；保存与盘面图同一条降级链 */
+  const downloadLong = async () => {
+    if (!result || !result.r) { setNotice('还没有可导出的结果，先排一次盘'); return; }
+    if (!PP || typeof PP.longImagePNG !== 'function') {
+      setNotice('当前宿主缺少长图组件，可以改用「存 PDF」');
+      return;
+    }
+    const node = document.querySelector('.mp-card.mp-flat[role="region"]') || document.querySelector('.mp-card.mp-flat');
+    if (!node) { setNotice('没找到结果区，先排一次盘'); return; }
+    setNotice('正在生成长图…');
+    let url = '';
+    try { url = await PP.longImagePNG(node); } catch (e) { url = ''; }
+    if (!url) {
+      const why = PP.longImagePNG.lastError ? '：' + PP.longImagePNG.lastError : '';
+      setNotice('长图生成失败' + why + '；可以先点「存 PDF」');
+      return;
+    }
+    const ext = url.startsWith('data:image/jpeg') ? 'jpg' : 'png';
+    const name = `烛微命盘结果-${result.r.system}.${ext}`;
+    let res;
+    try {
+      res = typeof PP.saveDataURL === 'function'
+        ? await PP.saveDataURL(url, name)
+        : { ok: false, how: '', reason: '当前版本缺少保存组件' };
+    } catch (e) {
+      res = { ok: false, how: '', reason: (e && e.message) || String(e) };
+    }
+    if (res.ok) {
+      if (res.how === 'desktop' || res.how === 'picker') setNotice(`已保存：${res.path ? res.path : name}`);
+      else setNotice(`已交给下载：${name}；没看到文件就再点一次，或用「存 PDF」`);
+      return;
+    }
+    if (res.how === 'window') { setNotice('宿主没有下载通道，已在新窗口打开图片，右键「图片另存为」即可'); return; }
+    if (res.how === 'cancel') { setNotice('已取消保存'); return; }
+    setNotice('长图保存失败：' + (res.reason || '未知原因') + '；可以改用「存 PDF」');
   };
 
   /** 打开精装 PDF 预览：报告模块按需取 client.report.js，不排盘也绝不加载 20KB */
@@ -3198,6 +3294,7 @@ STATS.cacheHits++;
           head: PP.envHeadHTML(result.it, { folded: defaultFolded() }) || PP.factHeadHTML(result.r && result.r.factHead),
           body: PP.envBodyHTML(result.it, { folded: defaultFolded() }),
           chart: chartHTML(result),
+          compare: (result.r && result.r.system === 'bazi') ? PP.compareHTML(result.r) : '',
           shortId: window.__MPCompose ? window.__MPCompose.shortIdHTML(result.r.shortId) : '',
           castAt: castAtHTML(result),
           solar: PP.solarLineHTML(result.r),
@@ -3230,6 +3327,10 @@ STATS.cacheHits++;
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
         onClick: downloadCard, title: '生成 PNG：四柱 / 十二宫 + 一句结论 + 五条摘要，适合直接发人；解释留在 PDF 里',
       }, '存盘面图'),
+      h('button', {
+        className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
+        onClick: downloadLong, title: '把整份结果拍成一张长图：盘面、图形、解读都在；按当前展开状态导出，要全文先点「全部展开」',
+      }, '存结果图'),
       result.kind !== 'guanyin' ? h('button', {
         className: 'mp-btn ghost', style: { fontSize: 12, padding: '5px 12px', marginLeft: 8 },
         onClick: saveToCases, disabled: !!caseSaved,
@@ -3418,6 +3519,9 @@ function injectStyle(css) {
     return () => {};
   }
 }
+// 全解渲染层（chart 分块里的 full-read-view.js）晚于入口加载，但它的 CSS 也必须走同一条宿主样式通道：
+// 只写 document.head 在宿主 Shadow DOM 面板里进不去，图标会掉成一大块黑图。挂到 window 让它取用。
+try { window.__MP_INJECT_STYLE = injectStyle; } catch (e) { /* 无 window 的环境忽略 */ }
 
 // 品牌色上的字色：深色主题下品牌色本身常是浅色，选中块写死 #fff 就等于没有字。
 // 所以运行时量一次真实的品牌色，按 WCAG 对比度挑白或近黑，写进 --mp-on-brand；

@@ -429,6 +429,8 @@ export function monthOverview(year, month) {
       ...(festivals.length ? { festivals } : {}),
       ...(term ? { term } : {}),
       zhiXing: zhixingOf(dayGz.branch, BRANCHES[monthBranchIdx]),
+      // 值日十二神：月历格按它上吉凶色点（黄道绿 / 黑道红），与单日卡同一套表
+      god: tianShenOf(dayGz.branch, BRANCHES[monthBranchIdx]),
     });
   }
   return rows;

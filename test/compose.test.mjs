@@ -18,8 +18,8 @@ function load() {
 const C = load();
 
 // ── ① 段序 ────────────────────────────────────────────────────
-eq('用户段序：结论→盘面→盘号→时刻→真太阳时→解读→追问→附加→落款',
-  C.USER_SEGS.join(','), 'head,chart,shortId,castAt,solar,body,interpret,followup,extra,sign');
+eq('用户段序：结论→盘面→对比→盘号→时刻→真太阳时→解读→追问→附加→落款',
+  C.USER_SEGS.join(','), 'head,chart,compare,shortId,castAt,solar,body,interpret,followup,extra,sign');
 // 落款必须在导出条之前、且是最后一个正文段：它曾经藏在「解析与详解」折叠里，
 // 一折叠整份报告就没有品牌
 eq('落款是用户视图最后一个正文段', C.USER_SEGS[C.USER_SEGS.length - 1], 'sign');

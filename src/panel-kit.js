@@ -11,7 +11,7 @@
 //   末尾     ── 报告编排 ──    结论卡 → 一眼看 → 盘面 → 解析 → 追问，以及 pp.CSS 的挂载
 (function () {
   const CSS = `
-.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head{--ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;
+.mp-cmp,.mp-br,.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.zw-map,.mp-zw-tags,.mp-env,.mp-env-head{--ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;
   --line:#c8c1b2;--dimline:#b9b2a4;--hair:#e9e2d3;
   /* 小字对比度：--label 管 11–12.5px 的段标题、表头、折叠条，--faint 管年岁、单位、注解。
      原值 #8a8378 / #a9a296 在 --bg 上只有 3.35:1 与 2.26:1——小字本身就小，再压灰就等于没写。
@@ -23,7 +23,7 @@
   --tri:#eef0ea;--soul:#f7ece9;--sel:#f5efe9;--link:#f0efe9;
   --red:#a02c26;--red-rgb:160,44,38;--env-good:#2f6b4f;--env-warn:#7d5410;--env-alt:#3a5570;--lu:#3d5a52;--lu-rgb:61,90,82;
   --quan:#6e5a2e;--quan-rgb:110,90,46;--ke:#3a5568;--ke-rgb:58,85,104;--ji:#a02c26;
-  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:#fff;--gold:#a72c23;--panel2:#f8f3e9;--dim:#6f6a60;--good:#1f6f3f;--warn:#8a5a00;--cg-on:#14130f;--wx-metal:#8a6b1f;
+  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:#fff;--gold:#a72c23;--panel2:#f8f3e9;--dim:#6f6a60;--good:#1f6f3f;--warn:#8a5a00;--cg-on:#14130f;--wx-wood:#176d3f;--wx-fire:#a02222;--wx-earth:#683f27;--wx-metal:#7d6f12;--wx-water:#18558b;
   --tg-bi:#4e5d6b;--tg-shi:#55685c;--tg-cai:#6e5a2e;--tg-guan:#8a4a42;--tg-yin:#5d5570;
   /* 之前 mp-cli / mp-qt / mp-cl / 起名卡里引用了 --ink3、--fx、--sans，却从未定义：
      var() 取不到值 → 整条声明作废，字色与字形全靠继承，楷体、弱化灰都成了摆设。
@@ -46,7 +46,7 @@
 /* 深色：只换变量，不动任何一条选择器。用 @media screen 限定，
    打印永远走浅色 —— 深色主题下直接打印会得到一整页耗墨的深底 PDF。 */
 @media screen and (prefers-color-scheme:dark){
-  .pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head{--ink:#eae5d9;--ink2:#d5cfc2;--muted:#aca598;--label:#a49c8e;--faint:#928b7e;
+  .mp-cmp,.mp-br,.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.zw-map,.mp-zw-tags,.mp-env,.mp-env-head{--ink:#eae5d9;--ink2:#d5cfc2;--muted:#aca598;--label:#a49c8e;--faint:#928b7e;
     --line:#514a3e;--dimline:#5f5849;--hair:#2f2b23;
   /* 与浅色同理：底更沉、卡片更亮，让层级在深底上也能立起来 */
     /* 暗色水墨：墨底宣纸灰字，降暖提灰 */
@@ -54,7 +54,7 @@
     --tri:#2a2e28;--soul:#332521;--sel:#322d27;--link:#2c2b25;
     --red:#e08a7a;--red-rgb:224,138,122;--env-good:#6dc79a;--env-warn:#e0a860;--env-alt:#9aa2ea;--lu:#8fb8a8;--lu-rgb:143,184,168;
     --quan:#c9a96a;--quan-rgb:201,169,106;--ke:#8aadc0;--ke-rgb:138,173,192;--ji:#e08a7a;
-    --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--gold:#e2755f;--panel2:#221f18;--dim:#9b9488;--good:#67b98a;--warn:#d9a052;--wx-metal:#dcb273;
+    --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--gold:#e2755f;--panel2:#221f18;--dim:#9b9488;--good:#67b98a;--warn:#d9a052;--wx-wood:#47d188;--wx-fire:#f28888;--wx-earth:#e8832c;--wx-metal:#edd997;--wx-water:#55a3e7;
     --tg-bi:#93b7cf;--tg-shi:#8fbb9d;--tg-cai:#d3ae62;--tg-guan:#d98d84;--tg-yin:#b4a4d0;
     --ink3:#a9a193;
     --dur:150ms;--dur-fast:100ms;--ease:cubic-bezier(.32,.72,.24,1);
@@ -66,31 +66,32 @@
    不能只让外壳换了底、卡片还停在另一套纸面。宿主运行时在 html 上写 data-mp-theme；
    单页与导出不写这个属性，仍走上面的「浅色底 + 系统深色媒体查询」，打印也仍是浅色。
    两套覆盖与 base / 深色块逐项同值，test/theme.test.mjs 会比对，避免以后只改一边。 */
-[data-mp-theme="light"] :is(.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head){
+[data-mp-theme="light"] :is(.mp-cmp,.mp-br,.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.zw-map,.mp-zw-tags,.mp-env,.mp-env-head){
   --ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;
   --line:#c8c1b2;--dimline:#b9b2a4;--hair:#e9e2d3;
   --bg:#f4f2ec;--card:#fdfdfb;--band:#f7f5ef;--hover:#eeece5;--hover2:#e6e4dc;
   --tri:#eef0ea;--soul:#f7ece9;--sel:#f5efe9;--link:#f0efe9;
   --red:#a02c26;--red-rgb:160,44,38;--env-good:#2f6b4f;--env-warn:#7d5410;--env-alt:#3a5570;--lu:#3d5a52;--lu-rgb:61,90,82;
   --quan:#6e5a2e;--quan-rgb:110,90,46;--ke:#3a5568;--ke-rgb:58,85,104;--ji:#a02c26;
-  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:#fff;--gold:#a72c23;--panel2:#f8f3e9;--dim:#6f6a60;--good:#1f6f3f;--warn:#8a5a00;--cg-on:#14130f;--wx-metal:#8a6b1f;
+  --br-good:#4c7a5c;--br-bad:#9c5b56;--on-accent:#fff;--gold:#a72c23;--panel2:#f8f3e9;--dim:#6f6a60;--good:#1f6f3f;--warn:#8a5a00;--cg-on:#14130f;--wx-wood:#176d3f;--wx-fire:#a02222;--wx-earth:#683f27;--wx-metal:#7d6f12;--wx-water:#18558b;
   --tg-bi:#4e5d6b;--tg-shi:#55685c;--tg-cai:#6e5a2e;--tg-guan:#8a4a42;--tg-yin:#5d5570;
   --ink3:#726b5c;--shadow:0 1px 2px rgba(35,28,18,.05),0 18px 40px -30px rgba(35,28,18,.42);
   --glow:0 0 0 1px rgba(var(--lu-rgb),.25),0 0 12px rgba(var(--lu-rgb),.12)}
-[data-mp-theme="dark"] :is(.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.mp-env,.mp-env-head){
+[data-mp-theme="dark"] :is(.mp-cmp,.mp-br,.pp,.mp-it,.mp-al,.mp-cg,.mp-cl,.mp-cli,.mp-kline,.mp-mb,.mp-mb-paper,.mp-nm,.mp-quick,.mp-cdiff,.mp-shadow,.mp-trace-card,.mp-trace-layer,.mp-prof,.mp-ty,.mp-wl,.zw-map,.mp-zw-tags,.mp-env,.mp-env-head){
   --ink:#eae5d9;--ink2:#d5cfc2;--muted:#aca598;--label:#a49c8e;--faint:#928b7e;
   --line:#514a3e;--dimline:#5f5849;--hair:#2f2b23;
   --bg:#131311;--card:#1f1f1c;--band:#26261f;--hover:#2c2c26;--hover2:#35352c;
   --tri:#2a2e28;--soul:#332521;--sel:#322d27;--link:#2c2b25;
   --red:#e08a7a;--red-rgb:224,138,122;--env-good:#6dc79a;--env-warn:#e0a860;--env-alt:#9aa2ea;--lu:#8fb8a8;--lu-rgb:143,184,168;
   --quan:#c9a96a;--quan-rgb:201,169,106;--ke:#8aadc0;--ke-rgb:138,173,192;--ji:#e08a7a;
-  --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--gold:#e2755f;--panel2:#221f18;--dim:#9b9488;--good:#67b98a;--warn:#d9a052;--wx-metal:#dcb273;
+  --br-good:#79c79a;--br-bad:#e09a8c;--on-accent:#14130f;--gold:#e2755f;--panel2:#221f18;--dim:#9b9488;--good:#67b98a;--warn:#d9a052;--wx-wood:#47d188;--wx-fire:#f28888;--wx-earth:#e8832c;--wx-metal:#edd997;--wx-water:#55a3e7;
   --tg-bi:#93b7cf;--tg-shi:#8fbb9d;--tg-cai:#d3ae62;--tg-guan:#d98d84;--tg-yin:#b4a4d0;
   --ink3:#a9a193;--shadow:0 1px 2px rgba(0,0,0,.5),0 18px 40px -30px rgba(0,0,0,.9);
   --glow:0 0 0 1px rgba(var(--lu-rgb),.3),0 0 14px rgba(var(--lu-rgb),.16)}
 .pp *{box-sizing:border-box}
-.pp-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(150px,auto));gap:0;border:1px solid var(--line)}
-.pp-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;position:relative;min-height:150px;background:var(--bg);
+.pp-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(150px,auto));gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pp-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;position:relative;min-height:150px;
+  background:linear-gradient(158deg,color-mix(in srgb,var(--card) 62%,var(--bg)) 0%,var(--bg) 46%,color-mix(in srgb,var(--band) 70%,var(--bg)) 100%);
   transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
 .pp-cell:hover,.pp-cell:focus-visible{background:var(--card);box-shadow:var(--glow);z-index:1}
 /* 命宫：双环选中态（借鉴 wallpaper-engine 色板的「发丝内环 + accent 外环」，比裸描边读得清） */
@@ -120,6 +121,26 @@
 .pp-st.minor{color:var(--faint);font-size:var(--zw-l3)}
 .pp-m{display:inline-block;font-style:normal;font-size:12px;line-height:1;padding:0 2px;border-radius:2px;color:var(--on-accent);margin-left:1px;vertical-align:1px}
 .pp-m.lu{background:var(--lu)}.pp-m.quan{background:var(--quan)}.pp-m.ke{background:var(--ke)}.pp-m.ji{background:var(--ji)}
+/* 紫微主星分布速览（使用者反馈「加可视化图形」）：4×4 缩略宫图，只标主星、四化点与命/身，
+   一眼看「哪些宫有主星、谁是空宫、四化落在哪」；完整信息仍在下方大宫格，速览不替代它。 */
+.zw-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:2px 0 12px}
+.zw-mc{border:1px solid var(--hair);border-radius:5px;padding:4px 6px;min-height:44px;background:var(--band);position:relative;font-size:11px;line-height:1.5}
+.zw-mc>b{font-size:10px;color:var(--muted);font-weight:500;display:block}
+.zw-mc>b i{font-style:normal;margin-left:4px;color:var(--ink2)}
+.zw-mc .zw-ms{color:var(--ink);font-weight:600;font-size:11.5px;letter-spacing:.02em}
+.zw-mc .zw-ms em{font-style:normal;font-size:9.5px;margin-left:1px}
+.zw-mc .zw-ms em.lu{color:var(--quan)}.zw-mc .zw-ms em.quan{color:var(--quan)}
+.zw-mc .zw-ms em.ke{color:var(--ke)}.zw-mc .zw-ms em.ji{color:var(--ji)}
+.zw-mc .zw-ms u{text-decoration:none;font-size:9px;color:var(--muted);margin-left:2px}
+.zw-mc .zw-ms u.fall{color:var(--ji)}
+.zw-mc.empty{background:transparent;border-style:dashed}
+.zw-mc.empty .zw-ms{color:var(--muted);font-weight:400}
+.zw-mc.soul{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.zw-mc.body{border-color:var(--ke)}
+.zw-mc .zw-tag{position:absolute;top:3px;right:4px;font-size:9px;padding:0 4px;border-radius:3px;background:var(--red);color:var(--on-accent)}
+.zw-mc .zw-tag.b{background:var(--ke);left:auto;right:auto;position:static;margin-left:4px}
+.zw-map-center{grid-area:2/2/4/4;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;letter-spacing:.3em;border:1px dashed var(--hair);border-radius:5px}
+@media (max-width:640px){.zw-mc{padding:3px 4px;min-height:40px}.zw-mc .zw-ms{font-size:10.5px}}
 /* 大限/流年四化：只留色框不填充，与生年四化的实心块区分 */
 .pp-m.view{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
 .pp-m.view.lu{color:var(--lu)}.pp-m.view.quan{color:var(--quan)}.pp-m.view.ke{color:var(--ke)}.pp-m.view.ji{color:var(--ji)}
@@ -194,8 +215,29 @@
 .pp-bz td.bz-wxs i em{font-style:normal;margin-left:1px;font-size:11px;color:var(--muted)}
 /* 十神按五类分组着色（比劫/食伤/财/官杀/印），低饱和，不抢干支五行的主色 */
 .tg-bi{color:var(--tg-bi)}.tg-shi{color:var(--tg-shi)}.tg-cai{color:var(--tg-cai)}.tg-guan{color:var(--tg-guan)}.tg-yin{color:var(--tg-yin)}
-.wx-wood{color:var(--lu)}.wx-fire{color:var(--red)}.wx-earth{color:var(--quan)}.wx-metal{color:var(--wx-metal)}.wx-water{color:var(--ke)}
+/* 五行专用色板（与语义色 --lu/--quan/--ke 解耦）：此前木借 --lu、土借 --quan、水借 --ke，木水都是低饱和暗色、
+   金土在暗色下几乎同色（CIE76 ΔE 6）。现木偏翠绿、火正红、土深褐、金橄榄金、水靛蓝（暗色下方为同色相提亮）；
+   变量取色见上方主题块，任意两色 ΔE ≥36，各色在对应底上对比度 ≥4.5:1。 */
+.wx-wood{color:var(--wx-wood)}.wx-fire{color:var(--wx-fire)}.wx-earth{color:var(--wx-earth)}.wx-metal{color:var(--wx-metal)}.wx-water{color:var(--wx-water)}
 .bz-zhuri{color:var(--red);font-weight:700}
+/* 五行分量图（使用者反馈「加可视化图形」）：五根横向条，长度按各自分量相对最大值归一，
+   右端标数值与百分比， weakest 的那根一眼看出。条色直接吃 --wx-*，与干支用同一套色板；
+   分量只作分布展示，不作吉凶判据——口径文案照旧写在原处，图形不替代它。 */
+.wx-bars{display:grid;gap:5px;margin:2px 0 4px}
+.wx-bar-row{display:grid;grid-template-columns:minmax(30px,max-content) 1fr 86px;align-items:center;gap:9px}
+.wx-bar-name{font-size:13px;font-weight:700;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.wx-bar-name svg{width:12px;height:12px}
+.wx-bar-track{height:12px;border-radius:3px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+.wx-bar-fill{height:100%;border-radius:3px;min-width:2px}
+.wx-bar-num{font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.wx-bar-num em{font-style:normal;color:var(--muted);margin-left:5px}
+.wx-bar-row.zero .wx-bar-num{color:var(--muted)}
+/* 喜用/所忌徽标：直接读 frame.yongshen 的五行清单，标在对应行名后面——
+   哪一行是「要补的」、哪一行是「要避的」，跟条形长短对照着看 */
+.wx-tag{font-style:normal;font-size:9.5px;padding:0 4px;border-radius:3px;margin-left:2px;font-weight:500}
+.wx-tag.fav{color:var(--lu);border:1px solid var(--lu)}
+.wx-tag.avo{color:var(--ji);border:1px solid var(--ji)}
+@media (max-width:640px){.wx-bar-row{grid-template-columns:26px 1fr 74px;gap:7px}.wx-bar-num{font-size:10.5px}}
 .pp-rel{margin-top:10px;font-size:13px;line-height:1.9}
 .pp-rel b{color:var(--muted);font-weight:400;margin-right:10px}
 .pp-str{margin-top:10px;font-size:13px;line-height:1.8}
@@ -381,43 +423,111 @@
 /* 八卦小象：14×10 三爻，用于上下卦标题 */
 .mp-trig{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:4px;color:currentColor}
 
-/* —— 六爻 —— */
-.mp-hy-wrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
-.mp-hy-box{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 16px 14px;min-width:250px}
-.mp-hy-h{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;font-family:system-ui,sans-serif}
-.mp-hy-h b{color:var(--red);font-size:14px}
-.mp-hy-h span{color:var(--muted);font-size:12px}
-.mp-hy{display:flex;flex-direction:column;gap:6px}
-.mp-hy-row{display:grid;grid-template-columns:18px 30px 128px 60px 54px 40px;gap:8px;align-items:center;font-size:13px;font-family:system-ui,sans-serif;padding:1px 0}
-.mp-hy-sy{color:var(--red);font-size:12px;font-weight:700}
-.mp-hy-nm{color:var(--muted);font-size:12px}
-.mp-hy-gz{letter-spacing:.04em}
+/* —— 六爻：卦纸卡 + 起卦条 + 盘面标签栏 ——
+   沿用结论卡的语言：圆角 16、左侧色轨、淡渐变底与轻投影；本卦朱红轨、变卦靛蓝轨。
+   标签从原来一框一框的方片改成圆角药丸，并按类别分排，扫一眼知道在看哪一类。 */
+.mp-ly{padding:16px 16px 14px}
+.mp-ly-head{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 14px}
+.mp-ly-cast{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mp-ly-lab{font-family:var(--sans);font-size:11px;letter-spacing:.16em;color:var(--label);font-weight:600}
+.mp-ly-hint{font-family:var(--sans);font-size:11px;color:var(--faint);letter-spacing:.04em}
+.mp-ly-toks{display:inline-flex;gap:4px;flex-wrap:wrap}
+.mp-ly-tok{display:inline-flex;align-items:center;gap:3px;font-family:var(--sans);font-size:11.5px;line-height:1.3;padding:3px 9px;border-radius:999px;border:1px solid var(--hair);background:var(--card);color:var(--muted);white-space:nowrap}
+.mp-ly-tok i{font-style:normal;color:var(--red);font-weight:700;font-size:11px}
+.mp-ly-tok.is-mv{border-color:color-mix(in srgb,var(--red) 34%,var(--line));background:color-mix(in srgb,var(--red) 6%,var(--card));color:var(--ink2)}
+.mp-ly-day{display:inline-flex;align-items:baseline;gap:6px;margin-left:auto;padding:3px 10px 3px 9px;border:1px solid color-mix(in srgb,var(--red) 36%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--red) 5%,var(--card))}
+.mp-ly-day i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.12em;color:var(--label)}
+.mp-ly-day b{font-family:var(--kai);font-size:16px;font-weight:400;letter-spacing:.08em;color:var(--red);line-height:1.2}
+.mp-hy-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.mp-hy-box{position:relative;border:1px solid color-mix(in srgb,var(--line) 72%,transparent);border-radius:16px;min-width:0;padding:14px 16px 15px;
+  background:linear-gradient(158deg,var(--card) 0%,var(--card) 55%,color-mix(in srgb,var(--gold) 5%,var(--card)) 100%);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent),0 20px 34px -30px color-mix(in srgb,var(--ink) 40%,transparent)}
+.mp-hy-box::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,var(--red),color-mix(in srgb,var(--gold) 55%,transparent))}
+.mp-hy-box.is-bian::before{background:linear-gradient(180deg,var(--ke),color-mix(in srgb,var(--ke) 35%,transparent))}
+.mp-hy-box.is-quiet::before{background:linear-gradient(180deg,var(--dimline),color-mix(in srgb,var(--dimline) 30%,transparent))}
+.mp-hy-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-family:var(--sans)}
+.mp-ly-kind{font-size:11px;letter-spacing:.14em;padding:2px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--red) 30%,var(--line));color:var(--red);background:color-mix(in srgb,var(--red) 5%,transparent);font-weight:600;line-height:1.5}
+.is-bian .mp-ly-kind{border-color:color-mix(in srgb,var(--ke) 34%,var(--line));color:var(--ke);background:color-mix(in srgb,var(--ke) 6%,transparent)}
+.is-quiet .mp-ly-kind{border-color:var(--line);color:var(--label);background:var(--band)}
+.mp-hy-h b{font-family:var(--kai);font-weight:400;color:var(--red);font-size:22px;letter-spacing:.06em;line-height:1.2}
+.is-bian .mp-hy-h b{color:var(--ke)}
+.is-quiet .mp-hy-h b{color:var(--ink2);font-size:19px}
+.mp-ly-gsub{color:var(--label);font-size:12px;letter-spacing:.04em}
+.mp-ly-quiet{margin-top:2px;font-family:var(--sans);font-size:12.5px;line-height:1.85;color:var(--muted)}
+.mp-hy{display:flex;flex-direction:column;gap:2px}
+.mp-hy-row{display:grid;grid-template-columns:18px 30px minmax(56px,1fr) 52px 46px 36px;gap:6px;align-items:center;font-size:13px;font-family:var(--sans);padding:3px 4px 3px 2px;border-radius:8px}
+.mp-hy-row.is-mv{background:color-mix(in srgb,var(--red) 6%,transparent)}
+.mp-hy-sy{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:10.5px;font-weight:700;line-height:1;font-family:var(--sans);letter-spacing:0}
+.mp-hy-sy.is-shi{color:var(--on-accent);background:var(--red)}
+.mp-hy-sy.is-ying{color:var(--ke);border:1px solid color-mix(in srgb,var(--ke) 42%,transparent);background:color-mix(in srgb,var(--ke) 8%,transparent)}
+.mp-hy-nm{color:var(--muted);font-size:11.5px;letter-spacing:.04em}
+.mp-hy-gz{letter-spacing:.04em;font-weight:600;font-variant-numeric:tabular-nums}
 .mp-hy-lq{color:var(--ink2)}
 .mp-hy-ls{color:var(--muted);font-size:12px}
-.mp-hy-dn{color:var(--red);font-size:12px;font-family:system-ui,sans-serif}
+.mp-hy-dn{color:var(--red);font-size:12px;font-family:var(--sans)}
 .mp-hy-void{color:var(--faint)}
-.mp-hy-row.hy-plain{grid-template-columns:34px 112px;gap:9px;padding:0}
-.mp-mh-mini{display:flex;flex-direction:column;gap:4px}
+.mp-hy-ln .mp-hex{width:100%;max-width:124px;min-width:0}
+.mp-hy-row.hy-plain{grid-template-columns:30px minmax(0,1fr);gap:8px;padding:2px 0;border-radius:0}
+.mp-hy-row.hy-plain.is-mv{background:none}
+/* 梅花主卦内的上下卦爻线：拉满一列，看得清爻位 */
+.mp-trib .mp-hy-row.hy-plain{grid-template-columns:30px minmax(0,1fr);gap:8px}
+.mp-trib .mp-hex{width:100%;max-width:none;min-width:0;height:12px;flex:1 1 auto}
+/* 盘面标签栏：每排一个类别签，文字用圆角药丸 */
+.mp-ly-tags{margin-top:14px;padding:2px 14px;border:1px solid var(--hair);border-radius:14px;background:color-mix(in srgb,var(--card) 74%,var(--band))}
+.mp-ly-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--hair)}
+.mp-ly-row:first-child{border-top:none}
+.mp-ly-k{font-family:var(--sans);font-size:11.5px;letter-spacing:.08em;color:var(--label);line-height:2.1;white-space:nowrap}
+.mp-ly-row .pp-chips{margin-top:0;gap:6px}
+.mp-ly .pp-chip{font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--hair);background:var(--card);color:var(--ink2);line-height:1.65}
+.mp-ly .pp-chip.ok{color:var(--lu);border-color:color-mix(in srgb,var(--lu) 34%,var(--hair));background:color-mix(in srgb,var(--lu) 8%,var(--card))}
+.mp-ly .pp-chip.warn{color:var(--quan);border-color:color-mix(in srgb,var(--quan) 34%,var(--hair));background:color-mix(in srgb,var(--quan) 8%,var(--card))}
+.mp-mh-mini{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:2px}
 
-/* —— 梅花 —— */
+/* —— 梅花：主卦 + 四图象限式排布 ——
+   主卦占左侧两行，互/变/错/综四张小卡分居右侧；窄容器下自动改为主卦通栏、四张并排或两列。 */
 .mp-mh{padding:16px}
 .mp-mh-head{font-size:13px;color:var(--muted);margin-bottom:12px}
-.mp-mh-main{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
-.mp-hexbox{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 15px 13px}
-.mp-hexbox.hb-mini{min-width:118px}
-.mp-hexbox .hb-h{display:flex;justify-content:space-between;gap:10px;font-size:12px;letter-spacing:.14em;color:var(--muted);font-family:system-ui,sans-serif;margin-bottom:5px}
-.mp-hexbox .hb-n{font-size:17px;font-weight:700;color:var(--red);margin-bottom:8px;letter-spacing:.04em}
-.mp-hexbox.hb-mini .n{font-size:15px;margin-bottom:6px}
-.mp-hexbox .hb-s{font-size:12px;color:var(--muted);margin-top:8px;font-family:system-ui,sans-serif}
-.mp-trib{display:flex;flex-direction:column;gap:4px}
-.mp-trib+.mp-trib{margin-top:8px;padding-top:8px;border-top:1px dotted var(--line)}
-.mp-trib-h{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-family:system-ui,sans-serif;margin-bottom:3px}
-.mp-tritag{font-size:12px;padding:0 4px;border:1px solid var(--line);color:var(--muted);font-family:system-ui,sans-serif}
-.mp-tritag.tritag-ti{color:var(--red);border-color:rgba(var(--red-rgb),.45);font-weight:700}
-.mp-tritag.tritag-yong{color:var(--ke);border-color:rgba(var(--ke-rgb),.45)}
-.mp-mh-rel{margin-top:12px;font-size:13.5px;font-family:system-ui,sans-serif;line-height:1.8}
-.mp-mh-rel b{color:var(--muted);font-weight:400;margin-right:8px}
-.mp-mh-rel .mh-lv{font-weight:700}
+.mp-mh-main{display:grid;grid-template-columns:minmax(250px,1.35fr) repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.mp-hexbox{position:relative;border:1px solid color-mix(in srgb,var(--line) 72%,transparent);border-radius:16px;padding:13px 15px 14px;min-width:0;
+  background:linear-gradient(160deg,var(--card) 0%,var(--card) 55%,color-mix(in srgb,var(--gold) 5%,var(--card)) 100%);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent),0 18px 32px -30px color-mix(in srgb,var(--ink) 38%,transparent);
+  transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.mp-hexbox:hover{transform:translateY(-2px);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent),0 24px 36px -28px color-mix(in srgb,var(--ink) 42%,transparent)}
+.mp-mh-main>.mp-hexbox:first-child{grid-row:span 2;padding:15px 17px 16px}
+.mp-mh-main>.mp-hexbox:first-child::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,var(--red),color-mix(in srgb,var(--gold) 55%,transparent))}
+.mp-hexbox.hb-mini{min-width:0;padding:11px 12px 12px}
+.mp-hexbox .hb-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.14em;color:var(--label);font-family:var(--sans);margin-bottom:6px;line-height:1.5}
+.mp-hexbox .hb-move{font-family:var(--sans);font-size:11px;letter-spacing:.04em;color:var(--red);padding:1px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--red) 32%,var(--line));background:color-mix(in srgb,var(--red) 5%,transparent);white-space:nowrap}
+.mp-hexbox .hb-n{font-family:var(--kai);font-size:25px;font-weight:400;color:var(--red);margin-bottom:10px;letter-spacing:.08em;line-height:1.25}
+.mp-hexbox.hb-mini .hb-n{font-size:19px;margin-bottom:8px}
+.mp-hexbox .hb-s{font-size:11.5px;color:var(--label);margin-top:9px;font-family:var(--sans);letter-spacing:.02em;line-height:1.7}
+.mp-trib{display:flex;flex-direction:column;gap:4px;padding:8px 10px 9px;border-radius:12px;border:1px solid var(--hair);background:color-mix(in srgb,var(--band) 55%,var(--card))}
+.mp-trib+.mp-trib{margin-top:8px}
+.mp-trib-h{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--label);font-family:var(--sans);margin-bottom:4px}
+.mp-trib-k{font-size:11px;letter-spacing:.12em;color:var(--label)}
+.mp-trib-n{font-family:var(--kai);font-weight:400;font-size:18px;color:var(--ink);line-height:1.2}
+.mp-trib-el{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600}
+.mp-trib-el .mp-wxi{margin-right:2px}
+.mp-tritag{font-family:var(--sans);font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:auto;letter-spacing:.08em;line-height:1.6;white-space:nowrap}
+.mp-tritag.tritag-ti{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line));background:color-mix(in srgb,var(--red) 8%,transparent);font-weight:700}
+.mp-tritag.tritag-yong{color:var(--ke);border-color:color-mix(in srgb,var(--ke) 40%,var(--line));background:color-mix(in srgb,var(--ke) 8%,transparent);font-weight:600}
+.mp-mh .mp-mh-mini .mp-hex{width:100%;max-width:none;min-width:0;height:9px;flex:0 0 auto}
+.mp-mh-rel{position:relative;margin-top:14px;padding:12px 14px 12px 16px;border-radius:14px;border:1px solid var(--hair);background:color-mix(in srgb,var(--band) 55%,var(--card));font-family:var(--sans);overflow:hidden}
+.mp-mh-rel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--quan)}
+.mp-mh-rel.is-good::before{background:var(--lu)}
+.mp-mh-rel.is-bad::before{background:var(--ji)}
+.mp-mh-duo{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.mp-mh-side{display:inline-flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:10px;border:1px solid var(--hair);background:var(--card);line-height:1.4}
+.mp-mh-side small{font-size:11px;color:var(--label);letter-spacing:.04em}
+.mp-mh-side b{font-family:var(--kai);font-size:20px;font-weight:400;color:var(--ink);line-height:1.2}
+.mp-mh-side em{font-style:normal;font-weight:700;font-size:13px}
+.mp-mh-side .mp-tritag{margin-left:0}
+.mp-mh-side.is-ti{border-color:color-mix(in srgb,var(--red) 26%,var(--line));background:color-mix(in srgb,var(--red) 4%,var(--card))}
+.mp-mh-side.is-yong{border-color:color-mix(in srgb,var(--ke) 26%,var(--line));background:color-mix(in srgb,var(--ke) 4%,var(--card))}
+.mp-mh-verdict{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--hair);font-size:13.5px;line-height:1.75;color:var(--ink2)}
+.mp-mh-rel .mh-lv{flex:0 0 auto;font-weight:700;font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid currentColor;line-height:1.7;letter-spacing:.06em}
 .mp-mh-rel .mh-lv.good{color:var(--lu)}
 .mp-mh-rel .mh-lv.bad{color:var(--ji)}
 .mp-mh-rel .mh-lv.flat{color:var(--quan)}
@@ -875,7 +985,7 @@
 .mp-it-dh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .mp-it-dno{flex:none;width:20px;height:20px;border-radius:50%;background:var(--red);color:var(--on-accent);font-size:12px;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif}
 .mp-it-dlabel{font-size:14.5px;font-weight:700;letter-spacing:.04em}
-.mp-it-dtext{font-size:13px;line-height:1.9;text-align:justify}
+.mp-it-dtext{font-size:13.5px;line-height:1.9;text-align:justify}
 /* 依据：这条结论引用的盘面事实，弱化成灰字，不抢正文 */
 .mp-it-dev{margin-top:7px;font-size:12px;line-height:1.75;color:var(--muted)}
 .mp-it-dev b{color:var(--label);font-weight:600;margin-right:7px;font-family:system-ui,sans-serif;font-size:11px;letter-spacing:.1em}
@@ -897,7 +1007,7 @@
 .mp-it-secs{border-top:1px solid var(--line);padding:12px 16px 2px;background:var(--card)}
 .mp-it-sec{margin-bottom:11px}
 .mp-it-sh{font-size:13px;font-weight:700;color:var(--lu);letter-spacing:.06em;margin-bottom:4px}
-.mp-it-stext{font-size:13px;line-height:1.9;color:var(--ink2);text-align:justify}
+.mp-it-stext{font-size:13.5px;line-height:1.9;color:var(--ink2);text-align:justify}
 /* 分节按「吉 / 留意 / 忌」分层：只改标题色与左侧细线，不换版式 */
 .mp-it-sec.tone-good,.mp-it-sec.tone-watch,.mp-it-sec.tone-bad{padding-left:8px}
 .mp-it-sec.tone-good{border-left:2px solid var(--lu)}
@@ -959,6 +1069,23 @@
 .know-flag{margin-left:8px;color:var(--quan);font-size:11px}
 .know-dim{font-style:normal;color:var(--muted);font-size:11px;margin-right:6px;font-family:system-ui,sans-serif}
 .mp-it-p b{color:var(--ink);font-weight:700;letter-spacing:.02em}
+.mp-it-key{font-weight:700;color:var(--ink);font-size:1.12em;letter-spacing:.01em}
+/* 通用断语术语着色（六爻/梅花等无 plate 全解层的系统共用）：只上色不改字。
+   与 full-read 的 .mp-tq 同命名，值一致；独立定义保证无 full-read 时也生效。 */
+.mp-tq{font-weight:600}
+.mp-tq-star{color:var(--tg-bi)}
+.mp-tq-quan{color:var(--quan)}
+.mp-tq-ke{color:var(--ke)}
+/* 长段折叠：首句留在原地，其余收进 details。summary 做成小字按钮，不抢正文 */
+.mp-fold{display:inline}
+.mp-fold>summary{display:inline-block;cursor:pointer;list-style:none;margin-left:8px;padding:0 7px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted);background:var(--band)}
+.mp-fold>summary::-webkit-details-marker{display:none}
+.mp-fold>summary:hover{color:var(--ink);border-color:var(--lu)}
+.mp-fold[open]>summary{color:var(--lu);border-color:var(--lu)}
+.mp-fold-body{margin-top:6px}
+.mp-foldbar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-bottom:6px;font-size:11px;color:var(--muted)}
+.mp-foldbar button{border:1px solid var(--line);background:var(--band);color:var(--muted);border-radius:999px;padding:1px 9px;font-size:11px;cursor:pointer}
+.mp-foldbar button:hover{color:var(--ink);border-color:var(--lu)}
 /* 一页读懂：报告顶部五条结论 */
 .mp-outline{margin:12px 16px 0;border:1px solid var(--line);border-left:3px solid var(--lu);border-radius:8px;background:var(--card);padding:10px 12px}
 .mp-outline-h{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--lu);margin-bottom:6px;font-family:system-ui,sans-serif}
@@ -1274,6 +1401,15 @@
 .mp-zr-t tbody tr.off{opacity:.72}
 .mp-zr-best{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:var(--red);color:var(--on-accent);font-size:10px;font-style:normal;line-height:16px;vertical-align:1px}
 .mp-zr-score{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+/* 候选日评分条：数字之外加一根相对本组最优的横条，谁高一目了然。
+   推荐走绿、回避走红、其余走弱化色；被排除的日子透明度降低，但条还在，能看出差多少。 */
+.mp-zr-scorecell{min-width:86px}
+.mp-zr-scorebar{height:5px;border-radius:2px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-top:4px;overflow:hidden}
+.mp-zr-scorebar i{display:block;height:100%;border-radius:2px;background:var(--muted)}
+.mp-zr-scorebar i.good{background:var(--lu)}
+.mp-zr-scorebar i.bad{background:var(--ji)}
+/* 最优行如果是「推荐」，条仍走绿（与结论色一致），不用主题红去盖它 */
+tr.top .mp-zr-scorebar i.good{background:var(--lu)}
 .mp-zr-v{display:inline-block;padding:0 6px;border-radius:3px;border:1px solid var(--line);font-size:11px;white-space:nowrap}
 .mp-zr-v.good{color:var(--lu);border-color:var(--lu)}
 .mp-zr-v.bad{color:var(--ji);border-color:var(--ji)}
@@ -1544,18 +1680,38 @@
 .mp-st-dim{color:var(--ink2);font-weight:500;font-size:12.5px;line-height:1.8}
 .mp-al-cell b{font-size:12.5px;color:var(--ink);font-weight:600;line-height:1.45;display:block}
 .mp-al-row{margin:9px 0}
-.mp-al-hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.mp-al-hour{display:flex;align-items:baseline;gap:3px;border:1px solid var(--hair);border-radius:5px;padding:3px 6px;font-size:11px;color:var(--ink2);background:var(--band)}
-.mp-al-hour i{font-style:normal;font-weight:600;color:var(--ink)}
-.mp-al-hour em{font-style:normal;color:var(--muted)}
-.mp-al-hour b{font-weight:500}
-.mp-al-hour u{text-decoration:none;margin-left:auto;font-size:10.5px}
-.mp-al-hour.good{border-color:var(--lu);color:var(--lu)}
-.mp-al-hour.good i{color:var(--lu)}
-.mp-al-hour.bad{border-color:var(--hair)}
+/* 十二时辰吉凶时间带（使用者反馈「文字有点多、看一会迷糊」）：原来 4 列小字改成一条 12 格连续带，
+   吉=绿底、凶=灰底红字，当值时辰加粗描边。鼠标悬停仍有完整吉凶与倾向；窄屏自动换 6 列。 */
+.mp-al-hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+.mp-al-hour{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--hair);border-radius:5px;padding:4px 1px;font-size:11px;color:var(--ink2);background:var(--band);text-align:center;line-height:1.5}
+.mp-al-hour i{font-style:normal;font-weight:700;font-size:12px;color:var(--ink)}
+.mp-al-hour em{font-style:normal;color:var(--muted);font-size:10px}
+.mp-al-hour b{font-weight:500;font-size:10px}
+.mp-al-hour u{text-decoration:none;font-size:10px;font-weight:600}
+.mp-al-hour.good{background:color-mix(in srgb,var(--lu) 12%,var(--band));border-color:color-mix(in srgb,var(--lu) 45%,transparent);color:var(--lu)}
+.mp-al-hour.good i,.mp-al-hour.good b{color:var(--lu)}
+.mp-al-hour.bad{background:color-mix(in srgb,var(--ji) 5%,var(--band))}
 .mp-al-hour.bad u{color:var(--ji)}
+/* 月历格子可点：点击跳到那一天（app.js 的 data-alm-date 分支接），当 hover 提示 */
+.mp-al-mcell{cursor:pointer}
+.mp-al-mcell:hover{border-color:var(--lu);background:color-mix(in srgb,var(--lu) 6%,var(--card))}
+.mp-al-mcell:focus-visible{outline:2px solid var(--lu);outline-offset:1px}
+/* 值日吉凶色点：黄道绿 / 黑道红，点在日号左侧；图例写在月历底部 */
+.mp-al-mcell .god-dot{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:3px;vertical-align:2px}
+.mp-al-mcell .god-dot.g{background:var(--lu)}
+.mp-al-mcell .god-dot.b{background:var(--ji)}
+.mp-al-month-legend{font-size:10px;color:var(--muted);margin-top:5px}
+.mp-al-month-legend i{display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 3px 0 8px}
+.mp-al-month-legend i.g{background:var(--lu)}.mp-al-month-legend i.b{background:var(--ji)}
+/* 当下时辰：仅当卡片日期就是今天时高亮，告诉读者「现在走到哪一格」 */
+.mp-al-hour.now{outline:2px solid var(--red);outline-offset:-1px;font-weight:700}
+.mp-al-hour.now i::after{content:'·今';font-size:9px;color:var(--red);font-weight:500}
+@media (max-width:640px){.mp-al-hours{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .mp-al-adv .mp-al-adv-txt{font-size:11px;line-height:1.75;color:var(--ink2);display:block}
 .mp-al-adv .mp-al-adv-txt::first-letter{color:var(--quan)}
+.mp-al-goodh{margin:-2px 0 8px;font-size:12px;color:var(--ink2)}
+.mp-al-goodh b{color:var(--lu);font-weight:600;margin:0 6px 0 4px}
+.mp-al-goodh span{color:var(--muted);font-size:11px}
 .mp-al-month{margin:8px 0;border:1px solid var(--hair);border-radius:8px;padding:7px 8px;background:var(--band)}
 .mp-al-month-head{font-size:11px;color:var(--muted);margin-bottom:6px}
 .mp-al-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1629,19 +1785,23 @@
   .pp-bz td.bz-wxs i{margin:0 5px}
   .pp-bz td.bz-wxs i em{font-size:10px}
   .pp-bz th{font-size:11.5px}
-  /* 六爻：列宽收紧，爻线自适应拉长 */
-  .mp-hy-wrap{gap:14px}
+  /* 六爻：列宽收紧，爻线自适应拉长；卦纸卡单列 */
+  .mp-ly{padding:12px 12px 10px}
+  .mp-ly-day{margin-left:0}
+  .mp-hy-wrap{grid-template-columns:1fr;gap:12px}
   .mp-hy-box{min-width:0;width:100%}
-  .mp-hy-row{grid-template-columns:14px 32px minmax(64px,1fr) 46px 42px 32px;gap:6px;font-size:12.5px}
-  .mp-hy-row.hy-plain{grid-template-columns:32px minmax(72px,1fr)}
+  .mp-hy-row{grid-template-columns:16px 30px minmax(56px,1fr) 46px 42px 32px;gap:6px;font-size:12.5px}
+  .mp-hy-sy{width:16px;height:16px;font-size:9.5px}
+  .mp-hy-row.hy-plain{grid-template-columns:30px minmax(0,1fr)}
   /* 爻线是 SVG：宽度交给容器（flex:1），高度仍由尺寸类决定 */
   .mp-hex{width:100%;max-width:104px;min-width:56px;height:12px;flex:1 1 auto}
   .mp-hex.sm{max-width:74px;min-width:52px;height:10px}
   .mp-hex.md{max-width:88px;min-width:56px;height:11px}
-  /* 梅花 */
+  /* 梅花：主卦通栏，四张小卡并排 */
   .mp-mh{padding:10px}
-  .mp-mh-main{gap:12px}
-  .mp-hexbox.hb-mini{min-width:100px}
+  .mp-mh-main{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .mp-mh-main>.mp-hexbox:first-child{grid-column:1/-1;grid-row:auto;padding:12px 14px 13px}
+  .mp-hexbox.hb-mini{min-width:0;padding:10px 10px 11px}
   /* 大六壬：天地盘改 3 列卡片流，总览置顶 */
   .mp-dl{padding:10px}
   .mp-dl-sc-c{min-width:88px;padding:8px 12px}
@@ -1743,9 +1903,13 @@
   /* 六爻盘：六列固定宽 + 间隙最窄也要 260px，而 320px 屏下 .mp-hy 内容区只有 232px，
      会溢出 28px。这里把六列压到 206px、间隙让到 4px（合计 226px），
      同时把 .mp-hy-box 的左右内边距从 16 收到 10 再腾出 12px。 */
+  .mp-ly{padding:10px 10px 8px}
+  .mp-ly-tags{padding:2px 10px}
+  .mp-ly-row{grid-template-columns:36px minmax(0,1fr);gap:6px}
   .mp-hy-box{padding:10px 10px 12px}
-  .mp-hy-row{grid-template-columns:12px 30px minmax(56px,1fr) 42px 38px 28px;gap:4px;font-size:11.5px}
-  .mp-hy-row.hy-plain{grid-template-columns:28px minmax(56px,1fr);gap:6px}
+  .mp-hy-row{grid-template-columns:16px 30px minmax(56px,1fr) 42px 38px 28px;gap:4px;font-size:11.5px}
+  .mp-hy-row.hy-plain{grid-template-columns:28px minmax(0,1fr);gap:6px}
+  .mp-mh-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 /* 容器查询版：极窄侧栏 / 小屏手机（与上方 @media 同规则） */
 @container (max-width:430px){
@@ -1759,9 +1923,13 @@
   /* 六爻盘：六列固定宽 + 间隙最窄也要 260px，而 320px 屏下 .mp-hy 内容区只有 232px，
      会溢出 28px。这里把六列压到 206px、间隙让到 4px（合计 226px），
      同时把 .mp-hy-box 的左右内边距从 16 收到 10 再腾出 12px。 */
+  .mp-ly{padding:10px 10px 8px}
+  .mp-ly-tags{padding:2px 10px}
+  .mp-ly-row{grid-template-columns:36px minmax(0,1fr);gap:6px}
   .mp-hy-box{padding:10px 10px 12px}
-  .mp-hy-row{grid-template-columns:12px 30px minmax(56px,1fr) 42px 38px 28px;gap:4px;font-size:11.5px}
-  .mp-hy-row.hy-plain{grid-template-columns:28px minmax(56px,1fr);gap:6px}
+  .mp-hy-row{grid-template-columns:16px 30px minmax(56px,1fr) 42px 38px 28px;gap:4px;font-size:11.5px}
+  .mp-hy-row.hy-plain{grid-template-columns:28px minmax(0,1fr);gap:6px}
+  .mp-mh-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 /* ── 我的命盘（本机档案）──
    照市面排盘 App 的「命盘列表」做：一张卡一个人，点卡直接出盘，
@@ -1913,7 +2081,7 @@
 .pp-bz .bz-big{font-size:27px;letter-spacing:.02em}
 .pp-sec-h{font-size:12px;letter-spacing:.1em;margin-bottom:4px}
 .pp-detail .dt-dh{border-bottom:1px solid var(--hair)}
-.mp-it-dtext{font-size:13.5px;line-height:1.95;color:var(--ink2)}
+.mp-it-dtext{font-size:14px;line-height:1.95;color:var(--ink2)}
 .mp-it-dplain{font-size:13px;line-height:1.85}
 .mp-it-dim{padding:16px 0;border-bottom:1px solid var(--hair)}
 .mp-it-dlabel{font-size:14.5px;letter-spacing:.05em}
@@ -2062,6 +2230,221 @@ h3.mp-env-adv-h{display:block}
   .mp-qn-aside{padding-left:0}
   .mp-qn-hist ol{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* ── 双盘对比：当前八字与另一人的八字并排看 ─────────────────────────
+   两张个人卡 + 五行分布双条 + 机械口径的差异小结。颜色全部走主题变量，
+   甲用金、乙用靛，五行条沿用五行专用色板。 */
+.mp-cmp{margin:18px 0 4px;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:linear-gradient(165deg,var(--card) 0%,var(--band) 100%);
+  box-shadow:inset 0 1px 0 var(--hair),var(--shadow)}
+.mp-cmp-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 18px 2px}
+.mp-cmp-hd b{font-size:16px;letter-spacing:.05em;color:var(--ink)}
+.mp-cmp-hd span{font-size:12px;color:var(--muted)}
+.mp-cmp-hd i{margin-left:auto;font-style:normal;font-family:var(--kai);font-size:11.5px;color:var(--gold);
+  border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));padding:2px 10px;border-radius:999px;
+  background:color-mix(in srgb,var(--gold) 7%,transparent)}
+.mp-cmp-form{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 18px 15px}
+.mp-cmp-form label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--label)}
+.mp-cmp-form input,.mp-cmp-form select{height:32px;border:1px solid var(--line);border-radius:9px;padding:0 9px;
+  background:var(--card);color:var(--ink);font:12.5px/1 var(--sans);outline:none}
+.mp-cmp-form input:focus,.mp-cmp-form select:focus{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 22%,transparent)}
+.mp-cmp-go{height:32px;padding:0 16px;border:1px solid var(--gold);border-radius:999px;cursor:pointer;
+  background:var(--gold);color:var(--on-accent);font:600 12.5px/1 var(--sans);letter-spacing:.05em;
+  transition:transform .12s ease,filter .12s ease}
+.mp-cmp-go:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.mp-cmp-go:active{transform:none}
+.mp-cmp-go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mp-cmp-msg{font-size:12px;color:var(--muted)}
+.mp-cmp-out{padding:0 18px 18px}
+.mp-cmp-out:empty{display:none}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp-p{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 15px 13px;
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent)}
+.cmp-p.a{border-top:3px solid var(--gold)}
+.cmp-p.b{border-top:3px solid var(--ke)}
+.cmp-p-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cmp-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;
+  font:600 13px/1 var(--kai);color:var(--on-accent)}
+.cmp-p.a .cmp-badge{background:var(--gold)}
+.cmp-p.b .cmp-badge{background:var(--ke)}
+.cmp-p-h b{font-size:14px;color:var(--ink)}
+.cmp-p-h em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:1px 9px}
+.cmp-pz{font-family:var(--kai);font-size:19px;letter-spacing:.12em;color:var(--ink);margin:2px 0 10px;white-space:nowrap}
+.cmp-pm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cmp-pm b{font-size:20px;font-family:var(--kai);letter-spacing:.04em}
+.cmp-pm span{font-size:11px;color:var(--muted)}
+.cmp-pm i{margin-left:auto;font-style:normal;font-size:12px;color:var(--label);font-weight:600}
+.cmp-ys{display:flex;gap:6px;flex-wrap:wrap}
+.cmp-ys span{font-size:11.5px;border-radius:999px;padding:2px 9px;border:1px solid var(--line)}
+.cmp-ys .fav{color:var(--lu);border-color:color-mix(in srgb,var(--lu) 45%,var(--line));background:color-mix(in srgb,var(--lu) 8%,transparent)}
+.cmp-ys .avo{color:var(--ji);border-color:color-mix(in srgb,var(--ji) 45%,var(--line));background:color-mix(in srgb,var(--ji) 8%,transparent)}
+.cmp-ys .neu{color:var(--muted)}
+.cmp-wx{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px 15px 9px}
+.cmp-wx-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cmp-wx-h b{font-size:13px;color:var(--ink);letter-spacing:.04em}
+.cmp-wx-h span{margin-left:auto;font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.cmp-wx-h span i{display:inline-block;width:14px;height:4px;border-radius:99px;background:var(--gold)}
+.cmp-wx-h span i.b{background:var(--ke)}
+.cmp-wx-row{display:grid;grid-template-columns:30px minmax(0,1fr) 86px;gap:10px;align-items:center;padding:5px 0}
+.cmp-wx-row>b{font-size:13px;text-align:center}
+.cmp-wx-bars{display:flex;flex-direction:column;gap:4px}
+.cmp-wx-bar{position:relative;height:9px;border-radius:99px;background:var(--band);overflow:hidden}
+.cmp-wx-bar i{display:block;height:100%;border-radius:99px;min-width:0;transition:width .3s ease}
+.cmp-wx-bar.b i{opacity:.55}
+.cmp-wx-num{display:flex;flex-direction:column;gap:1px;font-size:11px;line-height:1.3;text-align:right;font-variant-numeric:tabular-nums}
+.cmp-wx-num em{font-style:normal}
+.cmp-wx-num .a{color:var(--ink)}
+.cmp-wx-num .b{color:var(--muted)}
+.cmp-notes{margin-top:12px;display:grid;gap:6px}
+.cmp-note{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:10px;
+  background:color-mix(in srgb,var(--band) 70%,transparent);font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.cmp-note b{flex:none;font-weight:600;color:var(--gold);min-width:4.4em;letter-spacing:.03em}
+.cmp-note.g b{color:var(--lu)}
+.cmp-note.r b{color:var(--ji)}
+/* 逐项对照解读：三列小表，每项下面跟一句合起来看的白话 */
+.cmp-ij{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.cmp-ij-hd{display:flex;align-items:baseline;gap:8px;padding:12px 15px 8px}
+.cmp-ij-hd b{font-size:13.5px;color:var(--ink);letter-spacing:.06em}
+.cmp-ij-hd span{font-size:11.5px;color:var(--muted)}
+.cmp-ij-head,.cmp-ij-row{display:grid;grid-template-columns:74px minmax(0,1fr) minmax(0,1fr);gap:6px 10px;padding:0 15px}
+.cmp-ij-head{font-size:11px;color:var(--label);letter-spacing:.08em;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.cmp-ij-head span:nth-child(2){color:var(--gold)}
+.cmp-ij-head span:nth-child(3){color:var(--ke)}
+.cmp-ij-row{padding-top:9px;padding-bottom:9px;border-bottom:1px solid var(--hair);align-items:start}
+.cmp-ij-row:last-child{border-bottom:none}
+.cmp-ij-k{font-size:12px;font-weight:600;color:var(--ink);letter-spacing:.04em}
+.cmp-ij-v{font-size:12.5px;line-height:1.6;color:var(--ink2);min-width:0;word-break:break-word}
+.cmp-ij-v.a{color:var(--ink)}
+.cmp-ij-v.a b{color:var(--gold);font-weight:600}
+.cmp-ij-say{grid-column:1 / -1;margin-top:2px;padding:6px 10px;border-radius:9px;font-size:12px;line-height:1.72;
+  color:var(--ink2);background:color-mix(in srgb,var(--band) 62%,transparent);border-left:2px solid color-mix(in srgb,var(--gold) 45%,var(--line))}
+.cmp-ij-say.g{background:color-mix(in srgb,var(--lu) 7%,transparent);border-left-color:color-mix(in srgb,var(--lu) 55%,var(--line))}
+.cmp-ij-say.r{background:color-mix(in srgb,var(--ji) 7%,transparent);border-left-color:color-mix(in srgb,var(--ji) 50%,var(--line))}
+@media(max-width:560px){
+  .cmp-ij-head{display:none}
+  .cmp-ij-row{grid-template-columns:1fr;gap:3px}
+  .cmp-ij-v::before{content:attr(data-tag) ' ';font-size:11px;color:var(--label);letter-spacing:.06em}
+  .cmp-ij-v.a::before{color:var(--gold)}
+  .cmp-ij-v.b::before{color:var(--ke)}
+}
+.cmp-foot{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6}
+@media(max-width:560px){
+  .cmp-grid{grid-template-columns:1fr}
+  .cmp-pz{font-size:17px;letter-spacing:.08em}
+  .cmp-wx-row{grid-template-columns:26px minmax(0,1fr) 76px}
+}
+
+/* ── 视觉打磨：结论卡、报告卡与数字表 ────────────────────────────
+   同样的信息层级，靠左侧色轨、渐变底与字重把「先看哪句」说得更清楚；
+   颜色全部取自主题变量，深浅两套自动跟随。 */
+.mp-br{padding:18px 20px 15px;border-radius:16px;overflow:hidden;position:relative;
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent),0 20px 36px -30px color-mix(in srgb,var(--ink) 42%,transparent)}
+.mp-br::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;
+  background:linear-gradient(180deg,var(--red),color-mix(in srgb,var(--gold) 55%,transparent))}
+.mp-br.mp-fh::before{background:linear-gradient(180deg,var(--gold),color-mix(in srgb,var(--lu) 55%,transparent))}
+.mp-br-h>b{font-size:14px;letter-spacing:.12em}
+.mp-br-chips span{background:color-mix(in srgb,var(--card) 84%,var(--band));box-shadow:inset 0 1px 0 var(--hair)}
+.mp-br-lead{font-size:15.5px;font-weight:600;line-height:1.85;letter-spacing:.01em;margin-bottom:12px}
+.mp-br-sec b{color:var(--label);letter-spacing:.05em}
+/* 只保留顶部分隔线：border-style:solid 的通用去虚线规则会把左右下三边也打开成 medium(3px) 粗框 */
+.mp-br-sec{border-left:none;border-right:none;border-bottom:none}
+.mp-br-adv b{color:var(--label);letter-spacing:.05em}
+.mp-env-head{border-radius:18px;
+  background:linear-gradient(155deg,var(--card) 0%,color-mix(in srgb,var(--gold) 5%,var(--card)) 100%)}
+.mp-it{border-radius:16px}
+.mp-it-sh{letter-spacing:.08em}
+.mp-it table,.mp-al table,.pp table{font-variant-numeric:tabular-nums}
+.mp-br-more>summary{padding:2px 0;transition:color var(--dur) var(--ease)}
+.mp-br-more>summary:hover{color:var(--red)}
+
+/* ── 紫微盘面打磨 ──────────────────────────────────────────────
+   与六爻/梅花同一套视觉语言：圆角 16 的纸面卡、左侧色轨、柔和投影、药丸标签。
+   只换外观，不改宫格结构、字号变量与任何显隐开关。 */
+.pp-grid{border-color:color-mix(in srgb,var(--line) 62%,transparent);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent),0 20px 34px -28px color-mix(in srgb,var(--ink) 40%,transparent)}
+.pp-grid .pp-cell{border-color:color-mix(in srgb,var(--line) 55%,transparent)}
+.pp-grid .pp-center{border-color:color-mix(in srgb,var(--line) 55%,transparent);
+  background:radial-gradient(125% 95% at 50% 0%,color-mix(in srgb,var(--gold) 6%,transparent) 0%,transparent 58%),linear-gradient(180deg,var(--card) 0%,var(--bg) 100%)}
+.pp-center .ct-t1{font-family:var(--kai);font-weight:400;color:var(--red);letter-spacing:.1em}
+.pp-center .ct-t2{color:var(--ink2);font-variant-numeric:tabular-nums}
+.pp-center .ct-t3{color:var(--ink)}
+.pp-center .ct-t4{color:var(--label);line-height:1.7}
+.pp-copts{align-self:stretch;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}
+.pp-copts .pp-cmore,.pp-copts .pp-legend{flex:none}
+.pp-legend{flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 6px;font-size:11.5px;color:var(--label)}
+.pp-legend>span,.pp-legend .lg-t{white-space:nowrap}
+.pp-legend .lg-t{line-height:1.6;letter-spacing:.01em}
+/* 中宫减负：次要细项与完整图例默认收起，只留两行主信息 + 两枚小开关 */
+.pp-cmore{max-width:100%;font-family:var(--sans);font-size:11px;color:var(--label)}
+.pp-cmore>summary{cursor:pointer;list-style:none;min-height:24px;display:inline-flex;align-items:center;gap:3px;padding:0 8px;border:1px solid var(--hair);border-radius:999px;background:var(--card);color:var(--label);letter-spacing:.04em;font-size:11px}
+.pp-cmore .ct-t4{display:block;margin-top:2px}
+.pp-lg{display:inline-flex;align-items:center;font-size:11px}
+.pp-lg>summary{cursor:pointer;list-style:none;min-height:22px;display:inline-flex;align-items:center;gap:3px;padding:0 6px;border:1px solid var(--hair);border-radius:999px;background:var(--card);color:var(--label);letter-spacing:.04em}
+.pp-cmore>summary::-webkit-details-marker,.pp-lg>summary::-webkit-details-marker{display:none}
+.pp-cmore>summary::before,.pp-lg>summary::before{content:"▸";font-size:9px;color:var(--faint)}
+.pp-cmore[open]>summary::before,.pp-lg[open]>summary::before{content:"▾"}
+.pp-cmore>summary:hover,.pp-lg>summary:hover{color:var(--red);border-color:color-mix(in srgb,var(--red) 30%,var(--hair))}
+.pp-copts:has(.pp-cmore[open]) .pp-cmore,.pp-copts:has(.pp-lg[open]) .pp-legend{flex-basis:100%}
+.pp-lg[open]{display:block;flex-basis:100%;width:100%}
+.pp-lg-b{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 8px;padding-top:4px}
+/* 杂曜简盘的说明长段默认只留一行标题，点开才看「怎么开全表」与未另立的理由 */
+.pp-zy-s>summary{cursor:pointer;list-style:none}
+.pp-zy-s>summary::-webkit-details-marker{display:none}
+.pp-zy-min>summary{display:inline-flex;align-items:center;gap:4px;min-height:28px}
+.pp-zy-min>summary::before{content:"▸";font-size:9px;color:var(--faint);font-weight:400}
+.pp-zy-min[open]>summary::before{content:"▾"}
+.pp-zy-min .zy-s-v{margin-top:4px;font-size:11.5px;color:var(--faint);line-height:1.7}
+.pp-modes{gap:6px;padding:6px 12px 5px;border-bottom:1px solid var(--hair);background:var(--bg)}
+.pp-modes label{border:none;border-radius:999px;background:var(--band);letter-spacing:.04em;font-weight:500;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.pp-modes label:hover{background:var(--hover2)}
+.pp-soon{color:var(--label);font-size:11.5px;letter-spacing:.02em}
+.pp-cal{padding:1px 4px 6px;font-size:11.5px;color:var(--label);letter-spacing:.02em}
+.pp-cal b{color:var(--red)}
+.pp-detail{background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--band) 70%,var(--card)))}
+.pp-detail .dt-dh{border-bottom-color:var(--hair)}
+.pp-detail .dt-dh b{font-family:var(--kai);font-weight:700;letter-spacing:.08em}
+.pp-detail .dt-dr .dt-k{font-weight:600}
+.pp-rigan{margin:8px 12px 0;border:1px solid var(--hair);border-radius:12px;padding:7px 12px;background:linear-gradient(180deg,var(--card),var(--band));color:var(--ink2)}
+.pp-rigan b{font-family:var(--kai);color:var(--red);letter-spacing:.05em;font-size:13px}
+.pp-zhlegend{color:var(--label);font-size:11.5px;padding:6px 12px 0}
+.pp-flow{margin:10px 12px 12px;border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:var(--card)}
+.pp-flow .flow-row{border-top-color:var(--hair)}
+.pp-zy summary{padding:3px 0}
+/* 盘下标签栏（昌曲/格局/大限/流年四化/杂曜）：整块收进一张圆角纸卡，标签改药丸 */
+.mp-zw-tags{margin-top:14px;padding:12px 14px;border:1px solid var(--hair);border-radius:16px;
+  background:linear-gradient(165deg,var(--card) 0%,color-mix(in srgb,var(--band) 75%,var(--card)) 100%);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent),0 16px 30px -28px color-mix(in srgb,var(--ink) 35%,transparent);
+  display:flex;flex-direction:column;gap:9px;font-family:var(--sans)}
+.mp-zw-tags>*{margin-top:0}
+.mp-zw-tags .pp-chips{gap:6px}
+.mp-zw-tags .pp-chip,.pp-flywrap .pp-chip{font-size:12px;line-height:1.6;padding:2px 10px;border-radius:999px;border:1px solid var(--hair);background:var(--card);color:var(--ink2)}
+.mp-zw-tags .pp-chip.ok,.pp-flywrap .pp-chip.ok{color:var(--lu);border-color:color-mix(in srgb,var(--lu) 36%,var(--hair));background:color-mix(in srgb,var(--lu) 8%,var(--card))}
+.mp-zw-tags .pp-chip.warn,.pp-flywrap .pp-chip.warn{color:var(--quan);border-color:color-mix(in srgb,var(--quan) 36%,var(--hair));background:color-mix(in srgb,var(--quan) 8%,var(--card))}
+.mp-zw-tags .pp-chip.broken,.pp-flywrap .pp-chip.broken{color:var(--quan);border-color:color-mix(in srgb,var(--quan) 40%,var(--hair));border-style:dashed;background:color-mix(in srgb,var(--quan) 5%,var(--card))}
+.mp-zw-tags .pp-chip.neu,.pp-flywrap .pp-chip.neu{color:var(--muted);border-style:dashed;background:transparent}
+.mp-zw-tags .pp-sec{padding-top:10px;border-top:1px dashed var(--hair)}
+.mp-zw-tags .pp-sec-h{font-family:var(--sans);font-size:12px;letter-spacing:.08em;color:var(--label);margin-bottom:6px}
+.mp-zw-tags .pp-zy summary{color:var(--label);padding:2px 0}
+.mp-zw-tags .pp-zy-v{border-left:2px solid color-mix(in srgb,var(--red) 35%,var(--hair));padding-left:10px}
+.pp-flywrap{padding:0 12px 10px}
+.pp-flywrap .pp-chips{margin-top:6px}
+/* 主星分布速览：独立成卡；命/身改左侧色轨 + 圆角标签，空宫用虚线淡底 */
+.zw-map{gap:5px;margin:0 0 14px;padding:8px;border:1px solid var(--hair);border-radius:16px;
+  background:linear-gradient(165deg,var(--card) 0%,color-mix(in srgb,var(--band) 78%,var(--card)) 100%);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent),0 16px 30px -28px color-mix(in srgb,var(--ink) 35%,transparent)}
+.zw-mc{border-color:var(--hair);border-radius:10px;background:var(--card);
+  transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease)}
+.zw-mc:hover{border-color:color-mix(in srgb,var(--line) 70%,var(--hair));background:color-mix(in srgb,var(--card) 78%,var(--band))}
+.zw-mc>b{font-family:var(--sans);font-size:10px;letter-spacing:.03em}
+.zw-mc.soul{border-color:color-mix(in srgb,var(--red) 60%,var(--line));box-shadow:inset 3px 0 0 var(--red);background:color-mix(in srgb,var(--red) 6%,var(--card))}
+.zw-mc.body{border-color:color-mix(in srgb,var(--ke) 55%,var(--line))}
+.zw-mc .zw-tag{border-radius:999px;padding:0 6px;font-family:var(--sans);font-weight:600;letter-spacing:.04em}
+.zw-mc.empty{background:color-mix(in srgb,var(--band) 55%,transparent)}
+.zw-map-center{border-color:color-mix(in srgb,var(--line) 55%,transparent);border-radius:10px;
+  background:radial-gradient(120% 120% at 50% 0%,color-mix(in srgb,var(--gold) 4%,transparent),transparent 60%);
+  font-family:var(--kai);font-size:13px;letter-spacing:.4em;color:var(--label)}
 `;
   const pp = (window.__PP = window.__PP || {});
   pp.CSS = CSS;
@@ -2276,6 +2659,18 @@ h3.mp-env-adv-h{display:block}
   // 单引号也转：本仓拼接属性一律用双引号，但「少一个字符就破功」的写法不该赌下一位
   // 贡献者守不守约定（text-node 之外的任何位置都可能被 ' 截断）。
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  // 推断首句强调（使用者反馈：条文结论要第一眼看见）：每段第一句（到第一个句末标点，正文 6–79 字）
+  // 包进 .mp-it-key 加粗放大，其余原样。只切分不改字——没命中句末标点时整段照旧，绝不截断。
+  const leadHTML = (text, inline) => {
+    const s = String(text == null ? '' : text);
+    const fmt = inline
+      ? (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      : (x) => esc(x);
+    const m = s.match(/^(\s*[^。！？!?]{6,79}[。！？!?])([\s\S]+)$/);
+    if (!m || !m[2].trim()) return fmt(s);
+    return `<b class="mp-it-key">${fmt(m[1])}</b>${fmt(m[2])}`;
+  };
 
   /**
    * 单爻线：阳一整条，阴两段；动爻描红。
@@ -2557,13 +2952,17 @@ h3.mp-env-adv-h{display:block}
         ${sizhuOf(r) ? `<div class="ct-t3">${sizhuOf(r)}</div>` : ''}
         ${r.nonJieqi ? `<div class="ct-t3 ct-t3nj" title="${esc(r.nonJieqi.note)}">${r.nonJieqi.year} ${r.nonJieqi.month} ${r.nonJieqi.day} ${r.nonJieqi.hour}<em class="nj-tag">非节气</em></div>` : ''}
         <div class="ct-t4">命主 ${r.lifeMaster}${r.lifeMasterNote ? `<span class="pp-dim" title="${esc(r.lifeMasterNote)}">＊</span>` : ''}　身主 ${r.bodyMaster}${r.bodyMasterNote ? `<span class="pp-dim" title="${esc(r.bodyMasterNote)}">＊</span>` : ''}</div>
-        <div class="ct-t4">命宫 ${r.soul.branch}　身宫 ${r.body.branch}　五行局 ${r.bureau.name}</div>
-        <div class="ct-t4">子年斗君 ${r.doujun ? r.doujun.zinian : '—'}　流年斗君 ${ln && ln.doujun ? ln.doujun : '—'}</div>
-        <div class="ct-t4">紫微 ${r.ziwei}　天府 ${r.tianfu}　${kind === 'da' ? '大限命宫 ' + BR[dxIdx] : kind === 'ln' ? '流年命宫 ' + BR[lnIdx] : '本命命宫 ' + r.soul.branch}</div>
+        <div class="ct-t4">命宫 ${r.soul.branch}　身宫 ${r.body.branch}</div>
         ${kind === 'da' || kind === 'ln' ? `<div class="ct-t4 pp-viewhua">${kind === 'da' ? '大限' : '流年'}四化　${(kind === 'da' ? huaByView.da : huaByView.ln) && Object.keys(kind === 'da' ? huaByView.da : huaByView.ln).length
           ? Object.entries(kind === 'da' ? huaByView.da : huaByView.ln).map(([s2, t]) => `${s2}化${t}`).join('　')
           : '<span class="pp-dim">未飞四化</span>'}</div>` : ''}
-        <div class="pp-legend"><span class="pp-m lu">禄</span><span class="pp-m quan">权</span><span class="pp-m ke">科</span><span class="pp-m ji">忌</span><span>实心=生年四化　空心=大限/流年四化　箭头=自化　红框=命宫　浅底=三方四正</span></div>
+        <div class="pp-copts">
+          <details class="pp-cmore"><summary>盘心细项</summary>
+            <div class="ct-t4">子年斗君 ${r.doujun ? r.doujun.zinian : '—'}　流年斗君 ${ln && ln.doujun ? ln.doujun : '—'}</div>
+            <div class="ct-t4">紫微 ${r.ziwei}　天府 ${r.tianfu}　${kind === 'da' ? '大限命宫 ' + BR[dxIdx] : kind === 'ln' ? '流年命宫 ' + BR[lnIdx] : '本命命宫 ' + r.soul.branch}</div>
+          </details>
+          <div class="pp-legend"><span class="pp-m lu">禄</span><span class="pp-m quan">权</span><span class="pp-m ke">科</span><span class="pp-m ji">忌</span><details class="pp-lg"><summary>图例</summary><div class="pp-lg-b"><span class="lg-t">实心=生年四化</span><span class="lg-t">空心=大限/流年四化</span><span class="lg-t">箭头=自化</span><span class="lg-t">红框=命宫</span><span class="lg-t">浅底=三方四正</span></div></details></div>
+        </div>
       </div>`;
     };
 
@@ -2603,8 +3002,8 @@ h3.mp-env-adv-h{display:block}
         <div class="pp-chips">${zy.placed.map((x) => `<span class="pp-chip${x.inTemple ? ' ok' : ''}" title="${esc(x.meaning || '')}">${esc(x.name)} ${esc(x.branch)}（${esc(x.palace)}）${x.inTemple ? '·庙' : ''}</span>`).join('')}</div>
         <details class="pp-zy"><summary>逐颗安星诀（${zy.placed.length} 条 · 出多处近代通行辑本并核，属通行说，不是《全书》原文）</summary><div class="pp-zy-v">${esc(zy.verses).replace(/\n/g, '<br>')}</div></div></details>
         ${zy.skipped && zy.skipped.length ? `<div class="pp-zy-s">${zy.skipped.map((s) => esc(s)).join('')}</div>` : ''}</div>`
-      : `<div class="pp-sec"><div class="pp-sec-h">杂曜 · 本盘 ${zy.starTotal} 颗（通行简盘）</div>
-        <div class="pp-zy-s">开「杂曜全表」追加十二颗：解神·天巫·天月·阴煞（生月）／天官·天福·天厨（生年干）／蜚廉·天德·年解（生年支）／天才（命宫＋生年支）·天寿（身宫＋生年支）。${zy.skipped && zy.skipped.length ? `不另立：${zy.skipped.map((s) => esc(s)).join('')}` : ''}</div></div>`);
+      : `<div class="pp-sec"><details class="pp-zy-s pp-zy-min"><summary class="pp-sec-h">杂曜 · 本盘 ${zy.starTotal} 颗（通行简盘）</summary>
+        <div class="zy-s-v">开「杂曜全表」追加十二颗：解神·天巫·天月·阴煞（生月）／天官·天福·天厨（生年干）／蜚廉·天德·年解（生年支）／天才（命宫＋生年支）·天寿（身宫＋生年支）。${zy.skipped && zy.skipped.length ? `不另立：${zy.skipped.map((s) => esc(s)).join('')}` : ''}</div></details></div>`);
     // 命宫四化飞星：宫干化出的星落在哪一宫，跟着同一支化串到成环
     const flyHTML = r.flyChains ? (() => {
       const chips = ['禄', '权', '科', '忌'].map((t) => {
@@ -2646,7 +3045,19 @@ h3.mp-env-adv-h{display:block}
       </div>`;
     })() : '';
     pp._zw = r; // 详情面板用：点击宫位时从这里取完整宫数据
-    return pp.briefHTML(r) + `<div class="pp">
+    // 主星分布速览：固定宫位布局（巳午未申 / 辰酉 / 卯戌 / 寅丑子亥），中心留空。
+    // 只画引擎已给的 stars（主星/亮度/四化）与 isSoul/isBody，不新增判断。
+    const ZW_POS = { 巳: [1, 1], 午: [1, 2], 未: [1, 3], 申: [1, 4], 辰: [2, 1], 酉: [2, 4], 卯: [3, 1], 戌: [3, 4], 寅: [4, 1], 丑: [4, 2], 子: [4, 3], 亥: [4, 4] };
+    const mapHTML = `<div class="zw-map" role="img" aria-label="紫微主星分布速览">${(r.palaces || []).map((p) => {
+      const pos = ZW_POS[p.branch];
+      if (!pos) return '';
+      const mains = (p.stars || []).filter((s) => s.type === '主星');
+      const stars = mains.length
+        ? mains.map((s) => `${esc(s.name)}${s.mutagen ? `<em class="${s.mutagen === '禄' ? 'lu' : s.mutagen === '权' ? 'quan' : s.mutagen === '科' ? 'ke' : 'ji'}">${esc(s.mutagen)}</em>` : ''}${s.brightness ? `<u${/陷|不/.test(s.brightness) ? ' class="fall"' : ''}>${esc(s.brightness)}</u>` : ''}`).join('·')
+        : '空宫';
+      return `<div class="zw-mc${p.isSoul ? ' soul' : ''}${p.isBody ? ' body' : ''}${mains.length ? '' : ' empty'}" style="grid-area:${pos[0]}/${pos[1]}"><b>${esc(p.branch)}<i>${esc(p.palace || '')}</i></b><span class="zw-ms">${stars}</span>${p.isSoul ? '<span class="zw-tag">命</span>' : ''}${p.isBody ? '<span class="zw-tag b">身</span>' : ''}</div>`;
+    }).join('')}<div class="zw-map-center">主星分布</div></div>`;
+    return pp.briefHTML(r) + mapHTML + `<div class="pp">
       <input type="radio" name="ppm" id="ppm-ben" class="pp-r" checked>
       <input type="radio" name="ppm" id="ppm-da" class="pp-r">
       <input type="radio" name="ppm" id="ppm-ln" class="pp-r">
@@ -2727,18 +3138,14 @@ h3.mp-env-adv-h{display:block}
           .map((h) => `<i><em class="${CLS[h.type] || ''}">${h.type}</em>${esc(h.star)}<em>${esc(h.branch || '?')}${h.palace ? `·${esc(h.palace)}` : ''}</em></i>`)
           .join('');
         return `<div class="pp-rigan"><b>日干${esc(riGanHits.stem)}四化</b>${items}</div>`;
-      })()}      ${(() => {
-        if (!riGanHits) return '';
-        const CLS = { 禄: 'rl', 权: 'rq', 科: 'rk', 忌: 'rj' };
-        const items = riGanHits.items
-          .map((h) => `<i><em class="${CLS[h.type] || ''}">${h.type}</em>${esc(h.star)}<em>${esc(h.branch || '?')}${h.palace ? `·${esc(h.palace)}` : ''}</em></i>`)
-          .join('');
-        return `<div class="pp-rigan"><b>日干${esc(riGanHits.stem)}四化</b>${items}</div>`;
       })()}
       <div class="pp-zhlegend">自化图示　<span class="z-lu">${pp._zhaMark('禄', '本宫')}禄</span><span class="z-quan">${pp._zhaMark('权', '本宫')}权</span><span class="z-ke">${pp._zhaMark('科', '本宫')}科</span><span class="z-ji">${pp._zhaMark('忌', '本宫')}忌</span></div>
       <div class="pp-flywrap">${flyHTML}${flyCompositeHTML}</div>
       ${flowHTML}
-    </div>${chips}${pats}${dxs}${lnHit}${zyHTML}`;
+    </div>${(() => {
+      const tail = chips + pats + dxs + lnHit + zyHTML;
+      return tail ? `<div class="mp-zw-tags">${tail}</div>` : '';
+    })()}`;
   };
 
   // ── 宫位详情 ────────────────────────────────────────────────
@@ -2992,7 +3399,7 @@ h3.mp-env-adv-h{display:block}
     const o = opt || {};
     const sorted = lines.slice().sort((a, b) => b.position - a.position);
     if (o.plain) {
-      return sorted.map((l) => `<div class="mp-hy-row hy-plain">
+      return sorted.map((l) => `<div class="mp-hy-row hy-plain${l.moving ? ' is-mv' : ''}">
         <span class="mp-hy-nm">${l.name || POS_NAME[l.position - 1]}</span>
         ${hexBar(l.yinYang === '阳', l.moving)}
       </div>`).join('');
@@ -3000,17 +3407,21 @@ h3.mp-env-adv-h{display:block}
     return sorted.map((l) => {
       const yang = l.yinYang === '阳';
       const sh = o.shiYing
-        ? (l.position === o.shi ? '<span class="mp-hy-sy">世</span>' : l.position === o.ying ? '<span class="mp-hy-sy">应</span>' : '<span></span>')
+        ? (l.position === o.shi ? '<span class="mp-hy-sy is-shi">世</span>' : l.position === o.ying ? '<span class="mp-hy-sy is-ying">应</span>' : '<span></span>')
         : '<span></span>';
       // 动爻标记沿用传统：老阳 ○ / 老阴 ×。非动爻留同宽空位，六列不抖
       const mv = l.moving
         ? `<i class="mp-hy-mv" title="动爻">${yang ? '○' : '×'}</i>`
         : '<i class="mp-hy-mv"></i>';
-      return `<div class="mp-hy-row">
+      // 纳甲干支按五行着色，与八字盘同一套 --wx-* 色板
+      const wxc = WX_CLS[l.element] || '';
+      const gz = esc(l.ganzhi || '');
+      const gzHTML = wxc && gz ? `<span class="${wxc}">${gz}</span>` : gz;
+      return `<div class="mp-hy-row${l.moving ? ' is-mv' : ''}">
         ${sh}
         <span class="mp-hy-nm">${l.name || POS_NAME[l.position - 1]}</span>
         <span class="mp-hy-ln">${hexBar(yang, l.moving)}${mv}</span>
-        <span class="mp-hy-gz">${esc(l.ganzhi || '')}</span>
+        <span class="mp-hy-gz">${gzHTML}</span>
         <span class="mp-hy-lq">${esc(l.liuqin || '')}</span>
         <span class="mp-hy-ls">${esc(l.liushen || '')}</span>
       </div>`;
@@ -3018,15 +3429,24 @@ h3.mp-env-adv-h{display:block}
   }
 
   pp.liuyaoHTML = function (r) {
-    const box = (title, sub, hex, lines) => `<div class="mp-hy-box">
-      <div class="mp-hy-h"><b>${title}</b><span>${sub}</span></div>
-      <div class="mp-hy">${hexRows(lines, { shiYing: true, shi: hex.shi, ying: hex.ying })}</div>
+    // 卦纸卡：本卦朱红轨、变卦靛蓝轨，卦名走楷体；类名沿用旧结构，只加不改
+    const box = (kind, hex, cls) => `<div class="mp-hy-box ${cls}">
+      <div class="mp-hy-h"><span class="mp-ly-kind">${kind}</span><b>${esc(hex.name)}</b><span class="mp-ly-gsub">${esc(hex.palace)} · ${esc(hex.palaceElement)}</span></div>
+      <div class="mp-hy">${hexRows(hex.lines, { shiYing: true, shi: hex.shi, ying: hex.ying })}</div>
     </div>`;
-    const ben = box(`本卦 ${r.ben.name}`, `${r.ben.palace} · ${r.ben.palaceElement}`, r.ben, r.ben.lines);
+    const ben = box('本卦', r.ben, 'is-ben');
     const bian = r.bian
-      ? box(`变卦 ${r.bian.name}`, `${r.bian.palace} · ${r.bian.palaceElement}`, r.bian, r.bian.lines)
-      : `<div class="mp-hy-box"><div class="mp-hy-h"><b>六爻安静</b><span>无动爻，不取变卦</span></div>
-          <div class="pp-dim" style="font-size:12px;line-height:1.9">断卦以本卦卦辞与世应生克为主。</div></div>`;
+      ? box('变卦', r.bian, 'is-bian')
+      : `<div class="mp-hy-box is-quiet"><div class="mp-hy-h"><b>六爻安静</b><span class="mp-ly-gsub">无动爻，不取变卦</span></div>
+          <div class="mp-ly-quiet">断卦以本卦卦辞与世应生克为主。</div></div>`;
+    // 起卦条：六枚硬币的结果排成一行，动爻（老阳/老阴）描红
+    const cast = r.cast || {};
+    const linesVal = Array.isArray(cast.lines) ? cast.lines : [];
+    const toks = (Array.isArray(cast.notation) ? cast.notation : []).map((n, i) => {
+      const parts = String(n).split(/\s+/);
+      const mv = linesVal[i] === 6 || linesVal[i] === 9;
+      return `<span class="mp-ly-tok${mv ? ' is-mv' : ''}">${esc(parts[0] || '')}${parts[1] ? `<i>${esc(parts[1])}</i>` : ''}</span>`;
+    }).join('');
     // 卦体标签由引擎算好挂在 body.labels 上（六冲/六合/伏吟/反吟），这里只负责摆位置
     const bodyLabels = (r.body && Array.isArray(r.body.labels)) ? r.body.labels : [];
     const bodyRow = bodyLabels.length
@@ -3086,16 +3506,16 @@ h3.mp-env-adv-h{display:block}
         return `<span class="pp-chip ${cls}">${esc(l)}</span>`;
       }).join('')}</div>`
       : '';
-    return pp.briefHTML(r) + `<div class="pp" style="padding:14px">
-      <div class="mp-mh-head">起卦 ${r.cast.notation.join('、')}（自下而上）　日辰 ${r.dayGanZhi.name}</div>
+    const tagRow = (k, html) => html ? `<div class="mp-ly-row"><span class="mp-ly-k">${k}</span>${html}</div>` : '';
+    const tags = tagRow('卦体', bodyRow) + tagRow('用神', useRow) + tagRow('旺衰', strengthRow)
+      + tagRow('伏神', fushenRow) + tagRow('应期', yingqiRow) + tagRow('进退', jinRow) + tagRow('全卦', hexRow);
+    return pp.briefHTML(r) + `<div class="pp mp-ly">
+      <div class="mp-ly-head">
+        <div class="mp-ly-cast"><span class="mp-ly-lab">起卦</span><span class="mp-ly-hint">自下而上</span><span class="mp-ly-toks">${toks}</span></div>
+        <span class="mp-ly-day"><i>日辰</i><b>${esc(r.dayGanZhi.name)}</b></span>
+      </div>
       <div class="mp-hy-wrap">${ben}${bian}</div>
-      ${bodyRow}
-      ${useRow}
-      ${strengthRow}
-      ${fushenRow}
-      ${yingqiRow}
-      ${jinRow}
-      ${hexRow}
+      <div class="mp-ly-tags">${tags}</div>
     </div>`;
   };
 
@@ -3111,17 +3531,23 @@ h3.mp-env-adv-h{display:block}
         <div class="hb-s">${note || `上${upper} 下${lower}`}</div>
       </div>`;
     };
+    // 五行着色的小标签：符头图标 + 字，跟着 --wx-* 走
+    const triEl = (tri) => {
+      const el = TRI_ELEM[tri];
+      if (!el) return '';
+      return `<span class="mp-trib-el ${WX_CLS[el] || ''}">${wxIcon(el)}${el}</span>`;
+    };
     // 本卦：分上下卦，标体用
     const benBits = r.lines.slice().sort((a, b) => b.position - a.position);
     const upperLines = benBits.slice(0, 3);
     const lowerLines = benBits.slice(3);
     const movingInUpper = r.moving >= 4;
     const trib = (label, tri, lines, isBody) => `<div class="mp-trib">
-      <div class="mp-trib-h">${label} ${triGlyph(tri)}${tri}${TRI_EL(tri)}<span class="mp-tritag ${isBody ? 'tritag-ti' : 'tritag-yong'}">${isBody ? '体' : '用'}</span></div>
-      <div class="mp-hy" style="gap:5px">${hexRows(lines, { plain: true })}</div>
+      <div class="mp-trib-h"><span class="mp-trib-k">${label}</span>${triGlyph(tri)}<b class="mp-trib-n">${tri}</b>${triEl(tri)}<span class="mp-tritag ${isBody ? 'tritag-ti' : 'tritag-yong'}">${isBody ? '体' : '用'}</span></div>
+      <div class="mp-hy">${hexRows(lines, { plain: true })}</div>
     </div>`;
     const mainBox = `<div class="mp-hexbox">
-      <div class="hb-h"><span>本卦</span><span>动 ${r.movingName}</span></div>
+      <div class="hb-h"><span>本卦</span><span class="hb-move">动 ${r.movingName}</span></div>
       <div class="hb-n">${r.ben.name}</div>
       ${trib('上卦', r.ben.upper, upperLines, !movingInUpper)}
       ${trib('下卦', r.ben.lower, lowerLines, movingInUpper)}
@@ -3130,9 +3556,13 @@ h3.mp-env-adv-h{display:block}
 
     const lv = r.bodyUse.level;
     const lvCls = lv.includes('凶') ? 'bad' : lv.includes('吉') ? 'good' : 'flat';
-    const useLine = `<div class="mp-mh-rel">
-      <div><b>体</b>${r.bodyUse.body.trigram}（${r.bodyUse.body.element}）　<b>用</b>${r.bodyUse.use.trigram}（${r.bodyUse.use.element}）</div>
-      <div><span class="mh-lv ${lvCls}">${lv}</span>　${r.bodyUse.relation}</div>
+    const side = (cls, tag, tagCls, tri, el, role) => `<span class="mp-mh-side ${cls}"><span class="mp-tritag ${tagCls}">${tag}</span><b>${esc(tri)}</b><em class="${WX_CLS[el] || ''}">${esc(el)}</em><small>${role}</small></span>`;
+    const useLine = `<div class="mp-mh-rel is-${lvCls}">
+      <div class="mp-mh-duo">
+        ${side('is-ti', '体', 'tritag-ti', r.bodyUse.body.trigram, r.bodyUse.body.element, '代表你')}
+        ${side('is-yong', '用', 'tritag-yong', r.bodyUse.use.trigram, r.bodyUse.use.element, '代表所问')}
+      </div>
+      <div class="mp-mh-verdict"><span class="mh-lv ${lvCls}">${esc(lv)}</span><span>${esc(r.bodyUse.relation)}</span></div>
     </div>`;
 
     const cuoTri = TRI_OF(r.cuo.name) || ['', ''];
@@ -3169,6 +3599,8 @@ h3.mp-env-adv-h{display:block}
     水山蹇: ['坎', '艮'], 地山谦: ['坤', '艮'], 雷山小过: ['震', '艮'], 雷泽归妹: ['震', '兑'],
   };
   const TRI_ELEM = { 乾: '金', 兑: '金', 离: '火', 震: '木', 巽: '木', 坎: '水', 艮: '土', 坤: '土' };
+  // 五行字 → 色类（与八字盘共用 .wx-* 色板）；六爻纳甲干支、梅花上下卦五行都按这套上色
+  const WX_CLS = { 木: 'wx-wood', 火: 'wx-fire', 土: 'wx-earth', 金: 'wx-metal', 水: 'wx-water' };
   const TRI_EL = (t) => (TRI_ELEM[t] ? ` ${TRI_ELEM[t]}` : '');
   const TRI_OF = (name) => HEX_TABLE[name] || null; // [上卦, 下卦]
 
@@ -4108,6 +4540,24 @@ h3.mp-env-adv-h{display:block}
       wxRow,
     ].join('');
     const wx = Object.entries(r.wuxing).map(([k, v]) => `<span class="pp-chip wx-${ELC[k]}">${wxIcon(k)}${k} ${v}</span>`).join('');
+    // 五行分量条形图：保留原来的 chip 摘要（老断言认它），下面补一张按行排开的条形图。
+    // 长度按「本盘最大分量」归一，右端同时给数值与百分比；0 分量的条留 2px 底线，标「未透」。
+    const wxVals = WX_ALL.map((e) => Number(r.wuxing[e]) || 0);
+    const wxTotal = wxVals.reduce((a, b) => a + b, 0) || 1;
+    const wxMax = Math.max.apply(null, wxVals) || 1;
+    const wxPcts = wxVals.map((v) => Math.round((v / wxTotal) * 100));
+    const drift = 100 - wxPcts.reduce((a, b) => a + b, 0);
+    if (drift) wxPcts[wxVals.indexOf(wxMax)] += drift;
+    // 喜用 / 所忌直接读引擎口径，不另算
+    const ys0 = (r.frame && r.frame.yongshen) || {};
+    const wxFav = ys0.favor || [];
+    const wxAvo = ys0.avoid || [];
+    const wxBars = `<div class="wx-bars" role="img" aria-label="五行分量：${WX_ALL.map((e, i) => `${e}${wxPcts[i]}%`).join('，')}">${WX_ALL.map((e, i) => {
+      const v = wxVals[i];
+      const w = Math.max(v > 0 ? 2 : 0, (v / wxMax) * 100);
+      const tag = wxFav.includes(e) ? '<i class="wx-tag fav">喜用</i>' : wxAvo.includes(e) ? '<i class="wx-tag avo">所忌</i>' : '';
+      return `<div class="wx-bar-row${v <= 0 ? ' zero' : ''}"><span class="wx-bar-name wx-${ELC[e]}">${wxIcon(e)}${e}${tag}</span><span class="wx-bar-track"><span class="wx-bar-fill" style="display:block;width:${w.toFixed(2)}%;background:var(--wx-${ELC[e]})"></span></span><span class="wx-bar-num">${v.toFixed(1)}<em>${v <= 0 ? '未透' : `${wxPcts[i]}%`}</em></span></div>`;
+    }).join('')}</div>`;
 
     // 格局 / 用神 / 十神
     const fr = r.frame || {};
@@ -4301,7 +4751,7 @@ h3.mp-env-adv-h{display:block}
           <div class="mp-cl-p">${esc(e.plain)}</div>
         </div>`).join('')}
       </section>` : ''}
-      ${sect('五行与十神', `<div class="pp-chips">${wx}</div>${gods}`)}
+      ${sect('五行与十神', `<div class="pp-chips">${wx}</div>${wxBars}${gods}`)}
       ${sect('大运', `${pp.curveHTML(r)}<div class="pp-chips">${dy}</div>`)}
       ${ln ? sect('流年', ln + syRow) : ''}
       ${r.palaces ? sect('胎命身', `<div class="pp-chips">
@@ -4455,7 +4905,7 @@ h3.mp-env-adv-h{display:block}
     const dims = (it.dimensions || []).map((d, i) => `<div class="mp-it-dim${d.focused ? ' focus' : ''}">
       <div class="mp-it-dh"><span class="mp-it-dno">${i + 1}</span><span class="mp-it-dlabel">${esc(d.label)}</span>${d.focused ? '<span class="mp-it-focus">最贴近你的问题</span>' : ''}${d.confidence ? `<span class="mp-it-conf c-${esc(d.confidence)}" title="这一维推演的稳定程度，不是这件事发生的概率">把握 ${esc(d.confidence)}</span>` : ''}</div>
       ${d.plain ? `<div class="mp-it-dplain">${esc(d.plain)}</div>` : ''}
-      <div class="mp-it-dtext">${esc(d.text)}</div>
+      <div class="mp-it-dtext">${leadHTML(d.text)}</div>
       ${(d.evidence && d.evidence.length) ? `<details class="mp-it-ev"><summary>依据 · ${esc(d.evidence.length)} 条盘面事实</summary><div class="mp-it-ev-body">${d.evidence.map((x) => `<span class="mp-it-ev-item">${esc(x)}</span>`).join('')}<span class="mp-it-ev-tech">技法：${esc(it.technique || it.systemLabel || '')}</span></div></details>` : ''}
       ${(d.knowledge && d.knowledge.length) ? `<div class="mp-it-knowref"><a href="#mp-sec-know">依据与出处 ${d.knowledge.length} 条 →</a>${d.knowledge.some((k) => k.status !== 'settled') ? '<span class="know-flag">本维有异说或待核实</span>' : ''}</div>` : ''}
       ${d.advice ? `<div class="mp-it-adv"><b>建议</b>${esc(d.advice)}</div>` : ''}
@@ -4481,11 +4931,30 @@ h3.mp-env-adv-h{display:block}
           </table></div>
         </div>`).join('')}</div>`
       : '';
-    // 分节正文先转义再认两种轻标记：换行分段、**术语**加粗——不引入 HTML 注入面
+    // 分节正文先转义再认两种轻标记：换行分段、**术语**加粗——不引入 HTML 注入面。
+    // 长段（>220 字）折成「首句结论 + 展开全文」：使用者反馈文字多看一会迷糊，
+    // 默认只留加粗的首句，点「展开」才出其余。首句没命中句末标点时取前 60 字作引子，
+    // 绝不截断内容——展开后一字不少。只作用于屏幕面板，PDF 仍由 report.js 全量排版。
+    const FOLD_AT = 220;
     const richText = (text) => String(text || '')
       .split('\n')
-      .map((line) => `<div class="mp-it-p">${esc(line).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')}</div>`)
+      .map((line) => {
+        if (line.length <= FOLD_AT) return `<div class="mp-it-p">${leadHTML(line, true)}</div>`;
+        const m = line.match(/^(\s*[^。！？!?]{6,79}[。！？!?])([\s\S]+)$/);
+        const head = m ? m[1] : `${line.slice(0, 60)}…`;
+        const rest = m ? m[2] : line.slice(60);
+        return `<div class="mp-it-p">${leadHTML(head, true)}<details class="mp-fold"><summary>展开这段（共 ${line.length} 字）</summary><div class="mp-fold-body">${leadHTML(rest, true)}</div></details></div>`;
+      })
       .join('');
+    // 断语术语着色（通用于无 plate 全解层的系统：六爻 / 梅花 / 奇门 / 六壬等）。
+    // 六亲 → 星曜色(黛蓝)、体用卦 → 四化权色(金)、单卦名 → 四化科色(蓝)。
+    // 只在已转义的正文上包 <span class="mp-tq mp-tq-*">，不改一个字；带「卦」尾避免单字误伤。
+    const TQ_RE = /(父母|兄弟|子孙|妻财|官鬼|体卦|用卦|互卦|变卦|本卦|之卦|乾卦|兑卦|离卦|震卦|巽卦|坎卦|艮卦|坤卦)/g;
+    const tqHTML = (text) => String(text || '').replace(TQ_RE, (m) => {
+      if (/体卦|用卦|互卦|变卦|本卦|之卦/.test(m)) return `<span class="mp-tq mp-tq-quan">${m}</span>`;
+      if (/乾卦|兑卦|离卦|震卦|巽卦|坎卦|艮卦|坤卦/.test(m)) return `<span class="mp-tq mp-tq-ke">${m}</span>`;
+      return `<span class="mp-tq mp-tq-star">${m}</span>`;
+    });
     // 出处卡片全部收进文末「方法与出处」：五维正文只留结论与建议。
     // 实测出处卡是最大膨胀源（八字 3798 字、六爻 2525 字），而那五维真正的话只有 300–600 字。
     const knowAll = (it.dimensions || []).reduce((acc, d) => acc.concat((d.knowledge || []).map((k) => ({ ...k, dimLabel: d.label }))), []);
@@ -4509,7 +4978,7 @@ h3.mp-env-adv-h{display:block}
       </details>` : '';
     const secOne = (s) => `<div class="mp-it-sec${s.tone ? ` tone-${esc(s.tone)}` : ''}" id="mp-sec-${esc(s.key)}">
         <h3 class="mp-it-sh">${esc(s.label)}${refChip(s)}</h3>
-        <div class="mp-it-stext">${(Array.isArray(s.items) && s.items.length) ? crossHTML(s.items) : richText(s.text)}</div>
+        <div class="mp-it-stext">${(Array.isArray(s.items) && s.items.length) ? crossHTML(s.items) : tqHTML(richText(s.text))}</div>
       </div>`;
     // 落款不在这里出：它由 __MPCompose 的 sign 段拼在报告最末。放在本函数的
     // .mp-it-wrap 里会被默认折叠一起藏掉（八字、紫微就看不到落款）；放在
@@ -4522,7 +4991,7 @@ h3.mp-env-adv-h{display:block}
         ${methodSecs.map((s) => `<div class="mp-it-sub"><div class="mp-it-sh">${esc(s.label)}</div><div class="mp-it-stext">${(Array.isArray(s.items) && s.items.length) ? crossHTML(s.items) : richText(s.text)}</div></div>`).join('')}
       </details>` : '';
     const secs = secList.length || knowAll.length || factList.length
-      ? `<div class="mp-it-secs">${bodySecs.map(secOne).join('')}${factsBlock}${methodZone}</div>`
+      ? `<div class="mp-it-secs"><div class="mp-foldbar"><span>长段已折成首句</span><button type="button" data-fold-all="1">全部展开</button><button type="button" data-fold-all="0">全部收起</button></div>${bodySecs.map(secOne).join('')}${factsBlock}${methodZone}</div>`
       // 短体系（称骨、小六壬）没有段落也没有出处：这里就是空的，落款由 compose 的 sign 段补
       : '';
     const tags = [it.systemLabel, MT_LABEL[it.moduleType] || it.moduleType].filter(Boolean);
@@ -5354,7 +5823,12 @@ h3.mp-env-adv-h{display:block}
     const xiu = r.xiu ? `${r.xiu.name}宿（${r.xiu.luck}·${r.xiu.zheng}·${r.xiu.animal}）` : '';
     const nayin = r.nayin && r.nayin.day ? r.nayin.day.name : '';
     const chong = r.chong ? `${r.chong.text}${r.chong.sha ? ` ${r.chong.sha}` : ''}` : '';
-    const hours = (r.hours || []).map((h) => `<span class="mp-al-hour ${h.luck === '吉' ? 'good' : 'bad'}"${h.advice ? ` title="${esc(h.advice)}"` : ''}>`
+    // 当下时辰：只在「这张卡就是今天」时标。面板允许读本机时钟（引擎不许），
+    // 日期与 meta.date 逐字比对，时支按 23–1 点为子、两小时一格推。
+    const nowD = new Date();
+    const todayStr = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+    const nowZhi = r.meta.date === todayStr ? BR[Math.floor(((nowD.getHours() + 1) % 24) / 2)] : null;
+    const hours = (r.hours || []).map((h) => `<span class="mp-al-hour ${h.luck === '吉' ? 'good' : 'bad'}${h.zhi === nowZhi ? ' now' : ''}"${h.advice ? ` title="${esc(h.advice)}"` : ''}>`
       + `<i>${esc(h.zhi)}</i><em>${esc((h.ganZhi || '').slice(0, 1))}</em><b>${esc(h.shen || '')}</b>`
       + `<u>${esc(h.luck || '')}</u></span>`).join('');
     // 时家值神行动倾向：黄道时辰给「利…」、黑道给「宜避…」，纯参考不作定论。
@@ -5362,6 +5836,11 @@ h3.mp-env-adv-h{display:block}
     const adv = (r.hours || []).filter((h) => h.advice)
       .map((h) => `${esc(h.zhi)}时·${esc(h.advice)}`).join('　');
     const advRow = adv ? `<div class="mp-al-row mp-al-adv"><em>时辰倾向</em><span class="mp-al-adv-txt">${adv}</span></div>` : '';
+    // 吉时摘要：从十二时辰里挑出吉的，先说「哪几个能用、一共几个」，细节再看时间带
+    const goodHours = (r.hours || []).filter((h) => h.luck === '吉');
+    const goodRow = goodHours.length
+      ? `<div class="mp-al-goodh">今日吉时 <b>${goodHours.map((h) => `${esc(h.zhi)}时`).join('、')}</b><span>共 ${goodHours.length} 个${goodHours[0] && goodHours[0].shen ? ` · 首推${esc(goodHours[0].zhi)}时（${esc(goodHours[0].shen)}）` : ''}</span></div>`
+      : '';
     const pos = r.positions || {};
     const posRow = (k, v) => (v ? `<span class="mp-al-chip">${esc(k)}·${esc(typeof v === 'string' ? v : v.dir || '')}</span>` : '');
     const lucky = r.lucky || {};
@@ -5386,15 +5865,16 @@ h3.mp-env-adv-h{display:block}
         const title = [
           `${d.date}　星期${d.weekday}`,
           `农历${d.lunarText}`,
-          `建除 ${d.zhiXing}日`,
+          `建除 ${d.zhiXing}日${d.god && d.god.name ? ` · 值神${d.god.name}（${d.god.luck}）` : ''}`,
           h ? (h.status === '休' ? `休：${h.label}（第${h.dayIndex}/${h.totalDays}天）` : `班：${h.label}调休`) : '',
           d.festivals && d.festivals.length ? `习俗：${d.festivals.map((f) => f.custom).join('；')}` : '',
           d.term ? `节气：${d.term.name}` : '',
         ].filter(Boolean).join('\n');
         const jd = d.date.slice(8);
-        return `<div class="${cls.join(' ')}" title="${esc(title)}"><b>${esc(Number(jd))}</b><span>${esc(d.lunarText.slice(2))}</span>${tags.length ? `<em>${tags.join('')}</em>` : ''}</div>`;
+        const godDot = d.god && d.god.luck ? `<u class="god-dot ${d.god.luck === '吉' ? 'g' : 'b'}" title="值神 ${esc(d.god.name)}·${esc(d.god.type)}"></u>` : '';
+        return `<div class="${cls.join(' ')}" title="${esc(title)}" data-alm-date="${esc(d.date)}" role="button" tabindex="0" aria-label="查看 ${esc(d.date)} 黄历"><b>${godDot}${esc(Number(jd))}</b><span>${esc(d.lunarText.slice(2))}</span>${tags.length ? `<em>${tags.join('')}</em>` : ''}</div>`;
       };
-      monthHTML = `<div class="mp-al-month"><div class="mp-al-month-head">${esc(r.meta.date.slice(0, 7))}　月历</div><div class="mp-al-month-grid">${r.monthGrid.map(mkCell).join('')}</div></div>`;
+      monthHTML = `<div class="mp-al-month"><div class="mp-al-month-head">${esc(r.meta.date.slice(0, 7))}　月历</div><div class="mp-al-month-grid">${r.monthGrid.map(mkCell).join('')}</div><div class="mp-al-month-legend"><i class="g"></i>黄道吉<i class="b"></i>黑道凶　·　点任意一天看当天</div></div>`;
     }
     return `<section class="mp-al" aria-label="黄历">
       <div class="mp-al-h"><b>${esc(r.meta.date || '')}</b><i>${esc(r.meta.weekday || '')}　${esc((r.lunar || {}).text || '')}</i></div>
@@ -5407,6 +5887,7 @@ h3.mp-env-adv-h{display:block}
       <div class="mp-al-grid">${cell('二十八宿', xiu)}${cell('日柱纳音', nayin)}${cell('胎神', r.taiShen)}${cell('冲煞', chong)}</div>
       <div class="mp-al-row"><em>吉神方位</em><div class="mp-al-chips">${posRow('喜神', pos.xiShen)}${posRow('财神', pos.caiShen)}${posRow('福神', pos.fuShen)}${posRow('阳贵', pos.yangGui)}${posRow('阴贵', pos.yinGui)}</div></div>
       <div class="mp-al-row"><em>时刻吉凶</em><div class="mp-al-hours">${hours}</div></div>
+      ${goodRow}
       ${advRow}
       <div class="mp-al-row"><em>吉配生肖</em><div class="mp-al-chips">${lucky.liuhe ? `<span class="mp-al-chip">六合·${esc(lucky.liuhe)}</span>` : ''}${chips(lucky.sanhe || [])}</div></div>
       ${r.dailyHexagram ? `<div class="mp-al-hex">每日一卦：<b>${esc(r.dailyHexagram.name)}</b>　${esc(r.dailyHexagram.meaning || '')}</div>` : ''}
@@ -5801,6 +6282,9 @@ h3.mp-env-adv-h{display:block}
     const meta = r.meta || {};
     const ref = r.shenshaRef || {};
     const bestDate = r.compare.best ? r.compare.best.date : '';
+    // 评分条以本组最高分为满格（不是绝对 100 分制）：这一组里谁更强一眼可比，
+    // 数字照旧印在原位，图形只做相对比较，不改评分口径。0 分与负分不出条（不留 2% 假底线）。
+    const maxScore = Math.max.apply(null, r.days.map((d) => Number(d.score) || 0).concat([1]));
     const rows = r.days.map((d) => {
       const isBest = d.date === bestDate;
       const cls = d.excluded || d.verdict === '回避' ? 'bad' : d.verdict === '推荐' ? 'good' : '';
@@ -5811,11 +6295,14 @@ h3.mp-env-adv-h{display:block}
       const luckyCell = (d.luckyHours || []).length
         ? `<em>${esc(d.luckyHours.join('、'))}</em>`
         : '—';
+      const scorePct = Math.max(0, ((Number(d.score) || 0) / maxScore) * 100);
+      const scoreBar = scorePct > 0
+        ? `<span class="mp-zr-scorebar" aria-hidden="true"><i class="${cls}" style="width:${scorePct.toFixed(1)}%"></i></span>` : '';
       return `<tr class="mp-zr-row${isBest ? ' top' : ''}${d.excluded ? ' off' : ''}">
         <th scope="row"><b>${esc(d.date)}</b>${isBest ? '<i class="mp-zr-best">最优</i>' : ''}
           <em>${esc(d.weekday)}　${esc(d.lunar)}</em></th>
         <td><b>${esc(d.dayGanZhi)}</b><em>${esc(d.zhiXing)}日</em></td>
-        <td class="mp-zr-score">${esc(d.score)}</td>
+        <td class="mp-zr-scorecell"><span class="mp-zr-score">${esc(d.score)}</span>${scoreBar}</td>
         <td class="mp-zr-grade">${gradeCell}</td>
         <td><span class="mp-zr-v ${cls}">${esc(d.verdict)}</span></td>
         <td class="mp-zr-why">${esc(d.reasons.join('；') || '无特别加减分')}</td>
@@ -6496,7 +6983,100 @@ h3.mp-env-adv-h{display:block}
     } catch (e) { return null; }
   };
 
-  pp.saveDataURL = async function (url, filename) {
+  /**
+ * 结果长图：把真实结果 DOM 原样拍成一张 PNG（盘面 + 图形 + 解读全文），零第三方依赖。
+ *
+ * 与 summaryCardPNG 的分工：那张是「盘面小卡」，只有四柱 / 十二宫和五条摘要；
+ * 这张是「整份结果」，分享时不用再说「解释在 PDF 里」。
+ *
+ * 做法：克隆结果节点 → 同文档离屏量出真实高度 → 连同样式塞进 SVG foreignObject
+ * → 画进 2 倍 Canvas。不引 html2canvas；图片全走 data:，不联网、不请求外部资源。
+ * 导出按当前展开状态：要全文先点「全部展开」；全文超过浏览器单图上限时如实报错，
+ * 不缩成一条看不清的窄图。按钮与操作条不进图，图里只留内容。
+ */
+pp.longImagePNG = async function (node, opt) {
+  pp.longImagePNG.lastError = '';
+  const fail = (e) => {
+    pp.longImagePNG.lastError = (e && e.message) || String(e || '未知错误');
+    return '';
+  };
+  try {
+    if (!node || !node.cloneNode) return fail('没有可导出的结果节点');
+    const o = opt || {};
+    const rectW = node.getBoundingClientRect ? Math.ceil(node.getBoundingClientRect().width) : 0;
+    const width = Math.max(360, Math.min(1400, o.width || rectW || 900));
+    const clone = node.cloneNode(true);
+    // 操作条、追问框、复制桥、提示条、折叠控制都不进图；结果里的宫位星曜按钮是内容，保留
+    clone.querySelectorAll('.mp-bar,.mp-askbox,.mp-bridge,.mp-nudge,.exp,.nudge,.no-print,.mp-foldbar,.mp-crash')
+      .forEach((n) => n.remove());
+    // 折叠段保持当前状态：用户看到的是首句，图里也是首句；要全文先点「全部展开」
+
+    const bg = (() => {
+      const c = getComputedStyle(document.body).backgroundColor;
+      if (c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)') return c;
+      // 不写死白：宿主给的是透明底时，跟当前主题的 --bg；再不行用系统画布色
+      return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || 'Canvas';
+    })();
+    // 先在本文档里排版量高：类名、变量、深浅色都与用户看到的一致
+    const sandbox = document.createElement('div');
+    sandbox.className = document.body.className;
+    sandbox.style.cssText = `position:fixed;left:-100000px;top:0;width:${width}px;background:${bg};pointer-events:none;z-index:-1;`;
+    sandbox.appendChild(clone);
+    document.body.appendChild(sandbox);
+    const height = Math.max(80, Math.ceil(sandbox.scrollHeight) + 2);
+    if (height > 32000) {
+      sandbox.remove();
+      return fail(`结果展开后约 ${height}px，超过单张图片上限；先收起几段再导出，或改用「存 PDF」`);
+    }
+    // outerHTML 是 HTML 不是 XML：input / img / br 这些空标签不自闭，SVG 解析器直接拒载
+    const html = clone.outerHTML.replace(
+      /<(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)([^>]*)>/gi,
+      (m, tag, attrs) => `<${tag}${attrs.replace(/\s*\/$/, '')}/>`,
+    );
+    sandbox.remove();
+
+    const css = [...document.querySelectorAll('style')].map((s) => s.textContent || '').join('\n')
+      // 结果卡的入场动画在 SVG 静态图里不会播放，forwards 会把内容永远停在 opacity:0
+      + '\n*{animation:none!important;transition:none!important;scroll-behavior:auto!important}';
+    // SVG 是独立文档，:root 上的 CSS 变量不会自己进去；把当前计算出的变量拷到包裹节点
+    let vars = '';
+    const rootStyle = getComputedStyle(document.documentElement);
+    for (const name of rootStyle) {
+      if (name && name.startsWith('--')) vars += `${name}:${rootStyle.getPropertyValue(name)};`;
+    }
+    const cls = esc(`${document.documentElement.className || ''} ${document.body.className || ''}`.trim());
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`
+      + `<style>${css}</style><foreignObject width="100%" height="100%">`
+      + `<div xmlns="http://www.w3.org/1999/xhtml" class="${cls}" style="width:${width}px;background:${bg};${vars}">${html}</div>`
+      + '</foreignObject></svg>';
+    const url = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.max(1, Math.min(o.scale || 2, 32000 / height, 8000 / width));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(width * scale);
+          canvas.height = Math.round(height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const pixels = canvas.width * canvas.height;
+          // 全文长图像素很大，PNG 会到几十 MB；超过 8MP 用高质量 JPG，小图仍保留 PNG 的清晰文字
+          const data = pixels > 8000000 ? canvas.toDataURL('image/jpeg', 0.92) : canvas.toDataURL('image/png');
+          // 全文特别长时浏览器会返回 "data:," 而不是抛错，不能把它当成成功
+          if (!data || data === 'data:,' || data.length < 100) reject(new Error(`结果太长（约 ${height}px），超出单张图片上限；可改用「存 PDF」`));
+          else resolve(data);
+        } catch (e) { reject(e); }
+      };
+      img.onerror = () => reject(new Error('结果图渲染失败（SVG 未载入）'));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+    return url;
+  } catch (e) { return fail(e); }
+};
+
+pp.saveDataURL = async function (url, filename) {
     const out = { ok: false, how: '', reason: '' };
     if (!url) { out.reason = '没有可保存的内容'; return out; }
     const name = filename || 'download.png';
@@ -6592,6 +7172,276 @@ h3.mp-env-adv-h{display:block}
     out.reason = out.reason || '宿主拦住了一切保存方式，可以改用「存 PDF」';
     return out;
   };
+
+/* ── 双盘对比：当前八字与另一人的八字并排看 ─────────────────────────
+ *
+ * 只比机械口径（四柱、日主、强弱、喜用、五行分量），不下「合不合适」的断语：
+ * 比较结果写成差异与互补，判断留给人。计算二次排盘走 window.Engine.compute，
+ * 与主流程同一套引擎，不复制任何命理规则。
+ */
+pp.compareHTML = function (r) {
+  pp._cmpBase = r || null;
+  if (!r || r.system !== 'bazi') return '';
+  return `<section class="mp-cmp" aria-label="双盘对比">
+    <div class="mp-cmp-hd"><b>双盘对比</b><span>填另一人的生辰，并排看两个八字的差异与互补</span><i>机械口径 · 不下合婚断语</i></div>
+    <div class="mp-cmp-form">
+      <label>对方生辰 <input type="text" inputmode="numeric" data-cmp-date placeholder="1995-01-01" maxlength="10" autocomplete="off" aria-label="对方出生日期"></label>
+      <label>时刻 <input type="text" inputmode="numeric" data-cmp-time placeholder="09:30" maxlength="5" autocomplete="off" aria-label="对方出生时刻"></label>
+      <label>性别 <select data-cmp-gender aria-label="对方性别"><option value="male">男</option><option value="female">女</option></select></label>
+      <button type="button" class="mp-cmp-go" data-cmp-go>对比</button>
+      <span class="mp-cmp-msg" role="status" aria-live="polite"></span>
+    </div>
+    <div class="mp-cmp-out" data-cmp-out></div>
+  </section>`;
+};
+
+const CMP_ELC = { 木: 'wood', 火: 'fire', 土: 'earth', 金: 'metal', 水: 'water' };
+const CMP_WX = ['木', '火', '土', '金', '水'];
+const CMP_SHENG = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };
+const CMP_KE = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };
+
+/** 日主五行之间的关系说法：同 / 我生 / 生我 / 我克 / 克我 */
+function cmpRelation(a, b) {
+  if (!a || !b) return '';
+  if (a === b) return '同属' + a;
+  if (CMP_SHENG[a] === b) return `${a}生${b}`;
+  if (CMP_SHENG[b] === a) return `${b}生${a}`;
+  if (CMP_KE[a] === b) return `${a}克${b}`;
+  if (CMP_KE[b] === a) return `${b}克${a}`;
+  return '';
+}
+
+pp.compareBodyHTML = function (a, b) {
+  if (!a || !b || !a.pillars || !b.pillars) return '';
+  const ELC = CMP_ELC;
+  const four = (r) => ['year', 'month', 'day', 'hour'].map((k) => (r.pillars[k] ? `${r.pillars[k].stem}${r.pillars[k].branch}` : '—')).join('　');
+  const ysOf = (r) => (r.frame && r.frame.yongshen) || {};
+  const card = (r, tag, cls, label) => {
+    const dm = r.dayMaster || {};
+    const ys = ysOf(r);
+    const fav = ys.favor || [];
+    const avo = ys.avoid || [];
+    const neu = (Array.isArray(ys.neutral) ? ys.neutral : [])
+      .map((x) => (typeof x === 'string' ? x : (x && x.element) || ''))
+      .filter(Boolean);
+    const sex = r.input && r.input.gender === 'male' ? '乾造' : '坤造';
+    return `<div class="cmp-p ${cls}">
+      <div class="cmp-p-h"><span class="cmp-badge">${tag}</span><b>${esc(label)}</b><em>${esc(sex)}</em></div>
+      <div class="cmp-pz">${esc(four(r))}</div>
+      <div class="cmp-pm"><b class="wx-${ELC[dm.element] || 'earth'}">${esc((dm.stem || '') + (dm.element || ''))}</b><span>日主</span><i>${esc((r.strength && r.strength.level) || '')}</i></div>
+      <div class="cmp-ys">
+        ${fav.length ? `<span class="fav">喜 ${esc(fav.join(' '))}</span>` : ''}
+        ${avo.length ? `<span class="avo">忌 ${esc(avo.join(' '))}</span>` : ''}
+        ${neu.length ? `<span class="neu">中 ${esc(neu.join(' '))}</span>` : ''}
+      </div>
+    </div>`;
+  };
+  const wa = CMP_WX.map((e) => Number(a.wuxing[e]) || 0);
+  const wb = CMP_WX.map((e) => Number(b.wuxing[e]) || 0);
+  const ta = wa.reduce((x, y) => x + y, 0) || 1;
+  const tb = wb.reduce((x, y) => x + y, 0) || 1;
+  const pa = wa.map((v) => v / ta);
+  const pb = wb.map((v) => v / tb);
+  const maxP = Math.max(...pa, ...pb) || 1;
+  const rows = CMP_WX.map((e, i) => `<div class="cmp-wx-row">
+      <b class="wx-${ELC[e]}">${e}</b>
+      <div class="cmp-wx-bars">
+        <div class="cmp-wx-bar a"><i style="width:${((pa[i] / maxP) * 100).toFixed(1)}%;background:var(--wx-${ELC[e]})"></i></div>
+        <div class="cmp-wx-bar b"><i style="width:${((pb[i] / maxP) * 100).toFixed(1)}%;background:var(--wx-${ELC[e]})"></i></div>
+      </div>
+      <span class="cmp-wx-num"><em class="a">${Math.round(pa[i] * 100)}%</em><em class="b">${Math.round(pb[i] * 100)}%</em></span>
+    </div>`).join('');
+
+  // 五行分布余弦相似度：只看形状像不像，不是吉凶
+  const dot = pa.reduce((s, v, i) => s + v * pb[i], 0);
+  const na = Math.sqrt(pa.reduce((s, v) => s + v * v, 0)) || 1;
+  const nb = Math.sqrt(pb.reduce((s, v) => s + v * v, 0)) || 1;
+  const sim = Math.round((dot / (na * nb)) * 100);
+  const simWord = sim >= 92 ? '结构非常接近' : sim >= 78 ? '结构相近' : sim >= 60 ? '各有侧重' : '分布差异明显';
+
+  const dmA = (a.dayMaster && a.dayMaster.element) || '';
+  const dmB = (b.dayMaster && b.dayMaster.element) || '';
+  const rel = cmpRelation(dmA, dmB);
+  const top = (arr) => CMP_WX[arr.indexOf(Math.max(...arr))];
+  const topA = top(wa), topB = top(wb);
+  const favA = ysOf(a).favor || [], favB = ysOf(b).favor || [];
+  const avoA = ysOf(a).avoid || [], avoB = ysOf(b).avoid || [];
+  const helpAB = favA.filter((e) => e === topB);
+  const helpBA = favB.filter((e) => e === topA);
+  const clashAB = avoA.filter((e) => e === topB);
+  const clashBA = avoB.filter((e) => e === topA);
+
+  const notes = [];
+  notes.push(`<div class="cmp-note"><b>日主</b><span>甲 ${esc(dmA)} · 乙 ${esc(dmB)}${rel ? `，${esc(rel)}` : ''}；${a.strength && b.strength ? `强弱为 甲${esc(a.strength.level)} / 乙${esc(b.strength.level)}` : ''}</span></div>`);
+  notes.push(`<div class="cmp-note"><b>五行</b><span>分布相似度 ${sim}%（${simWord}）；最旺的一行 甲为${esc(topA)}、乙为${esc(topB)}</span></div>`);
+  if (helpAB.length || helpBA.length) {
+    const parts = [];
+    if (helpAB.length) parts.push(`甲喜${esc(helpAB.join(' '))}，恰是乙最旺的一行`);
+    if (helpBA.length) parts.push(`乙喜${esc(helpBA.join(' '))}，恰是甲最旺的一行`);
+    notes.push(`<div class="cmp-note g"><b>互补</b><span>${parts.join('；')}</span></div>`);
+  }
+  if (clashAB.length || clashBA.length) {
+    const parts = [];
+    if (clashAB.length) parts.push(`甲忌${esc(clashAB.join(' '))}，而乙这一行最旺`);
+    if (clashBA.length) parts.push(`乙忌${esc(clashBA.join(' '))}，而甲这一行最旺`);
+    notes.push(`<div class="cmp-note r"><b>相冲</b><span>${parts.join('；')}</span></div>`);
+  }
+
+  // ── 逐项对照解读：每项都从两盘实际取值出发，给一句能拿来观察的白话，不下定论 ──
+  const SEASON_EL = { 寅: '木', 卯: '木', 巳: '火', 午: '火', 申: '金', 酉: '金', 亥: '水', 子: '水', 辰: '土', 戌: '土', 丑: '土', 未: '土' };
+  const catOf = (r) => {
+    const lv = String((r.strength && r.strength.level) || '');
+    if (lv === '身强' || lv === '偏强') return 'strong';
+    if (lv === '身弱' || lv === '偏弱') return 'weak';
+    return 'mid';
+  };
+  const catA = catOf(a), catB = catOf(b);
+  const lvA = esc((a.strength && a.strength.level) || '—');
+  const lvB = esc((b.strength && b.strength.level) || '—');
+  const yinYang = (r) => (r.dayMaster && r.dayMaster.yinYang) || '';
+  const dmCell = (r) => `${esc((r.dayMaster && (r.dayMaster.stem + r.dayMaster.element)) || '—')}<span class="pp-dim"> ${esc(yinYang(r))}</span>`;
+  let relSay = '';
+  if (dmA && dmB) {
+    if (dmA === dmB) relSay = '日主五行相同：思路与反应方式容易接近，也容易在同一处同时较劲。';
+    else if (CMP_SHENG[dmA] === dmB) relSay = `${dmA}生${dmB}：甲的五行生乙，甲容易先付出、带一带乙；也留意别让一个人一直托着另一个人。`;
+    else if (CMP_SHENG[dmB] === dmA) relSay = `${dmB}生${dmA}：乙的五行生甲，乙容易先付出、带一带甲；也留意别让一个人一直托着另一个人。`;
+    else if (CMP_KE[dmA] === dmB) relSay = `${dmA}克${dmB}：甲在这段关系里更容易拿主意、定节奏；乙的感受记得多问一句。`;
+    else if (CMP_KE[dmB] === dmA) relSay = `${dmB}克${dmA}：乙在这段关系里更容易拿主意、定节奏；甲的感受记得多问一句。`;
+  }
+  let strSay = '';
+  if (lvA === lvB) {
+    if (catA === 'strong') strSay = `两边都是${lvA}：主见都足，谁都不太服管；把分工和谁拍板先说好，比争对错省力。`;
+    else if (catA === 'weak') strSay = `两边都是${lvA}：容易先顾对方、把自己的需要往后放；谁先开口要什么很关键。`;
+    else strSay = `两边都是${lvA}：起伏不大，遇事多能商量着来。`;
+  } else if (catA === 'strong' && catB === 'strong') strSay = '两边都偏强：主见都足，谁都不太服管；把分工和谁拍板先说好，比争对错省力。';
+  else if (catA === 'weak' && catB === 'weak') strSay = '两边都偏弱：容易先顾对方、把自己的需要往后放；谁先开口要什么很关键。';
+  else if ((catA === 'strong' && catB === 'weak') || (catA === 'weak' && catB === 'strong')) strSay = '一强一弱：强的一方更常扛事、拍板，弱的一方更会顺着走；别让分工滑成一个人说了算。';
+  else if (catA === 'strong' || catB === 'strong') strSay = '一边偏强、一边在中间：硬的先出面扛，软一点的那边替两个人踩刹车，配合起来稳。';
+  else if (catA === 'weak' || catB === 'weak') strSay = '一边偏弱、一边在中间：弱的那头需要被顾及，中间那边多接一句就顺。';
+  else strSay = '两边都在中和区间：起伏不大，遇事多能商量着来。';
+
+  const seasonA = SEASON_EL[(a.pillars.month && a.pillars.month.branch) || ''] || '';
+  const seasonB = SEASON_EL[(b.pillars.month && b.pillars.month.branch) || ''] || '';
+  const monthA = (a.pillars.month && a.pillars.month.branch) || '';
+  const monthB = (b.pillars.month && b.pillars.month.branch) || '';
+  const monthSay = seasonA && seasonB && monthA && monthB
+    ? (seasonA === seasonB
+      ? `同生${seasonA}旺的季节：起手的气候一样，习惯与节奏容易接近。`
+      : `甲生${seasonA}旺之季、乙生${seasonB}旺之季：各自成势的季节不同，做事节奏与偏好天然不一样，多互相解释一句。`)
+    : '';
+
+  const topSay = (() => {
+    if (!topA || !topB) return '';
+    if (topA === topB) return `两边最旺的都是${topA}：这一行上容易同频，也容易一起过旺；两个人都缺的那一行要另外补。`;
+    const flow = CMP_SHENG[topA] === topB ? `甲旺的${topA}正好生乙旺的${topB}，甲的用力容易托到乙身上`
+      : CMP_SHENG[topB] === topA ? `乙旺的${topB}正好生甲旺的${topA}，乙的用力容易托到甲身上`
+        : CMP_KE[topA] === topB ? `甲旺的${topA}克乙旺的${topB}，两边的强项会互相顶，讲清边界更要紧`
+          : CMP_KE[topB] === topA ? `乙旺的${topB}克甲旺的${topA}，两边的强项会互相顶，讲清边界更要紧`
+            : '';
+    return `甲最旺${topA}、乙最旺${topB}${flow ? `：${flow}` : '：强项不在同一处，正好互相补位'}。`;
+  })();
+
+  const favBoth = favA.filter((e) => favB.includes(e));
+  const avoBoth = avoA.filter((e) => avoB.includes(e));
+  const joinWx = (arr) => arr.join('、');
+  const favSay = (favA.length || favB.length)
+    ? (favBoth.length
+      ? `两边喜用重叠在${joinWx(favBoth)}：有共同想补的方向，容易一起往一处使劲。`
+      : `甲的喜用是${joinWx(favA) || '—'}，乙的是${joinWx(favB) || '—'}，没有重叠：各自需要的东西不同，最好明说，别默认对方懂。`)
+    : '';
+  const avoSay = (avoA.length || avoB.length)
+    ? (avoBoth.length
+      ? `两边都忌${joinWx(avoBoth)}：这${avoBoth.length > 1 ? '几' : '一'}行两边都容易过或添堵，少一起往这里加码。`
+      : `甲忌${joinWx(avoA) || '—'}、乙忌${joinWx(avoB) || '—'}，没有重叠：各自要避开的不是同一处，按自己的来就好。`)
+    : '';
+  const geA0 = (a.frame && a.frame.primary && a.frame.primary.name) || '';
+  const geB0 = (b.frame && b.frame.primary && b.frame.primary.name) || '';
+  // 格名本身常带「格」字（月劫格 / 正印格），拼句子前剥掉，避免「月劫格格」
+  const geA = geA0.replace(/格$/, '');
+  const geB = geB0.replace(/格$/, '');
+  const geSay = (geA || geB)
+    ? (geA && geB
+      ? (geA === geB
+        ? `同属${geA}格：做事路数接近，容易彼此看懂，也容易在同一处卡住。`
+        : `甲${geA}格、乙${geB}格：处理事情的路数不同，能补上对方不擅长的那一面。`)
+      : `一边有明确格局、一边以外格看（${geA ? `甲${geA}格` : `乙${geB}格`}）：路数不必硬类比。`)
+    : '';
+  const simSay = sim >= 92 ? '两边结构几乎一样：舒服，但也要留神一起偏。'
+    : sim >= 78 ? '结构相近：多数时候容易同频，差异的那一两行就是互补的地方。'
+      : sim >= 60 ? '各有侧重：强项不在同一处，正好互相补位，但需要多解释一句。'
+        : '分布差异明显：在意和用力的地方差得远，互补空间大，磨合也要多点耐心。';
+
+  const items = [
+    { k: '日主', a: dmCell(a), b: dmCell(b), say: relSay },
+    { k: '身强弱', a: lvA, b: lvB, say: strSay },
+    { k: '月令', a: `${esc(monthA)}（${esc(seasonA)}旺）`, b: `${esc(monthB)}（${esc(seasonB)}旺）`, say: monthSay },
+    { k: '最旺五行', a: `<b class="wx-${ELC[topA] || ''}">${esc(topA)}</b>`, b: `<b class="wx-${ELC[topB] || ''}">${esc(topB)}</b>`, say: topSay, key: 'top' },
+    { k: '喜用', a: esc(joinWx(favA) || '—'), b: esc(joinWx(favB) || '—'), say: favSay, tone: 'g' },
+    { k: '所忌', a: esc(joinWx(avoA) || '—'), b: esc(joinWx(avoB) || '—'), say: avoSay, tone: 'r' },
+    { k: '格局', a: esc(geA0 || '以外格看'), b: esc(geB0 || '以外格看'), say: geSay },
+    { k: '五行结构', a: '—', b: '—', say: `分布相似度 ${sim}%，${simSay}`, skipCols: true, tone: sim >= 78 ? 'g' : '' },
+  ].filter((it) => it.say || it.k);
+  // 最旺五行那一列的 b 标签要自己带颜色：CMP 的 .cmp-ij-v.a b 只给甲上金；乙沿用五行色即可
+  const itemsHTML = `<div class="cmp-ij">
+    <div class="cmp-ij-hd"><b>逐项对照解读</b><span>按两盘的实际取值逐项说，给的是可以拿来观察的方向，不是定论</span></div>
+    <div class="cmp-ij-head"><span>项目</span><span>甲 · 本盘</span><span>乙 · 对比盘</span></div>
+    ${items.map((it) => `<div class="cmp-ij-row"><span class="cmp-ij-k">${esc(it.k)}</span>${
+      it.skipCols ? '<span class="cmp-ij-v a" data-tag="甲">—</span><span class="cmp-ij-v b" data-tag="乙">—</span>'
+        : `<span class="cmp-ij-v a" data-tag="甲">${it.a}</span><span class="cmp-ij-v b" data-tag="乙">${it.b}</span>`
+    }${it.say ? `<span class="cmp-ij-say${it.tone ? ' ' + it.tone : ''}">${esc(it.say)}</span>` : ''}</div>`).join('')}
+  </div>`;
+
+  return `<div class="cmp-grid">${card(a, '甲', 'a', '本盘')}${card(b, '乙', 'b', '对比盘')}</div>
+    <div class="cmp-wx">
+      <div class="cmp-wx-h"><b>五行分布对比</b><span><i></i>甲 <i class="b"></i>乙</span></div>
+      ${rows}
+    </div>
+    <div class="cmp-notes">${notes.join('')}</div>
+    ${itemsHTML}
+    <p class="cmp-foot">※ 以上只做两盘五行、喜忌与结构的机械对照，不是合婚结论；五行分量按本盘合计折算百分比，两根条按两人中的最大占比统一标尺。</p>`;
+};
+
+/** 点击「对比」：读表单、排第二张八字盘、渲染对比。委托在 document 上，面板与单页共用一份。 */
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !pp._cmpBound) {
+  pp._cmpBound = true;
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-cmp-go]') : null;
+    if (!btn) return;
+    const host = btn.closest('.mp-cmp');
+    if (!host) return;
+    const msg = host.querySelector('.mp-cmp-msg');
+    const outBox = host.querySelector('[data-cmp-out]');
+    const say = (t) => { if (msg) msg.textContent = t || ''; };
+    const base = pp._cmpBase;
+    const E = (typeof window !== 'undefined' && window.Engine) || null;
+    if (!base || base.system !== 'bazi') { say('当前结果不是八字，无法对比'); return; }
+    if (!E || typeof E.compute !== 'function') { say('引擎尚未就绪，稍后再点一次'); return; }
+    const dEl = host.querySelector('[data-cmp-date]');
+    const tEl = host.querySelector('[data-cmp-time]');
+    const gEl = host.querySelector('[data-cmp-gender]');
+    const dateRaw = dEl ? String(dEl.value || '').trim() : '';
+    let date = '';
+    const dm = /^(\d{4})[-/.]?(\d{1,2})[-/.]?(\d{1,2})$/.exec(dateRaw);
+    if (dm) {
+      const y = Number(dm[1]), mo = Number(dm[2]), dd = Number(dm[3]);
+      const probe = new Date(Date.UTC(y, mo - 1, dd));
+      if (y >= 1900 && y <= 2100 && probe.getUTCMonth() === mo - 1 && probe.getUTCDate() === dd) {
+        date = `${y}-${String(mo).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+      }
+    }
+    if (!date) { say('对方出生日期按 1995-01-01 这样填'); return; }
+    const time = (tEl && /^\d{1,2}:\d{2}/.test(tEl.value)) ? tEl.value : '12:00';
+    const gender = (gEl && gEl.value) || 'male';
+    say('正在排第二张盘…');
+    let b = null;
+    try {
+      b = E.compute({ system: 'bazi', datetime: `${date}T${time}`, gender, trueSolar: true, lateZi: true });
+    } catch (err) { b = null; }
+    if (!b || !b.pillars) { say('对方这张盘没排出来，检查日期是否有效'); return; }
+    if (outBox) outBox.innerHTML = pp.compareBodyHTML(base, b); // html-sink:ok 由 compareBodyHTML 转义拼装
+    say(`已按 ${date} ${time} 排出对比盘`);
+  });
+}
 
   /* ── 落款的两件事：二维码显隐、手动检查更新 ───────────────────────
    *

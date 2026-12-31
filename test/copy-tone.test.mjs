@@ -63,14 +63,15 @@ const caseBlock = (uiSrc.match(/const cases = gy \? '' : `([\s\S]*?)`;/m) || [''
 const expLabels = Array.from((expBar + caseBlock).matchAll(/<button type="button" data-act="([a-z]+)"[^>]*>([^<]+)<\/button>/g))
   .map((m) => [m[1], m[2].trim()]);
 // 0.88：导出只留一个入口（存 PDF），原来并排的「打印」已并入精装预览，按钮数少一个
-ok('导出条只剩一个导出入口（8 个按钮）', expLabels.length === 8, '实际 ' + expLabels.length + ' 个');
+// 本批新增「存结果图」（整份结果 PNG 长图），所以是 9 个；盘面小卡与整份结果分工不同，不合并
+ok('导出条只剩一个导出入口（9 个按钮）', expLabels.length === 9, '实际 ' + expLabels.length + ' 个');
 ok('导出条不再有并排的「打印」', !expLabels.some(([act]) => act === 'print'));
 ok('导出条第一项是改条件', expLabels.length > 0 && expLabels[0][0] === 'reform');
 expLabels.forEach(([act, label]) => {
   ok('按钮「' + label + '」汉字不超过四个', han(label) <= 4, '汉字 ' + han(label));
 });
 const LABELS = expLabels.map((x) => x[1]);
-['存 PDF', '存盘面图', '存 .md', '复制链接', '存卦例'].forEach((want) => {
+['存 PDF', '存盘面图', '存结果图', '存 .md', '复制链接', '存卦例'].forEach((want) => {
   ok('导出条有「' + want + '」', LABELS.includes(want));
 });
 

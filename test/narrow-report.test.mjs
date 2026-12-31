@@ -106,7 +106,8 @@ const PP = sandbox.window.__PP;
   const declEnd = KIT.indexOf('container-type:inline-size');
   const light = KIT.slice(declStart, declEnd);
   const darkAt = KIT.indexOf('@media screen and (prefers-color-scheme:dark)');
-  const dark = KIT.slice(darkAt, darkAt + 2200);
+  // 切片到宿主浅色覆盖块之前为止：写死 2200 字符会在变量增多后吃进 [data-mp-theme="light"]，把深色板读成浅色
+  const dark = KIT.slice(darkAt, KIT.indexOf('[data-mp-theme="light"]', darkAt));
   const varsOf = (txt) => Object.fromEntries([...txt.matchAll(/--([a-z0-9-]+):(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
   const palettes = { 浅色: varsOf(light), 深色: varsOf(dark) };
   ok('两套变量都取到', Object.keys(palettes.浅色).length > 20 && Object.keys(palettes.深色).length > 20);

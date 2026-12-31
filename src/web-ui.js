@@ -1141,6 +1141,7 @@
       head: window.__PP.envHeadHTML(it, { folded: defaultFolded() }) || window.__PP.factHeadHTML(last.r && last.r.factHead),
       body: window.__PP.envBodyHTML(it, { folded: defaultFolded() }),
       chart: last.html || '',
+      compare: last.tab === 'bazi' ? window.__PP.compareHTML(last.r) : '',
       shortId: window.__MPCompose.shortIdHTML(last.r.shortId),
       castAt: castAtHTML(last.tab, last.timed, last.date, last.time),
       solar: window.__PP.solarLineHTML(last.r),
@@ -1386,8 +1387,9 @@
       <button type="button" data-act="pdf" title="排成一份 A4 精装文档：封面、盘面、结构、解读、逐年各一页；深色/浅色跟随当前外观，预览里也可切换">存 PDF</button>
       <button type="button" data-act="md">存 .md</button>
       <button type="button" data-act="png">存盘面图</button>
+      <button type="button" data-act="long" title="把整份结果拍成一张长图：盘面、图形、解读都在；按当前展开状态导出，要全文先点「全部展开」">存结果图</button>
       <button type="button" data-act="link" title="把这张盘的参数编进链接：打开就还原同一张盘，也能直接发给别人">复制链接</button>${cases}
-      <span class="hint">盘面图是 PNG：四柱 / 十二宫 + 一句结论 + 五条摘要，解释在 PDF 里；.md 存档；深链还原同一张盘（编码不是加密，别公开贴）<br>有疑问？<a href="${feedbackMail()}" title="邮件里已经带好版本、盘号、输入与开关，直接写哪里不对就行">1129440028@qq.com</a>　·　<a href="https://pd.qq.com/s/Nb18ikqqfl" target="_blank" rel="noopener noreferrer" title="腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据">交流频道</a></span>
+      <span class="hint">盘面图是 PNG 小卡；长图是整份结果（含解读全文）；.md 存档；深链还原同一张盘（编码不是加密，别公开贴）<br>有疑问？<a href="${feedbackMail()}" title="邮件里已经带好版本、盘号、输入与开关，直接写哪里不对就行">1129440028@qq.com</a>　·　<a href="https://pd.qq.com/s/Nb18ikqqfl" target="_blank" rel="noopener noreferrer" title="腾讯频道「烛微命盘」：排盘求助、命例交流、功能与bug、术语与依据">交流频道</a></span>
     </div>${nudgeHTML()}`;
   }
 
@@ -1437,6 +1439,7 @@
     }
     if (b.dataset.act === 'md') { downloadReport(); return; }
     if (b.dataset.act === 'png') { downloadCard(b); return; }
+    if (b.dataset.act === 'long') { downloadLong(b); return; }
     // 导出只剩这一个入口：精装排版（封面 / 盘面 / 结构 / 解读 / 逐年 / 十二宫 各一页）。
     // 深浅两套纸面跟随宿主外观，预览条里也能临时切；打印样式由 report.js 统一给，
     // 不再有「直接打印整页」的第二条路——那会把输入区和无关卡片一起印进去。
@@ -1503,6 +1506,36 @@
       return;
     }
     const name = `烛微命盘盘面-${last.r.system}-${fileStamp()}.png`;
+    await persistPNG(url, name, say, back);
+  }
+
+  /** 存结果图：整份结果（盘面 + 图形 + 解读全文）一张 PNG；保存与盘面图同一条降级链 */
+  async function downloadLong(btn) {
+    if (!last || !last.r) return;
+    const PP = window.__PP || {};
+    const back = btn ? btn.textContent : '';
+    const say = (t, restore) => {
+      if (!btn) return;
+      btn.textContent = t;
+      if (restore !== false) setTimeout(() => { if (btn.textContent === t) btn.textContent = back; }, 2600);
+    };
+    if (typeof PP.longImagePNG !== 'function') { say('环境不支持导出'); return; }
+    say('生成中…', false);
+    let url = '';
+    try { url = await PP.longImagePNG(el('out')); } catch (e) { url = ''; }
+    if (!url) {
+      const why = PP.longImagePNG.lastError ? '：' + PP.longImagePNG.lastError : '';
+      say(back);
+      alert('长图生成失败' + why + '\n可以先用「存 PDF」。');
+      return;
+    }
+    const ext = url.startsWith('data:image/jpeg') ? 'jpg' : 'png';
+    await persistPNG(url, `烛微命盘结果-${last.r.system}-${fileStamp()}.${ext}`, say, back);
+  }
+
+  /** PNG 保存三级降级：桌面另存为 / 浏览器下载 / 新窗口打开，两种图共用 */
+  async function persistPNG(url, name, say, back) {
+    const PP = window.__PP || {};
     let res = { ok: false, how: '', reason: '' };
     try {
       res = typeof PP.saveDataURL === 'function'
@@ -1603,6 +1636,8 @@
         ? (String(time || '').trim() ? `${date}T${time}` : date)
         : `${date}T${time}`;
     }
+    // 黄历同时请求当月月历（与面板一致）：月历格子可点，点哪天排哪天
+    if (tab === 'almanac') args.monthGrid = true;
     if (tab === 'star') {
       const addr = el('addr') ? el('addr').value.trim() : '';
       if (addr) {
@@ -2462,6 +2497,33 @@
     bindDateInputs();
     // 两套入口（平铺 tab 与分组卡片）走同一条激活路径，避免行为分叉
     document.querySelectorAll('.tab, .tool').forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab)));
+// 结果区联动（与面板同一套 data 属性）：
+// 月历格子 data-alm-date → 把日期填回去直接排那天；择日「看黄历月视图」data-go-almanac → 切到黄历再排。
+el('out').addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const day = t.closest('[data-alm-date]');
+  if (day) {
+    const d = day.getAttribute('data-alm-date');
+    if (d) { el('date').value = d; el('go').click(); }
+    return;
+  }
+  const goAlm = t.closest('[data-go-almanac]');
+  if (goAlm) {
+    const d = goAlm.getAttribute('data-go-almanac-date');
+    activate('almanac');
+    if (d) el('date').value = d;
+    el('go').click();
+    return;
+  }
+  // 长段折叠的「全部展开 / 收起」
+  const foldAll = t.closest('[data-fold-all]');
+  if (foldAll) {
+    const open = foldAll.getAttribute('data-fold-all') === '1';
+    const host = foldAll.closest('.mp-it-secs');
+    if (host) host.querySelectorAll('details.mp-fold').forEach((d) => { d.open = open; });
+  }
+});
     document.querySelectorAll('.view-switch [data-view]').forEach((b) => b.addEventListener('click', () => {
       applyView(b.dataset.view);
       storeSet(VIEW_KEY, b.dataset.view);

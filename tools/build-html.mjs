@@ -31,14 +31,17 @@ export const CSS = `
 :root{--bg:#f3eee4;--panel:#fffdf8;--panel2:#f8f3e9;--line:#d6cbb7;--ink:#1a1916;--ink2:#3f3a33;--dim:#6f6a60;--gold:#a72c23;--gold-deep:#7d1f18;--good:#1f6f3f;--bad:#a72c23;--warn:#8a5a00;
   /* 强调面（选中 tab、主按钮等实心底）与压在上面的文字色，两套配色各给一组 */
   --accent-bg:#a72c23;--accent-bg2:#7d1f18;--on-accent:#fff;--on-accent-soft:rgba(255,255,255,.84);
-  --radius:12px;--shadow:0 1px 2px rgba(35,28,18,.05),0 18px 40px -30px rgba(35,28,18,.42);--ring:0 0 0 3px rgba(167,44,35,.16)}
+  --radius:12px;--shadow:0 1px 2px rgba(35,28,18,.05),0 18px 40px -30px rgba(35,28,18,.42);--ring:0 0 0 3px rgba(167,44,35,.16);
+  /* 首屏四组的主题色（朱 / 黛 / 金 / 松绿），只做分组识别与图标徽章，不参与断语吉凶 */
+  --gac-1:#a72c23;--gac-2:#3f5c8a;--gac-3:#8a5a00;--gac-4:#2f6b4f}
 /* 深色：跟随系统。只换变量，元素规则一条不改。@media screen 限定 → 打印永远浅色 */
 @media screen and (prefers-color-scheme:dark){
   :root{--bg:#12110d;--panel:#1b1913;--panel2:#221f18;--line:#3c372e;--ink:#e7e2d6;--ink2:#d5cfc2;--dim:#9b9488;--gold:#e2755f;--gold-deep:#b8503f;--good:#67b98a;--bad:#e2755f;--warn:#d9a052;
     /* 深色下 --gold 是浅珊瑚，实心底若沿用原色，白字与深字都够不着 4.5:1；
        所以强调面单独取一档更亮的珊瑚，压深色字（见 test/theme.test.mjs 的对比度复算） */
     --accent-bg:#f0a38e;--accent-bg2:#e2755f;--on-accent:#14130f;--on-accent-soft:rgba(20,19,15,.84);
-    --shadow:0 1px 2px rgba(0,0,0,.5),0 18px 40px -30px rgba(0,0,0,.9);--ring:0 0 0 3px rgba(226,117,95,.2)}
+    --shadow:0 1px 2px rgba(0,0,0,.5),0 18px 40px -30px rgba(0,0,0,.9);--ring:0 0 0 3px rgba(226,117,95,.2);
+    --gac-1:#e2755f;--gac-2:#8fb3de;--gac-3:#d9a052;--gac-4:#67b98a}
 }
 *{box-sizing:border-box}
 /* 兜底条的样式：只在「有异常没被接住」时才出现，颜色全走令牌，不写死。 */
@@ -590,6 +593,77 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
   .tool{min-height:54px;padding:9px 10px}
   .bar{padding:14px 14px 16px;gap:12px}
   .go{height:48px;border-radius:var(--r-sm)}
+}
+/* 首屏默认页视觉升级：分组纸面卡 + 每组主题色轨 + 工具磁贴字形徽章（纯 CSS 伪元素，HTML 结构不动） */
+.tgroup{--gac:var(--gac-1);position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--gac) 22%,var(--hair));border-radius:16px;
+  background:
+    radial-gradient(120% 85% at 0% 0%,color-mix(in srgb,var(--gac) 9%,transparent),transparent 58%),
+    linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 90%,var(--bg)));
+  box-shadow:0 1px 2px rgba(35,28,18,.04),0 20px 36px -30px color-mix(in srgb,var(--gac) 55%,transparent)}
+.tgroup:nth-child(1){--gac:var(--gac-1)}
+.tgroup:nth-child(2){--gac:var(--gac-2)}
+.tgroup:nth-child(3){--gac:var(--gac-3)}
+.tgroup:nth-child(4){--gac:var(--gac-4)}
+.tgroup::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;
+  background:linear-gradient(180deg,var(--gac),color-mix(in srgb,var(--gac) 16%,transparent))}
+.tgroup-head h2{gap:9px}
+.tgroup-head h2::before{content:"问";flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;
+  font:600 14px/1 "Songti SC","SimSun",serif;letter-spacing:0;color:var(--gac);
+  background:color-mix(in srgb,var(--gac) 12%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gac) 26%,transparent)}
+.tgroup:nth-child(1) .tgroup-head h2::before{content:"问"}
+.tgroup:nth-child(2) .tgroup-head h2::before{content:"人"}
+.tgroup:nth-child(3) .tgroup-head h2::before{content:"日"}
+.tgroup:nth-child(4) .tgroup-head h2::before{content:"典"}
+.tgroup-head p{margin:4px 0 12px;padding-left:37px}
+.ttools{gap:8px}
+.tool{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:9px;align-items:center;
+  min-height:60px;padding:9px 11px;border:1px solid color-mix(in srgb,var(--line) 74%,transparent);border-radius:12px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 86%,var(--panel)),color-mix(in srgb,var(--panel2) 62%,transparent));
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease}
+.tool::before{grid-column:1;grid-row:1 / span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;
+  font:600 15px/1 "Songti SC","SimSun",serif;letter-spacing:0;color:var(--gac);
+  background:color-mix(in srgb,var(--gac) 11%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gac) 24%,transparent);
+  transition:background .16s ease}
+.tool[data-tab="liuyao"]::before{content:"爻"}
+.tool[data-tab="tarot"]::before{content:"牌"}
+.tool[data-tab="meihua"]::before{content:"梅"}
+.tool[data-tab="xiaoliuren"]::before{content:"六"}
+.tool[data-tab="qian"]::before{content:"福"}
+.tool[data-tab="guanyin"]::before{content:"观"}
+.tool[data-tab="bazi"]::before{content:"八"}
+.tool[data-tab="ziwei"]::before{content:"紫"}
+.tool[data-tab="hepan"]::before{content:"合"}
+.tool[data-tab="mbti"]::before{content:"格"}
+.tool[data-tab="constitution"]::before{content:"质"}
+.tool[data-tab="trend"]::before{content:"K"}
+.tool[data-tab="almanac"]::before{content:"黄"}
+.tool[data-tab="zeri"]::before{content:"择"}
+.tool[data-tab="convert"]::before{content:"农"}
+.tool[data-tab="wuyunliuqi"]::before{content:"运"}
+.tool[data-tab="fengshui"]::before{content:"风"}
+.tool[data-tab="name"]::before{content:"名"}
+.tool[data-tab="qimen"]::before{content:"奇"}
+.tool[data-tab="daliuren"]::before{content:"壬"}
+.tool[data-tab="taiyi"]::before{content:"乙"}
+.tool b{grid-column:2;grid-row:1;align-self:end;font-size:13.5px;line-height:1.35}
+.tool span{grid-column:2;grid-row:2;align-self:start;min-width:0}
+.tool:not(.on):hover{border-color:color-mix(in srgb,var(--gac) 55%,var(--line));background:var(--panel);
+  box-shadow:0 12px 22px -18px color-mix(in srgb,var(--gac) 70%,transparent);transform:translateY(-1px)}
+.tool:not(.on):hover::before{background:color-mix(in srgb,var(--gac) 18%,transparent)}
+.tool.on::before{color:var(--on-accent);background:color-mix(in srgb,var(--on-accent) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on-accent) 28%,transparent)}
+.tmore{border-color:color-mix(in srgb,var(--gac) 38%,var(--line));background:color-mix(in srgb,var(--panel2) 52%,transparent)}
+.tmore:hover{color:var(--gac);border-color:var(--gac);background:var(--panel)}
+.bar{position:relative;border-radius:18px;border-color:color-mix(in srgb,var(--line) 70%,transparent);
+  background:
+    radial-gradient(90% 120% at 100% 0%,color-mix(in srgb,var(--gold) 6%,transparent),transparent 60%),
+    linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 94%,var(--bg)));
+  box-shadow:0 1px 2px rgba(35,28,18,.05),0 24px 46px -38px rgba(35,28,18,.7)}
+@media (max-width:640px){
+  .tgroup .tool{min-height:56px;padding:8px 9px;column-gap:8px;grid-template-columns:28px minmax(0,1fr)}
+  .tgroup .tool::before{width:28px;height:28px;border-radius:8px;font-size:14px}
+  .tgroup-head p{padding-left:35px}
 }
 </style>
 <style>#mp-boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0f1115;color:#e8e8ea;font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .28s}#mp-boot.out{opacity:0;pointer-events:none}#mp-boot .seal2{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;background:var(--gold);color:var(--on-accent);font-size:21px;font-weight:700}#mp-boot b{font-size:15px;letter-spacing:.05em}#mp-boot i{font-style:normal;font-size:12px;opacity:.55}@media print{#mp-boot{display:none}}</style>

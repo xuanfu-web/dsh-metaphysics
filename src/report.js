@@ -314,6 +314,15 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
   .wux{display:flex;height:7mm;border-radius:1mm;overflow:hidden;margin:3mm 0 2mm;background:var(--p-track)}
   .wux i{display:block;height:100%}
   .wux-i{font-size:7.6pt;color:var(--p-ink-soft);display:flex;justify-content:space-between;gap:4mm;font-variant-numeric:tabular-nums}
+  /* 五行分量条形图（纸面版）：与面板同一套分行条形，颜色用 elColor 按纸面取。
+     纸页高度固定，这里比原来的色带多占约 14mm，仍在「四柱与五行」页的留白内（实测页高未超）。 */
+  .wuxb{display:grid;gap:calc(1mm * var(--pf,1));margin:calc(1.5mm * var(--pf,1)) 0 calc(.6mm * var(--pf,1))}
+  .wuxb-row{display:grid;grid-template-columns:9mm 1fr 26mm;align-items:center;gap:3mm}
+  .wuxb-n{font-size:calc(9pt * var(--pf,1));font-weight:700;line-height:1.2}
+  .wuxb-t{height:calc(2.5mm * var(--pf,1));border-radius:.6mm;background:var(--p-track);overflow:hidden}
+  .wuxb-f{display:block;height:100%;border-radius:.6mm}
+  .wuxb-v{font-size:calc(8pt * var(--pf,1));color:var(--p-ink-soft);text-align:right;font-variant-numeric:tabular-nums}
+  .wuxb-v em{font-style:normal;color:var(--p-ink-dim);margin-left:2mm}
 
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin:4mm 0 6mm}
   .stat .k{font-size:7.5pt;letter-spacing:.22em;color:var(--p-ink-dim)}
@@ -334,6 +343,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
   .sec{margin-bottom:5mm;break-inside:avoid;page-break-inside:avoid}
   .sec .k{font-size:7.5pt;letter-spacing:.24em;color:var(--p-accent);margin-bottom:1.4mm}
   .sec p{margin:0;font-size:calc(10pt * var(--pf,1));line-height:1.92;color:var(--p-ink-body)}
+  .fr-key{font-weight:700;color:var(--p-ink-strong)}
 
   /* —— 紫微十二宫 —— */
   .zw{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:1.6mm;
@@ -458,11 +468,12 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
   }
   `;
 
-  // 五行色两套：深色纸面用中明度（压得住墨底），浅色纸面必须压深一档，
-  // 否则金/土在米白纸上几乎看不见（原来的浅色 #cfc3a8 对比不足 1.6:1）。
+  // 五行色两套（与面板同一套色板）：深浅各按纸面底色取明度，浅色纸面压深、深色纸面提亮。
+  // 色相拉开（木翠绿、火正红、土深褐、金橄榄金、水靛蓝），两两 CIE76 ΔE ≥36，
+  // 修掉旧版木水相近（ΔE 17）、金土相近（浅色 18、深色 6）的问题；浅纸各色对比度 ≥4.5:1。
   const EL_COLOR = {
-    dark: { 木: '#6f9a6d', 火: '#bf5b41', 土: '#b8945c', 金: '#cfc3a8', 水: '#6b8fa6' },
-    light: { 木: '#3f6b47', 火: '#a8442c', 土: '#8a6a33', 金: '#7d7460', 水: '#3d6480' }
+    dark: { 木: '#47d188', 火: '#f28888', 土: '#e8832c', 金: '#edd997', 水: '#55a3e7' },
+    light: { 木: '#176d3f', 火: '#a02222', 土: '#683f27', 金: '#7d6f12', 水: '#18558b' }
   };
   const elColor = (theme) => EL_COLOR[theme === 'light' ? 'light' : 'dark'];
   // 页码先占位、最后统一回填：页数要等全部页拼完才知道（尾页会随体系增减）
@@ -474,9 +485,14 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  // 正文里只有 **强调** 与换行两种标记，先转义再放行这两种，避免把 markdown 原样印出来
+  // 正文里只有 **强调** 与换行两种标记，先转义再放行这两种，避免把 markdown 原样印出来。
+  // 每行首句再包一层 .fr-key：纸面上字重拉开，结论先被看见；纸页高固定，字号不动只加粗，避免挤页。
   function rich(s) {
-    return esc(s).replace(/\*\*([^*\n]{1,40})\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    return String(s == null ? '' : s).split('\n').map((line) => {
+      const fmt = (x) => esc(x).replace(/\*\*([^*\n]{1,40})\*\*/g, '<b>$1</b>');
+      const m = line.match(/^(\s*[^。！？!?]{6,79}[。！？!?])([\s\S]+)$/);
+      return m && m[2].trim() ? `<b class="fr-key">${fmt(m[1])}</b>${fmt(m[2])}` : fmt(line);
+    }).join('<br>');
   }
   const num = (v, d = 1) => (Number.isFinite(Number(v)) ? (Math.round(Number(v) * 10 ** d) / 10 ** d).toFixed(d) : '—');
   // 条目编号按目录体例：一级用「一、」（在页眉上），二级用「（一）」。
@@ -544,6 +560,17 @@ const today = () => {
     const seg = list.map((x) => `<i style="width:${x.pct.toFixed(2)}%;background:${color[x.k]};opacity:${x.v > 0 ? .9 : 0}"></i>`).join('');
     const nums = list.map((x) => `<span>${x.k} ${num(x.v, 1)}<span class="dim"> · ${num(x.pct, 0)}%</span></span>`).join('');
     return `<div class="wux">${seg}</div><div class="wux-i">${nums}</div>`;
+  }
+
+  // 分行条形图：纸面上的「五行分量」从一条细色带升级为每行一根条 + 数值 + 百分比。
+  // 长度按本盘最大分量归一；百分比四舍五入后的漂移挂到最大的一路，与面板口径一致。
+  function wuxBars(list, el) {
+    const color = el || elColor('dark');
+    const maxV = Math.max.apply(null, list.map((x) => x.v)) || 1;
+    const pcts = list.map((x) => Math.round(x.pct));
+    const drift = 100 - pcts.reduce((a, b) => a + b, 0);
+    if (drift) pcts[list.findIndex((x) => x.v === maxV)] += drift;
+    return `<div class="wuxb">${list.map((x, i) => `<div class="wuxb-row"><span class="wuxb-n" style="color:${color[x.k]}">${x.k}</span><span class="wuxb-t"><span class="wuxb-f" style="width:${Math.max(x.v > 0 ? 2 : 0, (x.v / maxV) * 100).toFixed(2)}%;background:${color[x.k]}"></span></span><span class="wuxb-v">${num(x.v, 1)}<em>${x.v <= 0 ? '未透' : `${pcts[i]}%`}</em></span></div>`).join('')}</div>`;
   }
 
   /* ── 封面 ───────────────────────────────────────────────── */
@@ -672,8 +699,8 @@ const today = () => {
       </table>
 
       <h2 class="rt">五行分量</h2>
-      ${wuxBar(wl, elColor(opt.theme))}
-      <p class="dim" style="font-size:8.6pt;margin-top:1.6mm">${
+      ${wuxBars(wl, elColor(opt.theme))}
+      <p class="dim" style="font-size:8.6pt;margin-top:.8mm;line-height:1.5">${
         wl.filter((x) => x.v <= 0.05).map((x) => x.k + '未透').join('、') || '五行皆见'
       }　·　分量取自插件同一套折算，不作吉凶判据</p>
 

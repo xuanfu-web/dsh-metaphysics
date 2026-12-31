@@ -510,7 +510,7 @@ NPM_TOKEN=... node tools/release-rollback.mjs --version 0.57.1 --previous 0.57.0
 
 微信群：**dsh-metaphysics**
 
-<img src="https://github.com/xuanfu-web/dsh-metaphysics/releases/download/v0.91.1/dsh-metaphysics-group-2026-12-30.png" alt="dsh-metaphysics 讨论群二维码" width="480">
+<img src="https://github.com/xuanfu-web/dsh-metaphysics/releases/download/v0.92.0/dsh-metaphysics-group-2026-12-30.png" alt="dsh-metaphysics 讨论群二维码" width="480">
 
 图片用 GitHub Release 附件（不经过 camo / raw，部分网络下更稳）。
 

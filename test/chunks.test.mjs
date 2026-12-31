@@ -141,7 +141,16 @@ const entry = read('client.js');
 // 同前几条，都是界面渲染，引擎仍在分块里；gzip 131KB 远低于 CI 墙 180KB。
 // 2026-12-30（晚）：五子功能面板卡片化，小六壬/星座/公农历专属速查卡 + 择日「看黄历月视图」联动按钮
 // 入入口（panel-kit + app.js 分派），412 → 418KB。gzip 仍 132KB，首屏墙 180KB 不动。
-const ENTRY_RAW_CAP = 418 * 1024;
+// 2026-12-31：可视化增强（五行分量分行条形图 / 十二时辰吉凶时间带 / 择日候选评分条），
+// 全部落在 panel-kit 的渲染与 CSS，引擎与分块零改动，418 → 419KB。gzip 133KB，首屏墙 180KB 不动。
+// 2026-12-31 续：紫微主星分布速览图 + 长段「首句+展开」折叠，仍在 panel-kit，420 → 422KB。
+// 五行条形图 / 择日评分条 / 紫微速览 / 长段折叠 / 喜忌徽标 / 时辰时间带 / 月历点击之后，
+// 又加月历值日色点、吉时摘要、长段批量展开与「存结果图」长图导出，又加「双盘对比」卡与逐项对照解读，实测原始体积约 446KB；
+// 2026-12-31 再把六爻 / 梅花的盘面接入同一套视觉（卦纸卡、起卦条、盘面标签栏、体用卡），全在 panel-kit 的 CSS 与标记层，
+// 入口原始体积 446 → 456KB，gzip 约 145KB，仍低于 180KB 首屏硬上限；原始体积预算随之抬到 462KB，只覆盖界面层增量。
+// 2026-12-31 又加紫微盘面打磨与中宫文字减负折叠（细项/图例/杂曜说明默认收起），实测约 463.5KB、gzip 约 146KB；
+// 原始预算抬到 470KB 只覆盖界面层增量，首屏 gzip 180KB 硬上限不动。
+const ENTRY_RAW_CAP = 470 * 1024;
 const entryGz = zlib.gzipSync(Buffer.from(entry, 'utf8')).length;
 ok(`client.js gzip < ${Math.round(ENTRY_GZIP_CAP / 1024)}KB（首屏不背引擎）`, entryGz < ENTRY_GZIP_CAP, `${Math.round(entryGz / 1024)}KB`);
 ok('入口体积接近界面而非整套引擎', entry.length < ENTRY_RAW_CAP, `${Math.round(entry.length / 1024)}KB`);

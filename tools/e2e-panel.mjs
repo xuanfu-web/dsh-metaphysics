@@ -909,7 +909,7 @@ await page.waitForTimeout(1200);
 const baziText = await text('#main');
 const baziHtml = await page.evaluate(() => document.getElementById('main').innerHTML);
 ok(baziText.includes('时柱暂缺'), '三柱盘写明「时柱暂缺」', baziText.slice(0, 160).replace(/\s+/g, ' '));
-ok(!/12:00/.test(baziHtml), '结果里不出现 12:00 占位钟点');
+ok(!/12:00/.test(baziHtml), '结果里不出现 12:00 占位钟点', (baziHtml.match(/.{60}12:00.{60}/) || [''])[0]);
 const colCount = await page.evaluate(() => document.querySelectorAll('#main table.pp-bz tbody tr:first-child td[data-c]').length);
 ok(colCount === 3, '盘面只画三列', String(colCount));
 ok(!/\bnull\b|undefined|NaN/.test(baziText), '结果里没有 null / undefined / NaN');
