@@ -1,5 +1,8 @@
-<view class="page">
+<view class="page {{themeClass}}">
   <view class="wrap">
+    <view class="index-tools">
+      <view class="theme-pill" bindtap="toggleTheme">{{themeClass ? '☀ ' : '☾ '}}{{themeLabel}}</view>
+    </view>
     <view class="fcard">
       <view class="fhead">
         <view class="fname">{{meta.label}}</view>

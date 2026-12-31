@@ -1,4 +1,4 @@
-<view class="fr-page">
+<view class="fr-page fs-{{fontSize}} {{themeClass}}">
   <view wx:if="{{loading}}" class="loading">正在展开图文全解…</view>
 
   <view wx:elif="{{err}}" class="wrap">
@@ -39,6 +39,15 @@
     </view>
 
     <view class="wrap fr-body">
+      <view class="read-tools">
+        <view class="rt-font">
+          <text class="rt-lbl">字号</text>
+          <text class="rt-seg {{fontSize === 'small' ? 'on' : ''}}" data-size="small" bindtap="setFont">小</text>
+          <text class="rt-seg {{fontSize === 'normal' ? 'on' : ''}}" data-size="normal" bindtap="setFont">标准</text>
+          <text class="rt-seg {{fontSize === 'large' ? 'on' : ''}}" data-size="large" bindtap="setFont">大</text>
+        </view>
+        <view class="rt-theme" bindtap="toggleTheme">{{themeClass ? '☀ ' : '☾ '}}{{themeLabel}}</view>
+      </view>
       <!-- 盘面小档案 -->
       <view class="card fr-meta-card" wx:if="{{metaRows.length}}">
         <view class="kv fr-meta-row" wx:for="{{metaRows}}" wx:key="k">
@@ -85,13 +94,15 @@
           <!-- 正文段 -->
           <view class="fr-block" wx:elif="{{blk.t === 'prose'}}">
             <view class="fr-bh" wx:if="{{blk.h}}">{{blk.h}}</view>
-            <view class="fr-para"><text class="fr-strong">{{blk.lead}}</text><text>{{blk.rest}}</text></view>
+            <view class="fold-wrap {{blk._folded ? 'folded' : ''}}"><view class="fr-para"><text class="fr-strong">{{blk.lead}}</text><text>{{blk.rest}}</text></view></view>
+            <view class="fold-btn" wx:if="{{blk._long}}" data-key="{{blk._k}}" bindtap="toggleFold">{{blk._folded ? '展开全文' : '收起'}}</view>
           </view>
 
           <!-- 提示条 -->
           <view class="fr-note" wx:elif="{{blk.t === 'note'}}">
             <text class="fr-note-mark">※</text>
-            <view class="fr-note-t"><text class="fr-strong" wx:if="{{blk.h}}">{{blk.h}}：</text>{{blk.text}}</view>
+            <view class="fr-note-t fold-wrap {{blk._folded ? 'folded' : ''}}"><text class="fr-strong" wx:if="{{blk.h}}">{{blk.h}}：</text>{{blk.text}}</view>
+            <view class="fold-btn" wx:if="{{blk._long}}" data-key="{{blk._k}}" bindtap="toggleFold">{{blk._folded ? '展开全文' : '收起'}}</view>
           </view>
 
           <!-- 行动条 -->
@@ -100,7 +111,8 @@
               <text class="fr-pri" style="background:{{p.acc}}">{{blk.p}}</text>
               <text class="fr-action-t">{{blk.title}}</text>
             </view>
-            <view class="fr-para"><text class="fr-strong">{{blk.lead}}</text><text>{{blk.rest}}</text></view>
+            <view class="fold-wrap {{blk._folded ? 'folded' : ''}}"><view class="fr-para"><text class="fr-strong">{{blk.lead}}</text><text>{{blk.rest}}</text></view></view>
+            <view class="fold-btn" wx:if="{{blk._long}}" data-key="{{blk._k}}" bindtap="toggleFold">{{blk._folded ? '展开全文' : '收起'}}</view>
             <view class="fr-steps" wx:if="{{blk.steps.length}}">
               <view class="fr-step" wx:for="{{blk.steps}}" wx:for-item="st" wx:key="*this">
                 <text class="fr-step-no" style="background:{{p.acc}}">{{index + 1}}</text>

@@ -6,7 +6,7 @@
 const W = 750;
 const PAD = 40;
 const CW = W - PAD * 2;
-const MAX_H = 5600;
+const MAX_H = 7600;
 
 const COL = {
   paper: '#f5f1e8', card: '#fbf8f1', ink: '#2a2620', ink2: '#3a3429', muted: '#8c8474',
@@ -331,14 +331,16 @@ function buildPosterModel(E, sys, r, args, view, label) {
     if (arr(env.advice).length) push({ t: 'bullets', title: '建议', items: arr(env.advice) });
     if (env.risk) push({ t: 'note', text: '留意：' + env.risk });
   }
-  const dims = arr(view.dims).slice(0, 4);
+  // 已有完整 brief 的体系（八字 / 紫微等），长图不再重复堆 dims 与 sections，只留一表与白话收尾
+  const rich = !!view.brief;
+  const dims = rich ? [] : arr(view.dims).slice(0, 3);
   for (const d of dims) {
     if (d.text) push({ t: 'para', title: d.label, text: d.text });
     if (d.advice) push({ t: 'quote', text: d.advice });
   }
-  const secs = arr(view.sections).slice(0, 6);
+  const secs = rich ? [] : arr(view.sections).slice(0, 4);
   for (const s of secs) push({ t: 'para', title: s.label, text: s.text });
-  const tbs = arr(view.tables).slice(0, 2);
+  const tbs = arr(view.tables).slice(0, 1);
   for (const t of tbs) {
     if (arr(t.rows).length) push({ t: 'table', title: t.title, cols: arr(t.columns), rows: arr(t.rows).slice(0, 10), total: t.rowCount || arr(t.rows).length });
   }

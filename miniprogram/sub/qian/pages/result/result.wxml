@@ -1,5 +1,14 @@
-<view class="page">
+<view class="page fs-{{fontSize}} {{themeClass}}">
   <view class="wrap">
+    <view class="read-tools" wx:if="{{!loading && !err}}">
+      <view class="rt-font">
+        <text class="rt-lbl">字号</text>
+        <text class="rt-seg {{fontSize === 'small' ? 'on' : ''}}" data-size="small" bindtap="setFont">小</text>
+        <text class="rt-seg {{fontSize === 'normal' ? 'on' : ''}}" data-size="normal" bindtap="setFont">标准</text>
+        <text class="rt-seg {{fontSize === 'large' ? 'on' : ''}}" data-size="large" bindtap="setFont">大</text>
+      </view>
+      <view class="rt-theme" bindtap="toggleTheme">{{themeClass ? '☀ ' : '☾ '}}{{themeLabel}}</view>
+    </view>
     <view wx:if="{{loading}}" class="loading">正在排盘…</view>
 
     <view wx:elif="{{err}}" class="card err-card">
@@ -31,7 +40,8 @@
           <block wx:if="{{view.brief.sections.length}}">
             <view class="bs-item" wx:for="{{view.brief.sections}}" wx:key="h">
               <view class="bs-h">{{item.h}}</view>
-              <view class="bs-t">{{item.t}}</view>
+              <view class="fold-wrap {{item._folded ? 'folded' : ''}}"><view class="bs-t">{{item.t}}</view></view>
+              <view class="fold-btn" wx:if="{{item._long}}" data-key="{{item._k}}" bindtap="toggleFold">{{item._folded ? '展开全文' : '收起'}}</view>
             </view>
           </block>
           <view class="env-advice" wx:if="{{view.brief.advice.length}}">
@@ -102,6 +112,30 @@
         <view class="card" wx:elif="{{b.type === 'ziwei'}}">
           <view class="card-title">紫微十二宫</view>
           <view class="muted">{{b.bureau}} · {{b.lunar}} · 命宫 {{b.soul}}</view>
+          <block wx:if="{{b.board}}">
+            <view class="sub-title">主星速览 · 4×4 飞宫</view>
+            <view class="zw-board">
+              <view class="zwb-cell {{item.isSoul ? 'soul' : ''}} {{item.isBody ? 'body' : ''}}" wx:for="{{b.board.cells}}" wx:key="branch" style="grid-row:{{item.r}};grid-column:{{item.c}}">
+                <view class="zwb-p">{{item.palace}}</view>
+                <view class="zwb-gz">{{item.ganzhi}}{{item.daxian ? ' · 限' + item.daxian : ''}}</view>
+                <view class="zwb-stars {{item.empty ? 'none' : ''}}">{{item.main}}</view>
+              </view>
+              <view class="zwb-center">
+                <view class="zwb-c-k">命宫</view>
+                <view class="zwb-c-soul">{{b.board.center.soul}}</view>
+                <view class="zwb-c-meta">{{b.board.center.bureau}}</view>
+                <view class="zwb-c-meta">{{b.board.center.lunar}}</view>
+                <view class="zwb-c-tags" wx:if="{{b.board.center.patterns.length}}">
+                  <text class="zwb-c-tag" wx:for="{{b.board.center.patterns}}" wx:key="*this">{{item}}</text>
+                </view>
+              </view>
+            </view>
+            <view class="zw-legend">
+              <text class="zw-legend-i"><text class="zw-legend-dot"></text>命宫</text>
+              <text class="zw-legend-i"><text class="zw-legend-dot body"></text>身宫</text>
+              <text class="zw-legend-i">外圈十二宫按地支排位</text>
+            </view>
+          </block>
           <view class="zwgrid">
             <view class="zwcell {{item.isSoul ? 'soul' : ''}} {{item.isBody ? 'body' : ''}}" wx:for="{{b.palaces}}" wx:key="index">
               <view class="zwhead"><text class="zwpalace">{{item.palace}}</text><text class="zwgz">{{item.ganzhi}}</text></view>
@@ -156,6 +190,19 @@
         <view class="card" wx:elif="{{b.type === 'almanac'}}">
           <view class="card-title">{{b.lunar}}</view>
           <view class="muted">{{b.gz.year}}年 {{b.gz.month}}月 {{b.gz.day}}日（{{b.gz.shengXiao}}年）· 值神 {{b.dayGod}} · 建除 {{b.zhiXing}}</view>
+          <view class="al-good" wx:if="{{b.goodHours.length}}">
+            <view class="al-good-h">
+              <text class="al-good-t">今日吉时</text>
+              <text class="al-good-s">共 {{b.goodHours.length}} 个时辰 · 按当前时刻标注</text>
+            </view>
+            <view class="al-good-list">
+              <view class="al-good-i {{item.current ? 'now' : ''}}" wx:for="{{b.goodHours}}" wx:key="name">
+                <text class="ag-name">{{item.name}}</text>
+                <text class="ag-range">{{item.range}}</text>
+                <text class="ag-now" wx:if="{{item.current}}">此时</text>
+              </view>
+            </view>
+          </view>
           <view class="al-yiji">
             <view class="al-col">
               <view class="al-h yi">宜</view>
@@ -547,7 +594,8 @@
         <view class="card-title">分项解读</view>
         <view class="dim-item" wx:for="{{view.dims}}" wx:key="label">
           <view class="dim-t">{{item.label}}<text class="dim-c" wx:if="{{item.confidence}}">{{item.confidence}}</text></view>
-          <view class="para">{{item.text}}</view>
+          <view class="fold-wrap {{item._folded ? 'folded' : ''}}"><view class="para">{{item.text}}</view></view>
+          <view class="fold-btn" wx:if="{{item._long}}" data-key="{{item._k}}" bindtap="toggleFold">{{item._folded ? '展开全文' : '收起'}}</view>
           <view class="dim-advice" wx:if="{{item.advice}}">{{item.advice}}</view>
         </view>
       </view>
@@ -556,7 +604,8 @@
         <view class="card-title">解析</view>
         <view class="section" wx:for="{{view.sections}}" wx:key="label">
           <view class="section-h">{{item.label}}</view>
-          <view class="para">{{item.text}}</view>
+          <view class="fold-wrap {{item._folded ? 'folded' : ''}}"><view class="para">{{item.text}}</view></view>
+          <view class="fold-btn" wx:if="{{item._long}}" data-key="{{item._k}}" bindtap="toggleFold">{{item._folded ? '展开全文' : '收起'}}</view>
         </view>
       </view>
 
@@ -579,7 +628,8 @@
 
       <view class="card" wx:if="{{view.plain}}">
         <view class="card-title">白话总结</view>
-        <view class="para">{{view.plain}}</view>
+        <view class="fold-wrap {{view._plainFolded ? 'folded' : ''}}"><view class="para">{{view.plain}}</view></view>
+        <view class="fold-btn" wx:if="{{view._plainLong}}" data-key="{{view._plainKey}}" bindtap="toggleFold">{{view._plainFolded ? '展开全文' : '收起'}}</view>
       </view>
 
       <view class="card" wx:if="{{!view.brief && !view.fact && view.summary}}">

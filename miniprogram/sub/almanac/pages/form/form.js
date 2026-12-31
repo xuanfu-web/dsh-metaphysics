@@ -2,6 +2,7 @@ const E = require('../../engine.js');
 const { BY_KEY } = require('../../../../lib/systems.js');
 const argsLib = require('../../../../lib/args.js');
 const store = require('../../../../lib/store.js');
+const themeLib = require('../../../../lib/theme.js');
 
 const GENDER_OPTS = [{ value: 'female', label: '女' }, { value: 'male', label: '男' }];
 
@@ -187,9 +188,22 @@ Page({
     fields: [],
     quiz: null,
     submitting: false,
+    themeClass: '',
+    themeLabel: '深色',
+  },
+
+  refreshTheme() {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass, themeLabel: t.dark ? '浅色' : '深色' });
+  },
+
+  toggleTheme() {
+    themeLib.toggleTheme();
+    this.refreshTheme();
   },
 
   onLoad(options) {
+    this.refreshTheme();
     const sys = options.sys || '';
     const meta = BY_KEY[sys];
     if (!meta) {

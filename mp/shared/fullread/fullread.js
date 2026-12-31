@@ -3,6 +3,32 @@ const { BY_KEY } = require('../../../../lib/systems.js');
 const argsLib = require('../../../../lib/args.js');
 const store = require('../../../../lib/store.js');
 const FR = require('../../../../lib/fullread.js');
+const themeLib = require('../../../../lib/theme.js');
+
+const FOLD_MIN = 90;
+
+function blockText(blk) {
+  if (!blk) return '';
+  if (blk.t === 'prose' || blk.t === 'action') return String(blk.lead || '') + String(blk.rest || '');
+  if (blk.t === 'note') return String(blk.text || '');
+  return '';
+}
+
+function decoratePlates(plates, openMap) {
+  const map = openMap || {};
+  for (const p of plates || []) {
+    for (let i = 0; i < (p.blocks || []).length; i++) {
+      const blk = p.blocks[i];
+      const key = p.id + ':' + i;
+      const text = blockText(blk);
+      const long = String(text).replace(/\s+/g, '').length > FOLD_MIN;
+      blk._k = key;
+      blk._long = long;
+      blk._folded = long && !map[key];
+    }
+  }
+  return plates;
+}
 
 Page({
   data: {
@@ -21,9 +47,45 @@ Page({
     readNote: '',
     versionLabel: '',
     totalPlates: 0,
+    themeClass: '',
+    themeLabel: '深色',
+    fontSize: 'normal',
+  },
+
+  onShow() {
+    this.applyTheme();
+  },
+
+  applyTheme() {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass, themeLabel: t.dark ? '浅色' : '深色' });
+  },
+
+  toggleTheme() {
+    themeLib.toggleTheme();
+    this.applyTheme();
+  },
+
+  setFont(e) {
+    const size = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.size : '';
+    const f = themeLib.setFont(size);
+    this.setData({ fontSize: f });
+  },
+
+  toggleFold(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.key : '';
+    if (!key) return;
+    this._fold = this._fold || {};
+    this._fold[key] = !this._fold[key];
+    const ed = this.frd && this.frd.editions[this.data.edIndex];
+    if (!ed) return;
+    this.setData({ plates: decoratePlates(ed.plates, this._fold) });
   },
 
   onLoad(options) {
+    this._fold = {};
+    this.applyTheme();
+    this.setData({ fontSize: themeLib.fontPref() });
     const sys = options.sys || '';
     const meta = BY_KEY[sys];
     if (!meta || !['bazi', 'ziwei'].includes(sys)) {
@@ -71,7 +133,7 @@ Page({
     const firstId = ed.nav.length ? ed.nav[0].id : '';
     this.setData({
       edIndex: i,
-      plates: ed.plates,
+      plates: decoratePlates(ed.plates, this._fold),
       nav: ed.nav,
       editionLabel: ed.label,
       activeId: firstId,

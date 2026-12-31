@@ -4,6 +4,7 @@ const argsLib = require('../../../../lib/args.js');
 const render = require('../../../../lib/render.js');
 const store = require('../../../../lib/store.js');
 const poster = require('../../../../lib/poster.js');
+const themeLib = require('../../../../lib/theme.js');
 
 Page({
   data: {
@@ -17,9 +18,17 @@ Page({
     h: 0,
     scale: 1,
     sizeText: '',
+    themeClass: '',
+  },
+
+  onShow() {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass });
   },
 
   onLoad(options) {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass });
     const opts = options || {};
     const pending = store.get('mp.poster.pending', null);
     const sys = opts.sys || (pending && pending.sys) || '';

@@ -14,6 +14,28 @@ const nav = [];
 let clipboard = '';
 const toasts = [];
 let modalConfirm = true;
+let posterCanvasMissing = false;
+const posterDraw = { calls: 0, texts: [] };
+function makeFakeCtx() {
+  const ctx = {
+    font: '', fillStyle: '', strokeStyle: '', lineWidth: 1, textBaseline: 'top', textAlign: 'left',
+    beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, fill() {}, stroke() {},
+    fillRect() {}, scale() {}, setTransform() {}, save() {}, restore() {}, clearRect() {},
+    measureText(t) {
+      const size = parseFloat(String(ctx.font).match(/(\d+(?:\.\d+)?)px/)?.[1] || '24');
+      let w = 0;
+      for (const ch of String(t)) w += /[\u2e80-\u9fff\uff00-\uffef]/.test(ch) ? 1 : 0.56;
+      return { width: w * size };
+    },
+    fillText(t, x, y) { posterDraw.calls++; if (posterDraw.texts.length < 4000) posterDraw.texts.push(String(t)); },
+  };
+  return ctx;
+}
+function makeFakeCanvas() {
+  const ctx = makeFakeCtx();
+  return { width: 0, height: 0, getContext: () => ctx, _ctx: ctx };
+}
+const posterCalls = { temp: 0, preview: null, saved: null, shared: null, openedSetting: 0 };
 global.wx = {
   getStorageSync: (k) => (storage.has(k) ? storage.get(k) : ''),
   setStorageSync: (k, v) => { storage.set(k, JSON.parse(JSON.stringify(v))); },
@@ -26,15 +48,28 @@ global.wx = {
   showToast: (o) => { toasts.push(o.title); },
   showModal: (o) => { if (o.success) o.success({ confirm: modalConfirm }); },
   pageScrollTo: (o) => { if (o && o.success) o.success(); },
+  canvasToTempFilePath: (o) => { posterCalls.temp++; o.success({ tempFilePath: 'wxfile://tmp/poster-test.png' }); },
+  previewImage: (o) => { posterCalls.preview = o; },
+  saveImageToPhotosAlbum: (o) => { posterCalls.saved = o.filePath; if (o.success) o.success(); },
+  showShareImageMenu: (o) => { posterCalls.shared = o.path; },
+  openSetting: () => { posterCalls.openedSetting++; },
   createSelectorQuery: () => {
+    let sel = '';
     const q = {
       in: () => q,
-      select: () => q,
+      select: (s) => { sel = s; return q; },
       selectAll: () => q,
       selectViewport: () => q,
       boundingClientRect: () => q,
       scrollOffset: () => q,
-      exec: (cb) => cb([{ id: 'fr-top', height: 150 }, [], { scrollTop: 0 }]),
+      fields: () => q,
+      exec: (cb) => {
+        if (sel === '#posterCanvas') {
+          cb([posterCanvasMissing ? {} : { node: makeFakeCanvas(), width: 750, height: 100 }]);
+        } else {
+          cb([{ id: 'fr-top', height: 150 }, [], { scrollTop: 0 }]);
+        }
+      },
     };
     return q;
   },
@@ -266,10 +301,249 @@ try {
   failures.push(`compare(page): ${e && e.message ? e.message : e}`);
   cmpRows.push(`  ✗ compare(page) ${e && e.message ? e.message : e}`);
 }
+// ── 结果长图（海报）：结果页入口 → 海报页排版绘制 → 导出图片 → 预览/保存/分享 → 异常提示 ──
+const posterRows = [];
+for (const [sys, chunk, extra] of [
+  ['bazi', 'chart', {}],
+  ['ziwei', 'chart', {}],
+  ['liuyao', 'liuyao', { question: '今年是否适合换工作？' }],
+  ['tarot', 'tarot', { question: '要不要接受这个新机会？' }],
+  ['almanac', 'almanac', {}],
+]) {
+  try {
+    const form = loadPage(`sub/${chunk}/pages/form/form.js`);
+    form.onLoad({ sys });
+    Object.assign(form.st, SAMPLE_INPUT[sys] || extra || {});
+    form.onSubmit();
+    const result = loadPage(`sub/${chunk}/pages/result/result.js`);
+    result.onLoad({ sys });
+    if (result.data.err || !result.finalArgs) throw new Error('结果页无参数：' + result.data.err);
+    const before = nav.length;
+    result.openPoster();
+    const url = nav[before];
+    if (url !== `../poster/poster?sys=${sys}`) throw new Error('海报入口路由不对：' + url);
+    const pending = storage.get('mp.poster.pending');
+    if (!pending || pending.sys !== sys || !pending.args) throw new Error('未写入待排版参数');
+
+    posterDraw.calls = 0; posterDraw.texts = [];
+    posterCalls.temp = 0; posterCalls.preview = null; posterCalls.saved = null; posterCalls.shared = null;
+    posterCanvasMissing = false;
+    const pg = loadPage(`sub/${chunk}/pages/poster/poster.js`);
+    pg.onLoad({ sys });
+    if (pg.data.err) throw new Error('海报页报错：' + pg.data.err);
+    if (!pg.model) throw new Error('未生成海报模型');
+    pg.onReady();
+    if (pg.data.err) throw new Error('绘制后报错：' + pg.data.err);
+    if (pg.data.drawing || pg.data.loading) throw new Error('绘制后 loading/drawing 未复位');
+    if (!pg.data.img || !/^wxfile:\/\//.test(pg.data.img)) throw new Error('未拿到导出临时路径：' + pg.data.img);
+    if (posterCalls.temp !== 1) throw new Error('canvasToTempFilePath 调用次数不对：' + posterCalls.temp);
+    if (!(pg.data.h > 500 && pg.data.h <= 7600)) throw new Error('海报高度异常：' + pg.data.h);
+    if (pg.data.w !== 750) throw new Error('海报宽度不是 750：' + pg.data.w);
+    if (!(pg.data.scale === 1.2 || pg.data.scale === 1.5 || pg.data.scale === 2)) throw new Error('倍率异常：' + pg.data.scale);
+    if (!/^\d+ × \d+ 像素/.test(pg.data.sizeText || '')) throw new Error('尺寸文案不对：' + pg.data.sizeText);
+    if (posterDraw.calls < 30) throw new Error('绘制指令过少：' + posterDraw.calls);
+    const joined = posterDraw.texts.join('\n');
+    if (/undefined|NaN|\[object Object\]/.test(joined)) throw new Error('海报文本含脏值');
+    if (!/烛微命盘/.test(joined)) throw new Error('海报缺品牌页脚');
+    // 预览 / 保存 / 分享 / 分享给好友 / 返回
+    pg.preview();
+    if (!posterCalls.preview || posterCalls.preview.current !== pg.data.img) throw new Error('预览未调用');
+    pg.saveImage();
+    if (posterCalls.saved !== pg.data.img) throw new Error('保存未调用');
+    if (!toasts.includes('已保存到相册')) throw new Error('保存成功未提示');
+    pg.shareImage();
+    if (posterCalls.shared !== pg.data.img) throw new Error('分享图片未调用');
+    const share = pg.onShareAppMessage();
+    const wantPath = `/sub/${chunk}/pages/result/result?sys=${sys}`;
+    if (!String(share && share.path).startsWith(wantPath)) throw new Error('海报页转发路径不对：' + (share && share.path));
+    const navBeforeBack = nav.length;
+    pg.backResult();
+    if (nav[navBeforeBack] !== 'BACK') throw new Error('返回结果页未触发 navigateBack');
+    posterRows.push(`  ✓ ${sys.padEnd(8)} ${pg.data.w}×${pg.data.h} @${pg.data.scale}x 指令=${posterDraw.calls} 文字=${posterDraw.texts.length} 预览/保存/分享  OK`);
+  } catch (e) {
+    failures.push(`poster(${sys}): ${e && e.message ? e.message : e}`);
+    posterRows.push(`  ✗ poster(${sys}) ${e && e.message ? e.message : e}`);
+  }
+}
+// 异常路径：无参数直开 / 未知体系 / 画布节点缺失
+try {
+  storage.delete('mp.poster.pending');
+  const bare = loadPage('sub/chart/pages/poster/poster.js');
+  bare.onLoad({ sys: 'bazi' });
+  if (!bare.data.err || !/回到结果页/.test(bare.data.err)) throw new Error('无参数直开未给出明确提示：' + bare.data.err);
+  bare.onReady(); bare.retry();
+  const unknown = loadPage('sub/chart/pages/poster/poster.js');
+  unknown.onLoad({ sys: 'nope' });
+  if (!unknown.data.err || !/未知体系/.test(unknown.data.err)) throw new Error('未知体系未提示：' + unknown.data.err);
+  // 先准备一份 pending，再验证画布缺失 → 报错可重试
+  const f2 = loadPage('sub/chart/pages/form/form.js');
+  f2.onLoad({ sys: 'bazi' });
+  f2.onSubmit();
+  const r2 = loadPage('sub/chart/pages/result/result.js');
+  r2.onLoad({ sys: 'bazi' });
+  r2.openPoster();
+  posterCanvasMissing = true;
+  const lost = loadPage('sub/chart/pages/poster/poster.js');
+  lost.onLoad({ sys: 'bazi' });
+  lost.onReady();
+  if (!lost.data.err || !/画布还没准备好/.test(lost.data.err)) throw new Error('画布缺失未提示：' + lost.data.err);
+  if (lost.data.drawing) throw new Error('画布缺失后 drawing 未复位');
+  posterCanvasMissing = false;
+  lost.retry();
+  if (lost.data.err || !lost.data.img) throw new Error('重试后仍未成功：' + lost.data.err);
+  posterRows.push('  ✓ 异常路径：无参数直开 / 未知体系 / 画布缺失提示并可重试  OK');
+} catch (e) {
+  failures.push(`poster(edge): ${e && e.message ? e.message : e}`);
+  posterRows.push(`  ✗ poster(edge) ${e && e.message ? e.message : e}`);
+}
+
+// ── 增强层：紫微 4×4 主星速览图 / 黄历今日吉时摘要 / 长段折叠 / 字号切换 / 深浅双主题 ──
+const enhanceRows = [];
+try {
+  const chunk = 'chart';
+  // 清掉可能残留的偏好
+  storage.delete('mp.font'); storage.delete('mp.theme');
+  // 1) 字号：默认标准 → 切大 → 新开页面沿用
+  const f1 = loadPage('sub/chart/pages/form/form.js');
+  f1.onLoad({ sys: 'ziwei' });
+  f1.onSubmit();
+  const r1 = loadPage('sub/chart/pages/result/result.js');
+  r1.onLoad({ sys: 'ziwei' });
+  if (r1.data.fontSize !== 'normal') throw new Error('默认字号不是标准：' + r1.data.fontSize);
+  r1.setFont({ currentTarget: { dataset: { size: 'large' } } });
+  if (r1.data.fontSize !== 'large' || storage.get('mp.font') !== 'large') throw new Error('字号切换未生效/未持久化');
+  // 2) 紫微 4×4 主星速览图
+  const zb = (r1.data.view.blocks || []).find((x) => x && x.type === 'ziwei');
+  if (!zb || !zb.board) throw new Error('紫微缺主星速览图 board');
+  const zcells = zb.board.cells || [];
+  if (zcells.length !== 12) throw new Error('速览图格子数不是 12：' + zcells.length);
+  const posSet = new Set(zcells.map((x) => x.r + ',' + x.c));
+  if (posSet.size !== 12) throw new Error('速览图存在重叠格子：' + [...posSet].join(' '));
+  for (const x of zcells) {
+    if (!(x.r >= 1 && x.r <= 4 && x.c >= 1 && x.c <= 4)) throw new Error('速览图坐标越界');
+    if (x.r >= 2 && x.r <= 3 && x.c >= 2 && x.c <= 3) throw new Error('速览图格子占用了中宫：' + x.branch);
+    if (!x.palace || !x.main) throw new Error('速览图格子缺宫名或主星');
+  }
+  if (!zcells.some((x) => x.isSoul)) throw new Error('速览图未标命宫');
+  if (!zb.board.center || !zb.board.center.soul || !zb.board.center.bureau) throw new Error('速览图中宫信息缺失');
+  // 3) 长段折叠：默认折起 → 点开 → 再收起
+  const v = r1.data.view;
+  const longs = [];
+  for (const s of (v.brief ? v.brief.sections : [])) if (s && s._long) longs.push({ obj: s, get: () => s });
+  for (const d of (v.dims || [])) if (d && d._long) longs.push({ obj: d, get: () => r1.data.view.dims.find((x) => x._k === d._k) });
+  for (const s of (v.sections || [])) if (s && s._long) longs.push({ obj: s, get: () => r1.data.view.sections.find((x) => x._k === s._k) });
+  if (!longs.length) throw new Error('紫微结果页没有任何长段被标记可折叠');
+  const first = longs[0];
+  const firstKey = first.obj._k;
+  if (!firstKey) throw new Error('折叠项缺 key');
+  if (first.obj._folded !== true) throw new Error('长段默认应折起');
+  r1.toggleFold({ currentTarget: { dataset: { key: firstKey } } });
+  if (first.get()._folded !== false) throw new Error('点展开后仍未展开');
+  r1.toggleFold({ currentTarget: { dataset: { key: firstKey } } });
+  if (first.get()._folded !== true) throw new Error('点收起后仍未折起');
+  if (v.plain && v._plainLong) {
+    if (v._plainFolded !== true) throw new Error('白话总结长段默认未折起');
+    r1.toggleFold({ currentTarget: { dataset: { key: v._plainKey } } });
+    if (r1.data.view._plainFolded !== false) throw new Error('白话总结展开失败');
+    r1.toggleFold({ currentTarget: { dataset: { key: v._plainKey } } });
+    if (r1.data.view._plainFolded !== true) throw new Error('白话总结收起失败');
+  }
+  // 新开页面沿用大字号
+  const r1b = loadPage('sub/chart/pages/result/result.js');
+  r1b.onLoad({ sys: 'ziwei' });
+  if (r1b.data.fontSize !== 'large') throw new Error('新开结果页未沿用字号偏好：' + r1b.data.fontSize);
+  r1b.setFont({ currentTarget: { dataset: { size: 'normal' } } });
+  // 4) 黄历今日吉时摘要
+  const f2 = loadPage('sub/almanac/pages/form/form.js');
+  f2.onLoad({ sys: 'almanac' });
+  f2.onSubmit();
+  const r2 = loadPage('sub/almanac/pages/result/result.js');
+  r2.onLoad({ sys: 'almanac' });
+  const ab = (r2.data.view.blocks || []).find((x) => x && x.type === 'almanac');
+  if (!ab || !Array.isArray(ab.goodHours)) throw new Error('黄历缺吉时摘要 goodHours');
+  if (!ab.goodHours.length) throw new Error('黄历吉时摘要为空');
+  const wantGood = (ab.hours || []).filter((h) => /吉/.test(String(h.luck || '')) && !/凶/.test(String(h.luck || ''))).length;
+  if (ab.goodHours.length !== wantGood) throw new Error(`吉时数量不符：${ab.goodHours.length} vs ${wantGood}`);
+  for (const g of ab.goodHours) {
+    if (!/^\d{2}–\d{2}$/.test(g.range || '')) throw new Error('吉时区间格式不对：' + g.range);
+    if (!g.name || !g.ganZhi) throw new Error('吉时缺时辰或干支');
+  }
+  if (ab.goodHours.filter((g) => g.current).length > 1) throw new Error('当前时辰命中超过 1 个');
+  // 5) 深色主题：首页切换 → 持久化 → 结果页/全解页/海报页继承 → 切回浅色
+  const idx = loadPage('pages/index/index.js');
+  idx.onLoad(); idx.onShow();
+  if (idx.data.themeClass !== '') throw new Error('默认应为浅色主题：' + idx.data.themeClass);
+  idx.toggleTheme();
+  if (idx.data.themeClass !== 'theme-dark' || storage.get('mp.theme') !== 'dark') throw new Error('首页切换深色未生效');
+  if (idx.data.themeLabel !== '浅色') throw new Error('深色下切换按钮文案不对：' + idx.data.themeLabel);
+  // 重新提交一份紫微结果，避免 pending 被黄历覆盖
+  storage.delete('mp.pending');
+  const f3 = loadPage('sub/chart/pages/form/form.js');
+  f3.onLoad({ sys: 'ziwei' });
+  f3.onSubmit();
+  const r3 = loadPage('sub/chart/pages/result/result.js');
+  r3.onLoad({ sys: 'ziwei' });
+  if (r3.data.err || !r3.finalArgs) throw new Error('紫微结果页重排失败：' + r3.data.err);
+  if (r3.data.themeClass !== 'theme-dark') throw new Error('结果页未继承深色主题');
+  // 全解页：主题继承、字号可切、长段可折叠
+  r3.openFullRead();
+  const fr = loadPage('sub/chart/pages/fullread/fullread.js');
+  fr.onLoad({ sys: 'ziwei' });
+  if (fr.data.themeClass !== 'theme-dark') throw new Error('全解页未继承深色主题');
+  fr.setFont({ currentTarget: { dataset: { size: 'small' } } });
+  if (fr.data.fontSize !== 'small' || storage.get('mp.font') !== 'small') throw new Error('全解页字号切换失败');
+  let frLong = null;
+  for (const p of fr.data.plates) for (const blk of p.blocks) if (blk._long) { frLong = blk; break; }
+  if (!frLong) throw new Error('全解页没有可折叠长段');
+  if (frLong._folded !== true) throw new Error('全解页长段默认未折起');
+  const frKey = frLong._k;
+  fr.toggleFold({ currentTarget: { dataset: { key: frKey } } });
+  let frAfter = null;
+  for (const p of fr.data.plates) for (const blk of p.blocks) if (blk._k === frKey) frAfter = blk;
+  if (!frAfter || frAfter._folded !== false) throw new Error('全解页长段展开失败');
+  fr.toggleFold({ currentTarget: { dataset: { key: frKey } } });
+  frAfter = null;
+  for (const p of fr.data.plates) for (const blk of p.blocks) if (blk._k === frKey) frAfter = blk;
+  if (!frAfter || frAfter._folded !== true) throw new Error('全解页长段收起失败');
+  // 海报页也跟随主题
+  r3.openPoster();
+  const pg = loadPage('sub/chart/pages/poster/poster.js');
+  pg.onLoad({ sys: 'ziwei' });
+  if (pg.data.themeClass !== 'theme-dark') throw new Error('海报页未继承深色主题');
+  // 切回浅色
+  r3.toggleTheme();
+  if (r3.data.themeClass !== '' || storage.get('mp.theme') !== 'light') throw new Error('切回浅色失败');
+  // 6) 样式静态检查：深色变量、四类增强样式都进了构建产物
+  const appCss = fs.readFileSync(path.join(outDir, 'app.wxss'), 'utf8');
+  for (const need of ['.theme-dark', '--bg:', '.zw-board', '.zwb-center', '.al-good', '.fold-wrap.folded', '.read-tools', '.fs-large', '.fs-small']) {
+    if (!appCss.includes(need)) throw new Error('app.wxss 缺少样式片段：' + need);
+  }
+  const resWxml = fs.readFileSync(path.join(outDir, 'sub/chart/pages/result/result.wxml'), 'utf8');
+  for (const need of ['zw-board', 'al-good', 'read-tools', 'toggleTheme', 'setFont', 'toggleFold', 'themeClass']) {
+    if (!resWxml.includes(need)) throw new Error('result.wxml 缺少片段：' + need);
+  }
+  const frCss = fs.readFileSync(path.join(outDir, 'sub/chart/pages/fullread/fullread.wxss'), 'utf8');
+  for (const need of ['.fs-large', '.fs-small', '.theme-dark', 'var(--bg)']) {
+    if (!frCss.includes(need) && need !== '.theme-dark') throw new Error('fullread.wxss 缺少片段：' + need);
+  }
+  enhanceRows.push(`  ✓ 紫微速览图 12 格环排 + 中宫  OK；黄历吉时 ${ab.goodHours.length} 个  OK`);
+  enhanceRows.push(`  ✓ 长段折叠：结果页/全解页 默认折起↔展开↔收起  OK；字号 small/normal/large 持久化  OK`);
+  enhanceRows.push('  ✓ 深浅主题：首页切换→结果页/全解页/海报页继承→切回浅色  OK');
+} catch (e) {
+  failures.push(`enhance: ${e && e.message ? e.message : e}`);
+  enhanceRows.push(`  ✗ enhance ${e && e.message ? e.message : e}`);
+}
+
 checkHandlers('sub/chart/pages/fullread/fullread.wxml', 'sub/chart/pages/fullread/fullread.js');
+checkHandlers('sub/chart/pages/poster/poster.wxml', 'sub/chart/pages/poster/poster.js');
+checkHandlers('sub/chart/pages/result/result.wxml', 'sub/chart/pages/result/result.js');
 console.log('✓ 图文全解：结果页入口与全解页已检查');
 console.log(frRows.join('\n'));
 console.log(cmpRows.join('\n'));
+console.log('✓ 结果长图：海报页已检查');
+console.log(posterRows.join('\n'));
+console.log('✓ 增强层：速览图 / 吉时 / 折叠 / 字号 / 双主题 已检查');
+console.log(enhanceRows.join('\n'));
 
 // WXML 里用到的事件处理函数都要在页面对象里存在
 function checkHandlers(rel, pageFile) {

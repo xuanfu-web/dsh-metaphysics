@@ -4,6 +4,97 @@ const argsLib = require('../../../../lib/args.js');
 const render = require('../../../../lib/render.js');
 const compare = require('../../../../lib/compare.js');
 const store = require('../../../../lib/store.js');
+const themeLib = require('../../../../lib/theme.js');
+
+const ZW_RING = ['寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', '子', '丑'];
+const ZW_POS = {
+  巳: [1, 1], 午: [1, 2], 未: [1, 3], 申: [1, 4],
+  辰: [2, 1], 酉: [2, 4],
+  卯: [3, 1], 戌: [3, 4],
+  寅: [4, 1], 丑: [4, 2], 子: [4, 3], 亥: [4, 4],
+};
+const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+const SHICHEN_RANGE = {
+  子: '23–01', 丑: '01–03', 寅: '03–05', 卯: '05–07', 辰: '07–09', 巳: '09–11',
+  午: '11–13', 未: '13–15', 申: '15–17', 酉: '17–19', 戌: '19–21', 亥: '21–23',
+};
+const FOLD_MIN = 96;
+
+function buildZiweiBoard(b) {
+  if (!b || !Array.isArray(b.palaces)) return null;
+  const used = {};
+  const cells = [];
+  for (let i = 0; i < b.palaces.length; i++) {
+    const p = b.palaces[i] || {};
+    const gz = String(p.ganzhi || '');
+    let br = gz.slice(-1);
+    if (!ZW_POS[br] || used[br]) {
+      br = ZW_RING.find((x) => !used[x]) || ZW_RING[i % 12];
+    }
+    used[br] = true;
+    const pos = ZW_POS[br] || [1, 1];
+    const main = Array.isArray(p.main) ? p.main.filter(Boolean) : [];
+    cells.push({
+      palace: p.palace || '', ganzhi: gz || br, branch: br,
+      main: main.length ? main.join(' · ') : '空宫',
+      empty: !main.length, isSoul: !!p.isSoul, isBody: !!p.isBody,
+      daxian: p.daxian || '',
+      r: pos[0], c: pos[1],
+    });
+  }
+  return {
+    cells,
+    center: {
+      soul: b.soul || '',
+      bureau: b.bureau || '',
+      lunar: b.lunar || '',
+      patterns: Array.isArray(b.patterns) ? b.patterns.slice(0, 4) : [],
+    },
+  };
+}
+
+function buildGoodHours(b, now) {
+  if (!b || !Array.isArray(b.hours)) return null;
+  const hh = (now || new Date()).getHours();
+  const nowZhi = SHICHEN[Math.floor(((hh + 1) % 24) / 2)];
+  const good = [];
+  for (const h of b.hours) {
+    const luck = String((h && h.luck) || '');
+    if (!/吉|黄道|金/.test(luck) || /凶|黑/.test(luck)) continue;
+    const name = String((h && h.name) || '');
+    const zhi = name.slice(-1) && SHICHEN_RANGE[name.slice(-1)] ? name.slice(-1) : name.slice(0, 1);
+    good.push({
+      name,
+      ganZhi: (h && h.ganZhi) || '',
+      range: SHICHEN_RANGE[zhi] || '',
+      luck,
+      current: zhi === nowZhi,
+    });
+  }
+  return good;
+}
+
+function decorateFold(view, openMap) {
+  if (!view) return view;
+  const map = openMap || {};
+  const mark = (obj, key, text) => {
+    const long = String(text || '').replace(/\s+/g, '').length > FOLD_MIN;
+    obj._k = key;
+    obj._long = long;
+    obj._folded = long && !map[key];
+  };
+  if (view.brief && Array.isArray(view.brief.sections)) {
+    view.brief.sections.forEach((s, i) => mark(s, 'bs' + i, s.t));
+  }
+  if (Array.isArray(view.dims)) view.dims.forEach((d, i) => mark(d, 'dim' + i, d.text));
+  if (Array.isArray(view.sections)) view.sections.forEach((s, i) => mark(s, 'sec' + i, s.text));
+  if (view.plain) {
+    view._plainLong = String(view.plain).replace(/\s+/g, '').length > FOLD_MIN + 20;
+    view._plainKey = 'plain';
+    view._plainFolded = view._plainLong && !map.plain;
+  }
+  return view;
+}
 
 function parseArgsQuery(raw) {
   try { return JSON.parse(decodeURIComponent(raw)); } catch (e) { return null; }
@@ -36,9 +127,43 @@ Page({
     cmp: { date: '', time: '', gender: 'male' },
     cmpMsg: '',
     cmpRes: null,
+    fontSize: 'normal',
+    themeClass: '',
+    themeLabel: '深色',
+  },
+
+  onShow() {
+    this.applyTheme();
+  },
+
+  applyTheme() {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass, themeLabel: t.dark ? '浅色' : '深色' });
+  },
+
+  toggleTheme() {
+    themeLib.toggleTheme();
+    this.applyTheme();
+  },
+
+  setFont(e) {
+    const size = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.size : '';
+    const f = themeLib.setFont(size);
+    this.setData({ fontSize: f });
+  },
+
+  toggleFold(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.key : '';
+    if (!key) return;
+    this._fold = this._fold || {};
+    this._fold[key] = !this._fold[key];
+    const v = decorateFold(this.data.view, this._fold);
+    this.setData({ view: v });
   },
 
   onLoad(options) {
+    this._fold = {};
+    this.applyTheme();
     const sys = options.sys || '';
     const meta = BY_KEY[sys];
     if (!meta) {
@@ -78,6 +203,16 @@ Page({
       let chenggu = null;
       if (sys === 'bazi' && !args.hourUnknown) chenggu = buildChenggu(args);
       const view = render.buildView(E, sys, r, args, { label: BY_KEY[sys].label, chenggu });
+      // 增强层：紫微 4×4 主星速览图、黄历今日吉时摘要、长段折叠
+      for (const b of (view.blocks || [])) {
+        if (!b || !b.type) continue;
+        if (b.type === 'ziwei') b.board = buildZiweiBoard(b);
+        if (b.type === 'almanac') {
+          b.goodHours = buildGoodHours(b, new Date()) || [];
+          b.goodCount = b.goodHours.length;
+        }
+      }
+      decorateFold(view, this._fold);
       // 图文全解入口：八字 12 版（含紫微对照）/ 紫微 10 版；时辰未知的八字不出全解（与网页口径一致）
       let canFR = false;
       if (sys === 'bazi' && typeof E.buildFullRead === 'function' && !args.hourUnknown) canFR = true;
@@ -91,6 +226,7 @@ Page({
       }
       this.setData({
         loading: false, err: '', view,
+        fontSize: themeLib.fontPref(),
         canCompare: canCmp,
         cmp: lastCmp || { date: '', time: '', gender: 'male' },
         cmpMsg: '', cmpRes: null,

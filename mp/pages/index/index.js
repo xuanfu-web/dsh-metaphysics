@@ -1,5 +1,6 @@
 const { SYSTEMS, GROUPS, BY_KEY, CHUNK_OF_TAB } = require('../../lib/systems.js');
 const store = require('../../lib/store.js');
+const themeLib = require('../../lib/theme.js');
 
 function tileOf(k) {
   const s = BY_KEY[k] || {};
@@ -13,8 +14,12 @@ Page({
     recent: [],
     archives: [],
     today: '',
+    themeClass: '',
+    themeLabel: '深色',
   },
   onLoad() {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass, themeLabel: t.dark ? '浅色' : '深色' });
     const groups = GROUPS.map((g) => ({
       title: g.title, hint: g.hint, icon: g.icon, color: g.color,
       items: g.items.map(tileOf),
@@ -24,6 +29,15 @@ Page({
   },
   onShow() {
     this.refresh();
+    this.refreshTheme();
+  },
+  refreshTheme() {
+    const t = themeLib.sync();
+    this.setData({ themeClass: t.themeClass, themeLabel: t.dark ? '浅色' : '深色' });
+  },
+  toggleTheme() {
+    themeLib.toggleTheme();
+    this.refreshTheme();
   },
   refresh() {
     const recent = store.recentSystems().map((k) => tileOf(k)).filter((x) => BY_KEY[x.k]);
