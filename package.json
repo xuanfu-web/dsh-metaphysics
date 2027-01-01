@@ -71,8 +71,6 @@
     "hooks:install": "node tools/hooks-install.mjs",
     "hooks:remove": "node tools/hooks-install.mjs --remove",
     "build:html": "node tools/build-html.mjs",
-    "build:mp": "node tools/build-miniprogram.mjs",
-    "test:mp": "node tools/build-miniprogram.mjs && node tools/test-miniprogram.mjs && node tools/test-miniprogram-pages.mjs",
     "build:desktop": "node tools/build-html.mjs --desktop",
     "build:shortcut": "node tools/build-shortcut.mjs",
     "build:verification": "node tools/verification.mjs",
