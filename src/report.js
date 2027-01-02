@@ -232,7 +232,7 @@ function getProse() { return globalThis.__MP_PROSE || window.__MP_PROSE || null;
   .ov-t td s{display:inline;text-decoration:none;font-size:6pt;color:var(--p-ink-dim);margin-left:1.4mm}
   .ov-t td.lv-shun b{color:var(--p-accent-strong)}
   .ov-t td.lv-ruo b{color:var(--p-ink-soft)}
-  /* 走势：6 组 × 5 柱，组间距 14px；关键年在柱顶打三角 */
+  /* 运势：6 组 × 5 柱，组间距 14px；关键年在柱顶打三角 */
   .ov-band{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
   .ov-band>div{min-width:0}
   .ov-band span{display:block;font-size:6.6pt;line-height:1.3;color:var(--p-ink-dim);letter-spacing:.06em;
@@ -517,7 +517,7 @@ const today = () => {
 
   const SYS_LABEL = {
     bazi: '八字', ziwei: '紫微斗数', liuyao: '六爻', meihua: '梅花易数', daliuren: '大六壬',
-    qimen: '奇门遁甲', hepan: '合盘', tarot: '塔罗', qian: '福签', guanyin: '观音灵签',
+    qimen: '奇门遁甲', hepan: '合盘', tarot: '塔罗', qian: '灵签', guanyin: '传统灵签',
     almanac: '黄历', convert: '农历换算', zeri: '择日', xiaoliuren: '小六壬', star: '星座',
     trend: '人生K线', fengshui: '风水', name: '起名', mbti: '十六型人格',
     constitution: '中医体质', wuyunliuqi: '五运六气', taiyi: '太乙', chenggu: '称骨'
@@ -646,7 +646,7 @@ const today = () => {
     return sheet({ cover: true, cls: 'cover', sys }, `
       <div class="latin">ZHUWEI YANYI · PRIVATE CHART</div>
       <div class="vert">本地计算　不上传</div>
-      <h1>${isBazi ? '命盘全解' : esc(sys) + '全解'}<small>${esc(opt.title2 || '')}</small></h1>
+      <h1>${isBazi ? '盘面全解' : esc(sys) + '全解'}<small>${esc(opt.title2 || '')}</small></h1>
       <div class="sub">${esc(opt.sub || '')}</div>
       ${isBazi ? `<div class="pillars">${ps.map((p) => `<div><div class="k">${p.short}柱</div>
         <div class="gz">${esc(p.ganzhi)}</div><div class="g">${esc(p.tenGod)}</div></div>`).join('')}</div>`
@@ -702,7 +702,7 @@ const today = () => {
       ${wuxBars(wl, elColor(opt.theme))}
       <p class="dim" style="font-size:8.6pt;margin-top:.8mm;line-height:1.5">${
         wl.filter((x) => x.v <= 0.05).map((x) => x.k + '未透').join('、') || '五行皆见'
-      }　·　分量取自插件同一套折算，不作吉凶判据</p>
+      }　·　分量取自工具同一套折算，不作吉凶判据</p>
 
       ${/* 干支关系只放一行的量：C07（闰日 + 拉萨）能凑出 11 条，一换行就多 33px，
             这一页从 1121 变成 1142，直接压到页脚上。完整关系在版 II / 版 III 有专段，
@@ -1121,7 +1121,7 @@ const today = () => {
             <colgroup><col style="width:15mm">${(o.stages || []).map(() => '<col>').join('')}</colgroup>
             <thead>${head}</thead><tbody>${trend}</tbody></table></div>
 
-        <div><p class="ov-h">走势</p><div class="ov-band">${band}</div></div>
+        <div><p class="ov-h">运势</p><div class="ov-band">${band}</div></div>
 
         <div class="ov-concl">${concl}</div>
         <p class="ov-foot">要紧的年份：${esc(yearsText)}</p>
@@ -1214,7 +1214,7 @@ const today = () => {
     return sheet({ plate: '依据', right: '方法与边界', sys: SYS_LABEL[r.system] || r.system || '', page: PG, foot: opt.foot }, `
       <div class="eyebrow">Method</div>
       <h1 class="rt">这份报告怎么读</h1>
-      <p>本页由插件在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
+      <p>本页由工具在本机计算并排版，未上传任何数据。口径随版本走，同一输入同一输出；版本号写在下方，可与页面徽标核对。</p>
       <h2 class="rt">这套算法固定在哪几条上</h2>
       <ul style="margin:0 0 3mm;padding-left:5mm;font-size:8.8pt;line-height:1.8;color:#b9b1a0">
         <li>取格看月令、透干优先；旺衰按得令、得地、得势三项加权判定——得令权重最大，所以身强偏强占一半以上，这是口径，不是人人都强。喜忌按「调候优先、扶抑校验」：气候没到失衡时，仍以扶抑为主；从格只认真从。</li>
@@ -1232,7 +1232,7 @@ const today = () => {
         <div><span>体系</span><b>${esc(SYS_LABEL[r.system] || r.system || '—')}</b></div>
         <div><span>生成</span><b>${esc(opt.stamp || '')}</b></div>
       </div>
-      <p class="dim" style="margin-top:4mm;font-size:8.6pt">内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
+      <p class="dim" style="margin-top:4mm;font-size:8.6pt">内容用于玄学学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
       <div style="margin-top:auto;text-align:center">
         <div class="brand-mark">烛微命盘</div>
         <div class="dim" style="font-size:7.5pt;letter-spacing:.24em;margin-top:1mm">ZHUWEI YANXI · LOCAL COMPUTATION</div>
@@ -1297,7 +1297,9 @@ const today = () => {
     const fill = (html, i) => html.split(PG).join(stamp(i));
     const body = pages.map((h, i) => fill(h, i)).join('');
     const tail = fill(tailPage(r, it, { ...opt }), n - 1);
-    return { html: body + tail, pages: n, css: CSS };
+    const fullHtml = body + tail;
+    const cleanHtml = (window.__PP && typeof window.__PP.softenHTML === 'function') ? window.__PP.softenHTML(fullHtml) : fullHtml;
+    return { html: cleanHtml, pages: n, css: CSS };
   }
 
   /* ── 屏幕预览 + 打印 ────────────────────────────────────── */
@@ -1549,7 +1551,7 @@ const today = () => {
   }
 
   async function open(last, opts) {
-    // 长文层单独成块（client.prose.js）：点开预览时才补这一趟，不排盘、不导出就永远不下载。
+    // 长文层单独成块（client.prose.js）：点开预览时才补这一趟，不推演、不导出就永远不下载。
     // 取不到也不挡住打开——少了每版上千字的长文，表格与行动条照旧。
     if (!window.__MP_PROSE && window.__mpReq) {
       try { await window.__mpReq.async('./client.prose.js'); } catch (e) { console.warn('[metaphysics] 长文层没取到', e); }
@@ -1611,7 +1613,7 @@ const today = () => {
   // （浅色版字数一样、字宽略窄，所以两套外观都走这一步）
   // 返回值是每页最终用的档位：同一套外观第二次出现时直接套用，别再逐档试一遍。
   function autofit(el) {
-    // 档位往下多留三档：0.84 是原来最紧的一档，但六爻那种「经文原文 + 六亲取用 + 看卦顺序」
+    // 档位往下多留三档：0.84 是原来最紧的一档，但六爻那种「经文原文 + 六亲取用 + 看象顺序」
     // 挤在一页时 0.84 还差 62px（实测需要 0.78）。缩字号好过裁正文，也好过为 9px 多翻一页。
     const steps = [1, 0.96, 0.92, 0.88, 0.84, 0.80, 0.76, 0.72];
     const pfs = [];

@@ -13,18 +13,22 @@ import {
 } from './interpret-data.js';
 // 生年四化要按年干反查四颗星，四化表只在紫微引擎里定义了一份，这里直接复用，避免两处维护打架
 import { natalSihuaTableOf } from './ziwei.js';
-// 紫微的词库单列一处：宫位取象、主星细节、双星、煞星辅星、四化措辞、庙旺语气、格局读法
+// 紫微的词库单列一处：宫位起卦、主星细节、双星、煞星辅星、四化措辞、庙旺语气、格局读法
 import {
   palaceFieldOf, starExtraOf, starPairOf, brightRead, huaInLine, HUA_PAIR,
   shaLineOf, shaNatureOf, fuLineOf, patternReadOf, MAIN_SHA,
 } from './ziwei-words.js';
-// 八字的画像词库：日主取象、十神画像、命局基调与地支关系说法
+// 八字的画像词库：日主起卦、十神画像、命局基调与地支关系说法
 import { stemPortraitOf, godPortraitOf, frameToneOf, relationNotes } from './bazi-words.js';
 // 卦体关系的文案与面板 chip 共用同一份标签，避免两处措辞走散
 import { bodyLabels, yongshenOf } from './liuyao.js';
 // 三层披露的契约层：把「结论」单独抽成一个机读结构，正文再怎么长也不影响首屏
 import { buildEnvelope } from './envelope.js';
 import { buildFacts, refsFor } from './facts.js';
+import { questionType, effectiveDirection } from './ask-focus.js';
+// 神煞白话：原词一个字不改，只在名字后面贴一句人话（60 颗全覆）
+import { shenshaPlain } from './shensha-plain.js';
+import { orderSections } from './report-order.js';
 
 // 没给起卦时间时，line.monthState 会是引擎内部的 'unknown'，它绝不能进文案：
 // 实测排出过「1爻父母卯木·旬空：月建unknown，耗」。
@@ -71,12 +75,12 @@ export const SYSTEM_LABEL = {
 // dim 指向五维度里最贴近的一条，会把该维度提到最前并在开头点明问题与方向，避免泛泛而谈。
 export const DIRECTIONS = [
   { key: 'general', label: '综合', dim: null, focus: '' },
-  { key: 'wealth', label: '财运', dim: 'work', focus: '钱财进出的落点主要看「工作与职业选择」与「事业发展」这两条。' },
-  { key: 'career', label: '事业', dim: 'career', focus: '事业发展这条与你的问题最直接。' },
-  { key: 'love', label: '感情', dim: 'love', focus: '感情这条与你的问题最直接。' },
-  { key: 'health', label: '健康', dim: 'health', focus: '健康这条与你的问题最直接；下面只作提醒，不作任何诊断。' },
-  { key: 'study', label: '学业', dim: 'career', focus: '学业与考试更贴近「事业发展」这条，讲的是长期积累与阶段进展。' },
-  { key: 'travel', label: '出行', dim: 'overall', focus: '出行与迁动更贴近「整体运势」这条，看的是当下这一段的大环境。' },
+  { key: 'wealth', label: '财运', dim: 'work', dims: ['work', 'career'], focus: '钱财进出的落点主要看「工作与职业选择」与「事业发展」这两条。' },
+  { key: 'career', label: '事业', dim: 'career', dims: ['career'], focus: '事业发展这条与你的问题最直接。' },
+  { key: 'love', label: '感情', dim: 'love', dims: ['love'], focus: '感情这条与你的问题最直接。' },
+  { key: 'health', label: '健康', dim: 'health', dims: ['health'], focus: '健康这条与你的问题最直接；下面只作提醒，不作任何诊断。' },
+  { key: 'study', label: '学业', dim: 'career', dims: ['career'], focus: '学业与考试更贴近「事业发展」这条，讲的是长期积累与阶段进展。' },
+  { key: 'travel', label: '出行', dim: 'overall', dims: ['overall'], focus: '出行与迁动更贴近「整体运势」这条，看的是当下这一段的大环境。' },
 ];
 
 export const DIRECTION_DEFAULT = 'general';
@@ -86,37 +90,78 @@ export const dirOf = (key) => DIRECTIONS.find((d) => d.key === key) || DIRECTION
 function askOf(opts) {
   const o = isObj(opts) ? opts : {};
   const question = typeof o.question === 'string' ? o.question.trim().slice(0, 200) : '';
-  const d = dirOf(o.direction);
+  const raw = typeof o.direction === 'string' ? o.direction.trim() : '';
+  // 只有问事体系（六爻/梅花/六壬/塔罗）吃「所问之事 + 自动定方向」。
+  // 八字/紫微是命盘，没有这一层；给它们传 question 不能顺手把五个维度裁成一项。
+  const focusSystem = ['liuyao', 'meihua', 'daliuren', 'tarot'].includes(o.system);
+  const auto = focusSystem && (!raw || raw === 'auto');
+  // 显式选了七向之一就照用户的来；留空/auto 才从问题里认方向
+  const d = dirOf(auto ? effectiveDirection('', question) : (raw || 'general'));
+  const directionAuto = auto && !!question && d.key !== 'general';
   return {
     question,
     direction: d.key,
     directionLabel: d.label,
+    directionAuto,
+    focusSystem,
+    qtype: questionType(question),
     // 没填问题时别在抬头喊一句「（未填写）」——读者只想知道这张盘在说什么
-    echo: question ? `问题：${question} ｜ 询问方向：${d.label}` : `询问方向：${d.label}`,
+    echo: question ? `问题：${question} ｜ 询问方向：${d.label}${directionAuto ? '（按问题判断）' : ''}` : `询问方向：${d.label}`,
   };
 }
 
-/** 把问题与方向写进解析：聚焦维度提前 + 点明方向 + 引语回显 */
+/** 把问题与方向写进解析：聚焦维度提前 + 点明方向 + 引语回显；认准方向后只留相关维度 */
 function applyAsk(dims, ask, lead) {
   const list = Array.isArray(dims) ? dims.slice() : [];
   const d = dirOf(ask && ask.direction);
   if (d.dim) {
-    const i = list.findIndex((x) => x && x.key === d.dim);
-    if (i > 0) { const hit = list[i]; list.splice(i, 1); list.unshift(hit); }
-    if (list[0] && list[0].key === d.dim) {
+    const wanted = Array.isArray(d.dims) && d.dims.length ? d.dims : [d.dim];
+    const picked = [];
+    for (const k of wanted) {
+      const hit = list.find((x) => x && x.key === k);
+      if (hit && picked.indexOf(hit) < 0) picked.push(hit);
+    }
+    // 命盘类（八字/紫微）保持旧行为：只把相关维度提前并加一句引语，五个维度照常都在
+    if (!(ask && ask.focusSystem)) {
+      if (picked.length) {
+        const rest = list.filter((x) => picked.indexOf(x) < 0);
+        const reordered = [...picked, ...rest];
+        const head = ask.question
+          ? `就你所问的「${ask.question}」来看（${d.label}方向）——${d.focus}`
+          : `按${d.label}这个方向看——${d.focus}`;
+        reordered[0] = Object.assign({}, reordered[0], { text: `${head}${reordered[0].text}`, focused: true });
+        let l0 = lead || '';
+        if (ask.question) l0 = `你问的是「${ask.question}」${d.key === 'general' ? '。' : `，方向是${d.label}。`}${l0}`;
+        else l0 = `方向是${d.label}。${l0}`;
+        return { dims: reordered, lead: l0 };
+      }
+    }
+    if (picked.length) {
+      const autoNote = ask && ask.directionAuto ? '（按你的问题判断）' : '';
       const head = ask.question
-        ? `就你所问的「${ask.question}」来看（${d.label}方向）——${d.focus}`
+        ? `就你所问的「${ask.question}」来看（${d.label}方向${autoNote}）——${d.focus}`
         : `按${d.label}这个方向看——${d.focus}`;
-      list[0] = Object.assign({}, list[0], { text: `${head}${list[0].text}`, focused: true });
+      picked[0] = Object.assign({}, picked[0], { text: `${head}${picked[0].text}`, focused: true });
+      let l = lead || '';
+      if (ask.question) l = `你问的是「${ask.question}」${d.key === 'general' ? '。' : `，方向是${d.label}${autoNote}。`}${l}`;
+      else l = `方向是${d.label}。${l}`;
+      // 正文只保留相关维度，原 lead 里「分五个维度」的说法要跟着改
+      if (list.length > picked.length) {
+        l = l.replace(/再分五个维度落到生活(?:里|场景)?/g, '再落到你问的这件事上')
+          .replace(/分五个维度说/g, '落到你问的这件事上说')
+          .replace(/五个维度/g, '相关维度');
+        if (!/其余维度/.test(l)) l += '其余维度与这次的问题无关，已收起。';
+      }
+      return { dims: picked, lead: l };
     }
   }
   let l = lead || '';
-  if (ask.question) l = `你问的是「${ask.question}」${d.key === 'general' ? '。' : `，方向是${d.label}。`}${l}`;
+  if (ask.question) l = `你问的是「${ask.question}」${d.key === 'general' ? '。' : `，方向是${d.label}${ask.directionAuto ? '（按你的问题判断）' : ''}。`}${l}`;
   else if (d.key !== 'general') l = `方向是${d.label}。${l}`;
   return { dims: list, lead: l };
 }
 
-// 大运/流年档位 → 走势描述（非绝对判断）
+// 大运/流年档位 → 运势描述（非绝对判断）
 const TIER_TEXT = {
   大吉: '外部环境对你比较配合，属于可以主动争取的阶段',
   吉: '整体偏顺，适合稳步推进手上的事',
@@ -138,7 +183,7 @@ const isObj = (v) => v && typeof v === 'object';
 const pick = (o, k, d = '') => (isObj(o) && o[k] != null ? o[k] : d);
 const join = (arr, sep = '、') => (Array.isArray(arr) ? arr.filter(Boolean).join(sep) : String(arr || ''));
 
-/** 查询卦意：全名 → 核心卦名 → 上下卦取象兜底 */
+/** 查询卦意：全名 → 核心卦名 → 上下卦起卦兜底 */
 export function hexInfo(name, upper, lower) {
   if (HEX64[name]) return { full: name, ...HEX64[name] };
   const core = typeof name === 'string' && name.length > 2 ? name.slice(2) : name;
@@ -151,7 +196,7 @@ export function hexInfo(name, upper, lower) {
   return {
     full: name || '本卦',
     meaning: `${u.nature || upper || ''}在${l.nature || lower || ''}上，${u.trait || ''}遇${l.trait || ''}`.trim(),
-    scene: '按上下卦的取象体会这一卦的大意',
+    scene: '按上下卦的起卦体会这一卦的大意',
   };
 }
 
@@ -334,9 +379,20 @@ function baziInterpret(r) {
     },
     {
       key: 'health', label: '健康状况',
-      text: `五行分布上，${strongest}最旺、${weakest}最弱${missing.length ? `，其中${join(missing)}在命局中没有明现` : ''}。` +
-        `按五行与身体的对应，${strongest}偏旺时${WUXING_ORGAN[strongest]?.part || ''}负担相对重（${WUXING_ORGAN[strongest]?.note || ''}）；` +
-        `${weakest}偏弱则${WUXING_ORGAN[weakest]?.part || ''}偏弱一些，是更值得留意的部分。这只是传统命理的取象提示，不是诊断。`,
+      text: (() => {
+        // 先看体质底色（调候寒热），再看五行偏亢与最弱环节——穷通宝鉴·五行总论管「底子偏寒偏热」，
+        // 三命通会·旺相休囚死管「哪一行过旺过弱」。
+        const base = cli && cli.need
+          ? `先看体质底色：命局属「${cli.kind || '寒暖不均'}」，${cli.need.stem}${cli.need.element}当调候之需${cli.avoidElement ? `，忌${cli.avoidElement}` : ''}——${cli.need.why || '先调温，再谈其他'}。这是《穷通宝鉴》五行总论管的那层：寒暖失衡，先调温。`
+          : `先看体质底色：月令与全局寒暖燥湿比较平和，调候不作主取。`;
+        const wang = strongest
+          ? `再看五行偏亢：${strongest}最旺，${WUXING_ORGAN[strongest]?.part || '对应脏腑'}负担相对重（${WUXING_ORGAN[strongest]?.note || ''}）。`
+          : '';
+        const ruo = weakest
+          ? `最后看最弱的一环：${weakest}偏弱${missing.length ? `（命局中${join(missing)}没明现）` : ''}，${WUXING_ORGAN[weakest]?.part || '对应脏腑'}是更值得留意的部分——旺相休囚死里，过弱常从这处先冒头。`
+          : '';
+        return `${base}${wang}${ruo}这只是起卦提示，不是诊断。`;
+      })(),
       advice: `建议把作息规律放在第一位——尤其是睡眠时长尽量稳定；${WUXING_ORGAN[weakest]?.note ? weakest + '对应的' + WUXING_ORGAN[weakest].part + '可以按体检项目关注' : '按常规体检关注'}。任何不适请去看医生，别用命理结论替代检查。`,
       evidence: ev(
         `五行 ${Object.entries(wx).map(([k, v]) => `${k}${v}`).join(' ')}`,
@@ -346,7 +402,7 @@ function baziInterpret(r) {
     },
   ];
 
-  // ── 词库取词：日主取象 / 十神画像 / 命局基调 / 地支关系 ────────────
+  // ── 词库取词：日主起卦 / 十神画像 / 命局基调 / 地支关系 ────────────
   const stemP = stemPortraitOf(dm.stem);
   const topP = godPortraitOf(topName);
   const secondP = godPortraitOf(secondName);
@@ -380,18 +436,28 @@ function baziInterpret(r) {
   ].join('\n');
 
   const portraitText = [
-    `**外在取象**：${stemP ? `${stemP.image}的日主，传统取象上${stemP.look}` : '这一柱的取象词库未覆盖'}${stemP ? `；气质上${stemP.temper}` : ''}。这一层只是取象，不作定论。`,
+    `**外在取象**：${stemP ? `${stemP.image}的日主，传统起卦上${stemP.look}` : '这一柱的起卦词库未覆盖'}${stemP ? `；气质上${stemP.temper}` : ''}。这一层只是起卦，不作定论。`,
     `**性格底色**：十神里${topName || '—'}最重${top[0] ? `（${top[0][1]}）` : ''}${secondName ? `，${secondName}次之` : ''}。${topP ? `${topP.gift}；${topP.trap}。` : ''}`
       + (topGodP && topGodName && topGodName !== topName ? `具体到单颗，${topGodName}最显，落在「${topGodP.role}」上。` : '')
       + (stemP ? `放在${dm.stem}日主身上，长处是「${stemP.gift}」，容易踩的坑是「${stemP.trap}」。` : ''),
     `**事业与家庭**：${topP ? `做事上${topP.work}` : '做事方式看喜用与时运'}${topP ? `；感情里${topP.love}。` : '。'}日支${dayZhi}${pick(r.pillars?.day, 'zizuo', '') ? `坐${pick(r.pillars?.day, 'zizuo', '')}` : ''}，${Number(groups[spouseKey] || 0) >= 2 ? '配偶星不弱，关系里你有条件被好好对待，也要留意别把这些当成理所当然' : '配偶星偏轻，感情更需要主动经营'}。${secondP ? `另一面是${secondName}的${secondP.role}：${secondP.gift}。` : ''}`,
   ].join('\n');
 
+  const shownRel = new Set();
   const yearLines = lnInRange(r).slice(0, 3).map((l) => {
     const lk = isObj(l.luck) ? l.luck : {};
     const notes = relationNotes(l.relations);
     const why = (lk.reasons || []).slice(0, 2).join('，');
-    return `**${l.year} ${l.ganzhi}**（${l.age}岁·${l.stemTenGod || '—'}）${lk.tier || '平'}：${why || '没有特别信号，按大运的基调走'}${notes.length ? `；与命局的关系——${notes.join('；')}` : ''}。`;
+    // 同一组流年出现同一种刑冲合害时只带一句读法，后续年份只列干支关系本身
+    const picked = [];
+    for (const note of notes) {
+      const key = note.split('：')[0];
+      if (shownRel.has(key)) continue;
+      shownRel.add(key);
+      picked.push(note);
+    }
+    const rel = picked.length ? `；与命局的关系——${picked.join('；')}` : (l.relations && l.relations.length ? `；另见${l.relations.join('、')}` : '');
+    return `**${l.year} ${l.ganzhi}**（${l.age}岁·${l.stemTenGod || '—'}）${lk.tier || '平'}：${why || '没有特别信号，按大运的基调走'}${rel}。`;
   }).join('\n');
   const yearsText = yearLines
     ? `先看眼前三年（大字是当年干支与十神，后面是该年的档位与理由）：\n${yearLines}\n读法：档位说的是「这一年顺不顺手」，不是「会发生什么」；年份不顺时把重要动作挪到顺的年份，比硬扛更省事。`
@@ -408,7 +474,7 @@ function baziInterpret(r) {
   }
   const relNotes = relationNotes(r.relations && r.relations.branches);
   if (relNotes.length) {
-    adviceItems.push(`命局里的地支关系是「${(r.relations.branches || []).join('、')}」。${relNotes.join('；')}。对应到具体人事，先处理情绪，再处理事情。`);
+    adviceItems.push(`命局里的地支关系是「${(r.relations.branches || []).join('、')}」，多是关系上的拉扯与绑缚（刑冲合害）；落到人事上，先处理情绪，再处理事情。`);
   }
   if (cli && cli.need) {
     adviceItems.push(`调候要${cli.need.stem}${cli.need.element}：${cli.need.why}。落到日常，就是往这一类的环境、作息与节奏上靠。`);
@@ -590,9 +656,9 @@ function baziInterpret(r) {
     ...(r.relations && Array.isArray(r.relations.anhe) && r.relations.anhe.length ? [{
       key: 'anhe', label: '暗合',
       text: `${r.relations.anhe.join('\n')}\n`
-        + `口径：${r.relations.anheNote || '暗合只作取象，不参与旺衰与格局。'}\n`
+        + `口径：${r.relations.anheNote || '暗合只作起卦，不参与旺衰与格局。'}\n`
         + `边界：暗合与上面的「地支关系」（三合、三会、六合、六冲、刑、害）是两条线，本插件不把它们合并计分；`
-        + `${r.relations.anhe.length === 1 ? '本盘只出现一对，按课里口径可以直接忽略。' : `本盘共 ${r.relations.anhe.length} 对，可作取象参考，但仍不折旺衰。`}`,
+        + `${r.relations.anhe.length === 1 ? '本盘只出现一对，按课里口径可以直接忽略。' : `本盘共 ${r.relations.anhe.length} 对，可作起卦参考，但仍不折旺衰。`}`,
     }] : []),
     // 五合化与不化：上面「天干关系」只写「化某待定」，这一节才拿四条件去判。
     // 判完仍然不改旺衰与喜忌——所以把「不改什么」写进节里，别让人当成合化后重排。
@@ -631,12 +697,16 @@ function baziInterpret(r) {
         const where = (it.pillars || []).map((k) => cols[k] || k).join('、');
         return `${it.name}${where ? `（${where}）` : ''}`;
       }).join('、')}`).join('；');
+      // 白话只给这一次：名字后面一句人话，柱位另起一行挂。查法口诀留在面板悬停里。
+      const say = (n) => { const p = shenshaPlain(n); return p ? `${n}（${p}）` : n; };
+      const list = ss.groups.map((g) => (g.items || []).map((it) => say(it.name)).join('、')).join('；');
       const core = ['驿马', '羊刃', '桃花', '华盖'].filter((n) => names.includes(n));
       const hasTianyi = names.includes('天乙贵人');
       return {
         key: 'shensha', label: '神煞',
-        text: `命中神煞：${rows}。\n`
-          + '按炳祥课里的口径，真正拿来取象的只有驿马、羊刃、桃花、华盖四颗'
+        text: `命中神煞（按类）：${list}。\n`
+          + `各柱落在哪：${rows}。\n`
+          + '按炳祥课里的口径，真正拿来起卦的只有驿马、羊刃、桃花、华盖四颗'
           + `${core.length ? `，本盘见 ${core.join('、')}` : '，本盘这四颗都未见'}`
           + '；其余一律只作锦上添花。'
           + (hasTianyi
@@ -840,7 +910,7 @@ function ziweiInterpret(r) {
         const dxName = daxianPalace ? daxianPalace.palace : '命宫';
         const dxField = palaceFieldOf(dxName);
         return `这一阶段的主题更接近「${dxName}」——${dxField ? dxField.field : '这一宫代表的事'}。把它当作这几年的主线，其余安排围着它让路；`
-          + `${SX.gift ? `你最顺手的做法是${SX.gift}` : `你的优势在${S.trait}`}，但要留意${SX.watch || '用它用过了头'}。`;
+          + `${soulBright && soulBright.tone === 'bad' ? `${soulStar}在这个位置长处不容易自然显出来，越要主动给它找场子` : `${soulStar}坐命，长处会自己往外冒，顺它比逆它省力`}；要提防的是${SX.watch || '用它用过了头'}。`;
       })(),
       evidence: [
         `命宫 ${soulStar}${soulOwn ? '' : '（借对宫）'}`,
@@ -915,13 +985,17 @@ function ziweiInterpret(r) {
       text: (() => {
         const healthBright = brightRead(brightOf(health, healthStar));
         const healthSha = zwMainSha(health);
-        return `疾厄宫${healthStar
-          ? `见${healthStar}${healthBright ? `（${healthBright.word}）` : ''}，传统取象上${ZIWEI_STARS[healthStar]?.health || '需要留意自身的薄弱环节'}`
-          : '无正曜，身体状态更多受生活作息直接影响'}。`
-          + (healthSha.length
-            ? `同时见${join(healthSha)}，按星情只是「${shaNatureOf(healthSha)}」这一层，提示这一块值得比其他部位多一分留意。`
-            : '')
-          + '这些都是象征性的提示，不构成任何医学判断。';
+        // 疾厄宫三步：先看有没有主星（方向），再看煞星（压力是突然型还是持续型），落到五行局给体质底色。
+        const direction = healthStar
+          ? `先看疾厄宫：坐${healthStar}${healthBright ? `（${healthBright.word}）` : ''}，传统起卦上${ZIWEI_STARS[healthStar]?.health || '注意自身的薄弱环节'}。`
+          : '先看疾厄宫：无正曜，身体议题不先落部位，更多由生活作息直接决定。';
+        const sha = healthSha.length
+          ? `再看煞星：同宫见${join(healthSha)}（${shaNatureOf(healthSha)}）——紫微斗数全书说「疾厄逢忌定有尪羸」，这类消耗偏「突然型」：平时没感觉，压力攒到某一天撑不住，最忌硬扛。`
+          : '再看煞星：疾厄宫不见煞星，消耗不是暴发型，更偏生活方式的慢损耗。';
+        const bureau = r.bureau?.element
+          ? `落到体质底色：五行局是${r.bureau.name}，按五行起卦对应${WUXING_ORGAN[r.bureau.element]?.part || '自身体质'}，这是《紫微斗数全书》管的那层底子。`
+          : '';
+        return `${direction}${sha}${bureau}这些都是象征性提示，不构成医学判断。`;
       })(),
       advice: `把${healthStar ? ZIWEI_STARS[healthStar]?.health?.replace('留意', '').replace('需要留意', '') || '常规' : '常规'}当作体检时重点关注的参考；真正管用的还是规律作息、适度运动与定期检查。身体不舒服请直接就医。`,
       evidence: [
@@ -1018,9 +1092,8 @@ function ziweiInterpret(r) {
   // ── 行动建议：每条都从盘面事实推出来，能指到具体一宫才写 ──────────
   const adviceItems = [];
   if (SX.gift) {
-    adviceItems.push(`把「${SX.gift}」做成招牌：${soulBright && soulBright.tone === 'bad'
-      ? `${soulStar}在这宫不得地，长处不会自己显出来，越要挑能发挥它的场子`
-      : `${soulStar}${soulBright ? `·${soulBright.word}` : '在命宫'}，顺着这条走最省力`}。`);
+    adviceItems.push(`${soulStar}${soulBright && soulBright.word ? `·${soulBright.word}` : ''}在命宫——这是你这张盘的主星，顺着它的性子走比逆着省力`
+      + `${SX.watch ? `；要提防的是「${SX.watch}」` : ''}。`);
   }
   if (daxianPalace && daxianPalace.daxian) {
     const dxf = palaceFieldOf(daxianPalace.palace);
@@ -1029,7 +1102,7 @@ function ziweiInterpret(r) {
   const jiHua = natalSihua.find((m) => m.type === '忌');
   if (jiHua && jiHua.palace) {
     const jf = palaceFieldOf(jiHua.palace);
-    adviceItems.push(`生年化忌落在${jiHua.palace}：${jf ? jf.huaJi : '这一块容易反复'}——别硬顶，把预期调低一点反而顺。`);
+    adviceItems.push(`生年化忌落在${jiHua.star ? `${jiHua.star}·` : ''}${jiHua.palace}：${jf ? jf.huaJi : '这一块容易反复'}——别硬顶，把预期调低一点反而顺。`);
   }
   const soulSha = zwMainSha(soul);
   if (soulSha.length) adviceItems.push(`命宫见${join(soulSha)}：${shaLineOf(soulSha)}`);
@@ -1047,7 +1120,7 @@ function ziweiInterpret(r) {
     ...patternSections,
     { key: 'advice', label: '行动建议', text: adviceText },
     {
-      key: 'reasoning', label: '看盘顺序',
+      key: 'reasoning', label: '看盘顺序', main: true,
       text: [
         `① 先看命宫：${soulFrom}${S.trait ? `，底色是「${S.trait}」` : ''}。命宫回答的是"你是谁"，不是"会遇到什么"。`,
         `② 再看三方四正：${(soul && soul.sanfang) ? soul.sanfang.join('、') : '命/财/官/迁'}，会到的主星是${(() => {
@@ -1159,7 +1232,7 @@ function ziweiInterpret(r) {
         text: `上一节是命宫一条线往下追；这一节把命宫连同对宫与两个三合宫（${fc.sanfang.join('、')}）一起飞：四宫各化禄权科忌，共 16 条飞化（星未上盘的只记星不记落宫），按落宫归堆。` +
           `${hubText}。` +
           `${readings.length ? `${readings.join('；')}。` : ''}` +
-          `读法上，会在一处的化越多，那一宫被牵动的力道越集中；落单的飞化只说明方向，不单独取象。这一层同样只描会照与方向，不折吉凶，也没有叠大限与流年四化。`,
+          `读法上，会在一处的化越多，那一宫被牵动的力道越集中；落单的飞化只说明方向，不单独起卦。这一层同样只描会照与方向，不折吉凶，也没有叠大限与流年四化。`,
       });
     }
   }
@@ -1242,7 +1315,7 @@ function hexSections({ benName, benUpper, benLower, bianName, bianUpper, bianLow
   const sections = [
     {
       key: 'guaCi', label: '卦名与卦辞大意',
-      text: `本卦为「${ben.full}」，卦辞大意是：${ben.meaning}。这一卦讲的是事情当下的整体走势——你可以先记住这句，后面每个维度都会回到它。`,
+      text: `本卦为「${ben.full}」，卦辞大意是：${ben.meaning}。这一卦讲的是事情当下的整体运势——你可以先记住这句，后面每个维度都会回到它。`,
     },
     {
       key: 'yaoCi', label: '爻辞与动爻',
@@ -1298,7 +1371,7 @@ function liuyaoInterpret(r, ask) {
   // 卦体关系（六冲/六合/伏吟/反吟）：由纳甲地支推导，见 engine/liuyao.js bodyRelations
   const bd = isObj(r.body) ? r.body : {};
   const bodyLabelList = (bd && Array.isArray(bd.labels)) ? bd.labels : bodyLabels(bd);
-  // 取象依据：卦象类的"依据"就是卦面本身，提炼成一行便于核对
+  // 起卦依据：卦象类的"依据"就是卦面本身，提炼成一行便于核对
   const cnt = (k) => lines.filter((l) => l.liuqin === k).length;
   const lineEv = (l) => (l ? `${l.position}爻${l.liuqin}${l.liushen ? '·' + l.liushen : ''}${l.moving ? '（动）' : ''}` : '—');
   const ev = (...xs) => xs.filter((x) => x != null && x !== '');
@@ -1407,6 +1480,20 @@ function liuyaoInterpret(r, ask) {
     sections.push({ key: 'yongshen', label: '用神落位与卦体', text: useText.join('\n') });
   }
 
+  // 《卜筮正宗》规矩：只列能与卦面逐项核对的几条，不改上面的用神与旺衰
+  {
+    const bszz = r.bushizhengzong;
+    if (bszz && Array.isArray(bszz.signals) && bszz.signals.length) {
+      const mark = { caution: '阻力', support: '助力', info: '只录' };
+      const rows = bszz.signals.map((s) => `【${mark[s.tone] || '只录'}】${s.text}`);
+      sections.push({
+        key: 'bushizhengzong',
+        label: '卜筮正宗规矩',
+        text: `${rows.join('\n')}\n${bszz.note || ''}`,
+      });
+    }
+  }
+
   // 应期线索：只给触发支与快慢方向，不给日期
   {
     const yq = r.yingqi;
@@ -1419,12 +1506,18 @@ function liuyaoInterpret(r, ask) {
         ].filter(Boolean).join('、');
         return `${it.position}爻${it.branch}${it.element}${flags ? `（${flags}）` : ''}：${it.tempoSay}`;
       });
+      const ruleGroups = Array.isArray(yq.rules) ? yq.rules : [];
+      const ruleText = ruleGroups.map((g) => {
+        const items = (g.rules || []).map((x) => `${x.label}（${(x.branches || []).join('、')}）`);
+        return `${g.position}爻${g.branch}：${items.join('；')}`;
+      }).join('。');
       sections.push({
         key: 'yingqi',
         label: '应期线索',
         text: `应期快慢：${yq.tempoSay}。${rows.join('；')}。可留意的地支：${yq.triggers.map((t) => `${t.branch}（${t.labels.join('、')}）`).join('；')}。` +
+          `${ruleText ? `按《增删卜易·各门类应期总注》逐条对：${ruleText}。这些只是原文列出的触发支候选；首条按原文次序，不代表概率最高。` : ''}` +
           `${yq.viaFushen ? '用神不上卦，这里的支取自伏神；伏神要先得出才算数。' : ''}` +
-          '这一节只把传统的「逢值、逢冲、逢合」与旬空的出空、冲空摆出来，不换算成具体日期、不排先后、也不判忌神受制；近事以日计、远事以月计，用哪把尺取决于事情本身。',
+          '这一节按动静把传统应期的触发支摆出来：静爻逢值、逢冲，动爻逢值、逢合，旬空另标出空与冲空；不换算成具体日期、不排先后、也不判忌神受制。近事以日计、远事以月计，用哪把尺取决于事情本身。',
       });
     }
   }
@@ -1458,7 +1551,7 @@ function liuyaoInterpret(r, ask) {
 
   sections.push({
     key: 'limits', label: '未纳入',
-    text: '本卦没有计算：用神两现时该取哪一爻的权重、应期的具体日期（只给逢值/逢冲/逢合的触发支与快慢方向）、忌神受制的时点、动变连环。化进/化退的力重只按月建五态给「得令/失令」这类档位，不折成加权分数；这些都会改变"旺不旺"的判断，所以这里只给取象与方向。',
+    text: '本卦没有计算：用神两现时该取哪一爻的权重、应期的具体日期（只给逢值/逢冲/逢合的触发支与快慢方向）、忌神受制的时点、动变连环。化进/化退的力重只按月建五态给「得令/失令」这类档位，不折成加权分数；这些都会改变"旺不旺"的判断，所以这里只给起卦与方向。',
   });
 
   const dimensions = [
@@ -1511,8 +1604,29 @@ function liuyaoInterpret(r, ask) {
     },
     {
       key: 'health', label: '健康状况',
-      text: `问健康，看官鬼（病）与子孙（医药、消散）。本卦中${(lines.filter((l) => l.liuqin === '官鬼').length ? `官鬼有现${lines.find((l) => l.liuqin === '官鬼').moving ? '且发动，提示身体上可能有需要留意的地方' : '，但安静，暂无明显变化'}` : '官鬼未现，卦象未指向明显的身体问题')}；` +
-        `${(lines.filter((l) => l.liuqin === '子孙').length ? '子孙有现，恢复与调养的出口是有的' : '子孙未现，休息与调养需要自己主动安排')}。${movingLiushen === '白虎' ? '动爻带白虎，尤其别忽视突发的身体信号。' : ''}`,
+      // 问健康走黄金策病体章的断法：先看子孙（有没有药），再看主象（病人扛不扛得住），最后落到世应安危。
+      text: (() => {
+        const ziSun = lines.filter((l) => l.liuqin === '子孙');
+        const guanGui = lines.filter((l) => l.liuqin === '官鬼');
+        const ziSunAlive = ziSun.some((l) => !l.kong && !l.monthChong);
+        const guanOnShi = shiLine && shiLine.liuqin === '官鬼';
+        const ziSunOnYing = yingLine && yingLine.liuqin === '子孙';
+        const shiEmpty = shiLine && (shiLine.kong || shiLine.monthChong);
+        const parts = [];
+        parts.push('照病体章的口径，占病分三步看。');
+        parts.push(ziSun.length
+          ? `先看有没有药——本卦${ziSunAlive ? '子孙有现且有气，恢复和调养的出口是有的' : '虽有子孙但落旬空或月破，药力使不上劲，得先养住根本'}。`
+          : '先看有没有药——本卦子孙未现，缺少消解与恢复的出口，休息要自己主动安排。');
+        parts.push(guanGui.length
+          ? `再看病在不在——官鬼有现${guanGui.some((l) => l.moving) ? '且发动，提示身体上有需要留意的地方，别拖' : '，但安静，暂无明显变化'}。`
+          : '再看病在不在——官鬼未现，卦象没指向明显的身体问题。');
+        if (shiEmpty) parts.push('病人这一爻（世）落空，按病体章说主象空是占病大忌，除非有动爻或日辰来冲它，否则这阵子会虚得厉害。');
+        else if (guanOnShi) parts.push('世爻自己坐了官鬼——病再轻也难断根，最容易反复，这一关要有点耐心。');
+        else if (ziSunOnYing) parts.push('子孙临到应爻，按病体章说是「身临福德，势虽险而堪医」——看着凶险，其实有得救。');
+        else parts.push(`主象（${shiLine ? `世爻${shiLine.liuqin}` : '世爻'}）没被官鬼坐上，也没落空，这病扛得住的可能性大。`);
+        if (movingLiushen === '白虎') parts.push('动爻带白虎，尤其别忽视突发的身体信号。');
+        return parts.join('');
+      })(),
       advice: `这一卦在健康上的提醒是${(lines.filter((l) => l.liuqin === '官鬼').length ? '别硬扛，累了就休息，有机会就做一次检查' : '维持现有作息即可，别自己吓自己')}。任何不适请就医，卦象不能替代诊断。`,
       evidence: ev(
         `官鬼 ${cnt('官鬼')} 现`,
@@ -1609,8 +1723,8 @@ function meihuaInterpret(r) {
     },
     {
       key: 'health', label: '健康状况',
-      text: `梅花里健康看体卦的强弱：体卦${pick(bu.body, 'trigram', '')}属${bodyEl}，${isXiong ? '被用卦所耗，传统取象上提示近期精力消耗偏大' : isJi ? '得到生扶，精力状态相对好' : '平顺，无明显偏枯'}。` +
-        `${WUXING_ORGAN[bodyEl] ? `${bodyEl}对应${WUXING_ORGAN[bodyEl].part}，${WUXING_ORGAN[bodyEl].note}。` : ''}这是取象提示，不是诊断。`,
+      text: `梅花里健康看体卦的强弱：体卦${pick(bu.body, 'trigram', '')}属${bodyEl}，${isXiong ? '被用卦所耗，传统起卦上提示近期精力消耗偏大' : isJi ? '得到生扶，精力状态相对好' : '平顺，无明显偏枯'}。` +
+        `${WUXING_ORGAN[bodyEl] ? `${bodyEl}对应${WUXING_ORGAN[bodyEl].part}，${WUXING_ORGAN[bodyEl].note}。` : ''}这是起卦提示，不是诊断。`,
       advice: `${isXiong ? '近期别硬撑，睡眠与饮食先稳住，有条件做一次常规体检' : '保持现在的作息即可，顺势多动一动更好'}。身体有明确的症状请直接看医生。`,
       evidence: [
         `体卦 ${pick(bu.body, 'trigram', '—')}属${bodyEl}`,
@@ -1725,7 +1839,7 @@ function daliurenInterpret(r) {
     },
     {
       key: 'health', label: '健康状况',
-      text: `健康看白虎与子孙：本课${/白虎/.test(JSON.stringify(sc)) ? '见白虎，传统取象上提示身体有需要留意的地方，尤其突发的不适别忽视' : '未见白虎，卦象未指向明显的身体问题'}；` +
+      text: `健康看白虎与子孙：本课${/白虎/.test(JSON.stringify(sc)) ? '见白虎，传统起卦上提示身体有需要留意的地方，尤其突发的不适别忽视' : '未见白虎，卦象未指向明显的身体问题'}；` +
         `${/子孙/.test(JSON.stringify(sc)) ? '见子孙，医药与调养的出口是有的，恢复的象在' : '未见子孙，休息与调养需要自己主动安排'}。这些都是象征提示，不构成医学判断。`,
       advice: `${/白虎/.test(JSON.stringify(sc)) ? '近期别熬夜、别硬扛，有条件做一次检查' : '保持现有作息，适度运动即可'}。任何不适请就医，这一课不能替代诊断。`,
       evidence: [
@@ -1912,7 +2026,7 @@ function enrichPlain(result, r, ask) {
   //   ① 一张卡全报告只挂一次——它讲的是「这条规则怎么用」，与挂在哪个维度无关；
   //      逐维重复会把五段正文冲散（1996 示例盘：29 条里 13 条是同一张卡的复读）。
   //   ② 每维最多 3 条——正文是给人读的，注解是读法不是清单；没挂进正文的分歧条目
-  //      仍会在文末「这套规则有多稳」里逐条列出（带原注），不丢信息。
+  //      仍会在文末「口径说明」里逐条列出（带原注），不丢信息。
   const KNOW_PER_DIM = 3;
   for (const d of dims.slice().sort((a, b) => rankOf(a.key) - rankOf(b.key))) {
     const know = knowledgeFor(r.system, d.key)
@@ -1964,10 +2078,10 @@ function enrichPlain(result, r, ask) {
   const caveatLine = disputed.length
     ? [
       touched.length
-        ? `本盘涉及 ${touched.length} 处${touchedTag ? `（均为${touchedTag}）` : ''}：\n${touched.map((k) => fmtCaveat(k, touchedTag)).join('\n')}`
-        : '本盘未踩到下面这些分歧，结论是按一派一路算下来的。',
+        ? `本盘涉及 ${touched.length} 处不同说法${touchedTag ? `（均为${touchedTag}）` : ''}：\n${touched.map((k) => fmtCaveat(k, touchedTag)).join('\n')}`
+        : '本盘未涉及下面这些分歧，结果按同一口径推算。',
       rest.length
-        ? `本体系另有 ${rest.length} 处通行分歧（本盘未涉及，附原注备查${restTag ? `；均为${restTag}` : ''}）：\n${rest.map((k) => `${fmtCaveat(k, restTag)}${k.note ? `——${k.note}` : ''}`).join('\n')}`
+        ? `本体系另有 ${rest.length} 处常见分歧（本盘未涉及，供参考${restTag ? `；均为${restTag}` : ''}）：\n${rest.map((k) => `${fmtCaveat(k, restTag)}${k.note ? `——${k.note}` : ''}`).join('\n')}`
         : '',
     ].filter(Boolean).join('\n\n')
     : '';
@@ -1977,7 +2091,7 @@ function enrichPlain(result, r, ask) {
       key: 'caveats',
       kind: 'method',
       label: '这套规则有多稳',
-      text: `下列分歧属文本层：各书写法不同，引擎总得取一派，所以本插件取了一派并在此标明。先列你这张盘踩到的，再列本体系其余通行的。\n\n${caveatLine}\n\n这是「文本层」的分歧，不是谁对谁错的判定：同一现象各派解释路径不同，本插件不替它们裁决，也不据此声称哪一种说法更准。`,
+      text: `同一套体系，各家资料的写法可能略有不同。下面先列出你这份结果涉及到的不同说法，再附上本体系其他常见分歧，方便对照。\n\n${caveatLine}\n\n这些只是各家记载上的差异，不是对错判定；本工具按上面的口径推算，不比较哪一家更准。`,
     });
   }
   const todos = caveats.filter((k) => k.status === 'todo');
@@ -1985,7 +2099,7 @@ function enrichPlain(result, r, ask) {
     secs.push({
       key: 'todo',
       kind: 'method',
-      label: '尚未实现（不猜）',
+      label: '暂未收录',
       text: todos.map((k) => `· ${k.gist}${k.note ? `——${k.note}` : ''}`).join('\n'),
     });
   }
@@ -2180,14 +2294,14 @@ export function baguaSections(r) {
     for (const y of b.years.items) {
       const main = y.blocks[0];
       const keys = (Array.isArray(y.p0Relations) && y.p0Relations.length ? y.p0Relations : (main ? [main.relation] : [])).slice(0, 3);
-      // 总览第四列改成「本年最重一件事」：取事件层里把握最高的 1–2 件；取象原句仍在下方结论里
+      // 总览第四列改成「本年最重一件事」：取事件层里把握最高的 1–2 件；起卦原句仍在下方结论里
       const evRow = ((b.events && b.events.rows) || []).find((x) => x.year === y.year);
       const brief = eventBrief(evRow);
       lines.push(`${y.year}｜${y.gz}｜${y.rating || '—'}｜${brief || '—'}｜${keys.join('、') || '—'}`);
     }
-    // brief 档（工具面缺省）逐年只给上面的总览表：分年取象一行近 200 字，几十个流年就是上万字
+    // brief 档（工具面缺省）逐年只给上面的总览表：分年起卦一行近 200 字，几十个流年就是上万字
     if (r.interpretTier === 'brief') {
-      lines.push('逐年取象｜brief 档只列总览；要看分年的人/事/时/地，把 detail 改成 lean 或 full');
+      lines.push('逐年起卦｜brief 档只列总览；要看分年的人/事/时/地，把 detail 改成 lean 或 full');
     } else {
     const detail = b.years.level === 'full' ? b.years.items : b.years.items.filter((y) => !y.fallback);
     for (const y of detail) {
@@ -2279,7 +2393,7 @@ export function baguaSections(r) {
 
 export function interpret(r, opts) {
   if (!isObj(r) || !r.system) return null;
-  const ask = askOf(opts);
+  const ask = askOf(Object.assign({}, isObj(opts) ? opts : {}, { system: r.system }));
   if (r.system === 'qimen') return withReportMeta(interpretQimen(r, opts), r, ask);
   const fn = BUILDERS[r.system];
   if (!fn) {
@@ -2316,7 +2430,7 @@ export function interpret(r, opts) {
   return withReportMeta({
     lead: tuned.lead,
     dimensions: tuned.dims,
-    sections: [...(body.sections || []), ...baguaSections(r)],
+    sections: orderSections(r.system, [...(body.sections || []), ...baguaSections(r)]),
     outline: body.outline || [],
     tables: body.tables || [],
   }, r, ask);

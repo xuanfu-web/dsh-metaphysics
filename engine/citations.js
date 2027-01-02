@@ -509,6 +509,13 @@ export const CITATIONS = [
     url: 'https://zh.wikisource.org/wiki/紫微斗數全書/卷一',
   },
   {
+    // 2027-01-01：疾厄逢忌定有尪羸——疾厄宫疾病起卦的总纲原文（斗数发微论），供紫微健康维度作锚。
+    id: 'zw-fawei-jijiu',
+    book: 'ziwei',
+    chapter: '卷一·斗数发微论',
+    url: 'https://zh.wikisource.org/wiki/紫微斗數全書/卷一',
+  },
+  {
     id: 'zw-fawei-kequ',
     book: 'ziwei',
     chapter: '卷一·斗数发微论',
@@ -890,6 +897,13 @@ export const CITATIONS = [
     id: 'lj-hunyin-liuchong',
     book: 'huangjince',
     chapter: '七·婚姻',
+    url: 'https://zh.wikisource.org/wiki/黄金策',
+  },
+  // 病体章：占病总纲。总断千金赋管「取用—世应」的骨架，病体章给「医药—主象—安危」这套占病分支的独立出处。
+  {
+    id: 'hzl-bingti',
+    book: 'huangjince',
+    chapter: '十一·病体',
     url: 'https://zh.wikisource.org/wiki/黄金策',
   },
   {
@@ -1383,6 +1397,31 @@ export const CITATIONS = [
     chapter: '卷下 集说篇',
     url: 'https://www.luckclub.cn/daliuren/003/004/',
   },
+  // ── 卜筮正宗：十八问答第二问 + 黄金策总断直解（用户供本逐句核对）
+  {
+    id: 'bszz-huitou-ke',
+    book: 'bushizhengzong',
+    chapter: '第七篇 十八问答附占验',
+    url: 'https://www.luckclub.cn/liuyao/001/011/',
+  },
+  {
+    id: 'lj-shikong',
+    book: 'huangjince',
+    chapter: '一·总断千金赋',
+    url: 'https://zh.wikisource.org/wiki/黄金策',
+  },
+  {
+    id: 'lj-rumu',
+    book: 'huangjince',
+    chapter: '一·总断千金赋',
+    url: 'https://zh.wikisource.org/wiki/黄金策',
+  },
+  {
+    id: 'lj-donghe',
+    book: 'huangjince',
+    chapter: '一·总断千金赋',
+    url: 'https://zh.wikisource.org/wiki/黄金策',
+  },
   // ── B14：奇门两本「只有书名」升级为有原文（2026-11-08，逐句过底本子串）
   // 这 16 条不是泛泛补书史：每一条都对得上引擎已有的一张表或一层判定，且逐格对拍过——
   //   元灵经卷一 24 节气三元局数 == JU_NUMBERS_MAP（24/24）；三元符头 == 引擎定局说明；
@@ -1538,6 +1577,8 @@ export const CARD_CITATIONS = {
   // B9 第二批再加两处互抵的口径：张楠质疑魁罡凭临比墓掌威权，兰台妙选却说凶煞有制反主荣贵。
   'bazi-shensha': { refs: ['smt-shensha', 'dt-nvming-shensha', 'sf-kuigang', 'lt-xiongsha', 'yh-tianyi', 'mlty-shensha', 'wxjj-tianyi', 'xmjg-tianyi'] },
   'bazi-tiaohou': { refs: ['qt-tiaohou', 'zhyy-tiaohou'] },
+  // 2027-01-01：八字健康——调候定体质底色（穷通宝鉴五行总论），旺相休囚死定偏亢与薄弱环节（三命通会卷二）。
+  'bazi-health': { refs: ['qt-tiaohou', 'smt-wangxiang'] },
   // 六亲：星宫同参，落点分别是夫妻（财与喜神）、子女（杀与喜神）、父母（年月宫位）；
   // 珞琭子赋注的四柱定名与三元分层是宫位说的早期出处。
   'bazi-liuqin': { refs: ['smt-liuqin', 'dt-liuqin-fuqi', 'dt-liuqin-zinv', 'dt-liuqin-fumu', 'll-sizhugong', 'yh-liuqin', 'qlmg-liuqin'] },
@@ -1564,20 +1605,26 @@ export const CARD_CITATIONS = {
   // 2026-11-02 复核：维基文库本《紫微斗数全书》卷一是赋文与格局、卷二是安身命例，均无杂曜安星诀；
   // 十二颗杂曜的诀文来自近代通行安星诀的多处并核，按口径只作通行说，不冒充《全书》原文。
   'ziwei-zaoyao': { status: 'general', book: '通行安星诀（中州派讲义 / 安星口诀本）', chapter: '杂曜安星诀', reason: '诀文见多处近代通行辑本且逐颗互核一致，但未定位到古籍单条原文，故不署《全书》' },
+  // 2027-01-01：紫微健康——疾厄宫三步（主星方向→煞星压力类型→五行局底色），总纲引斗数发微论「疾厄逢忌定有尪羸」。
+  'ziwei-health': { refs: ['zw-fawei-jijiu', 'zw-sihua-ji'] },
   // ── 六爻：增删卜易（维基文库本，繁体照录），B8 起再加三本更早的源头
   // B8 之前六爻十三张卡全挂在一本清人书上。《京氏易传》（汉）定八宫世应与飞伏配对，
   // 《火珠林》（宋）定六亲根源与独发乱动，《黄金策》（明）把这一套收成赋文——
   // 现在取用、世应、飞伏、应期四层各有一本比《增删卜易》早的书可对。
   'liuyao-yongshen': { refs: ['zs-yongshen', 'lj-yongshen-youqi', 'hzl-liuqin-genyuan', 'bszz-liuqin', 'bszz-yongshen', 'bszz-pi-zs', 'b13-bszz-gangling'] },
   'liuyao-fushen': { refs: ['zs-fushen', 'lj-fushen-tiba', 'js-ganfei-fufeifu', 'bszz-fushen', 'ylby-feifu', 'ylby-yongshen', 'b13-bszz-feifu'] },
-  'liuyao-wangshuai': { refs: ['zs-yuejian', 'lj-yuejian-richen', 'bszz-sanchuan'] },
+  'liuyao-wangshuai': { refs: ['zs-yuejian', 'lj-yuejian-richen', 'bszz-sanchuan', 'lj-rumu'] },
   // 世应新单列一卡（B8）：位序是京房八宫的硬结构，不再寄在「用神」卡里
-  'liuyao-shiying': { refs: ['lj-shiying-bibi', 'hzl-shiying-women', 'js-shiying-guihun', 'js-bagong-zongang', 'hzl-duifa-luandong', 'bszz-shiying', 'sxzy-shiying'] },
+  'liuyao-shiying': { refs: ['lj-shiying-bibi', 'hzl-shiying-women', 'js-shiying-guihun', 'js-bagong-zongang', 'hzl-duifa-luandong', 'bszz-shiying', 'sxzy-shiying', 'lj-shikong'] },
   'liuyao-yongshen-shuai': { refs: ['zs-richen', 'lj-taiguo-buji', 'bszz-yuanshen'] },
+  // 占病两卡（2027-01-01）：黄金策·病体章是占病总纲原文，通说可直接挂；
+  // 用神之病那套（以用神为立极看各爻不利作用）是贾秉然一家之学，正文在 doc 整理、卡上引黄金策病体作总纲。
+  'liuyao-bingti': { refs: ['hzl-bingti'] },
+  'liuyao-bingzheng': { refs: ['hzl-bingti'] },
   'liuyao-quanggu-shuai': { refs: ['zs-yuejian-zhuli'] },
-  'liuyao-dongbian': { refs: ['zs-dongbian', 'hzl-duifa-luandong'] },
+  'liuyao-dongbian': { refs: ['zs-dongbian', 'hzl-duifa-luandong', 'bszz-huitou-ke'] },
   'liuyao-liushen': { refs: ['zs-liushen', 'lj-shensha-shengke'] },
-  'liuyao-liuhe': { refs: ['zs-liuhe', 'lj-hunyin-liuchong', 'bszz-hechu'] },
+  'liuyao-liuhe': { refs: ['zs-liuhe', 'lj-hunyin-liuchong', 'bszz-hechu', 'lj-donghe'] },
   'liuyao-liuchong': { refs: ['zs-liuchong', 'lj-hunyin-liuchong', 'bszz-hechu'] },
   'liuyao-fanyin': { refs: ['zs-fanyin'] },
   'liuyao-fuyin': { refs: ['zs-fuyin'] },
@@ -1595,7 +1642,7 @@ export const CARD_CITATIONS = {
   'qimen-rumu': { refs: ['qm-rumu', 'mj-rumu', 'mj-shimu'] },
   'qimen-wangshuai': { refs: ['qm-wangshuai'] },
   'qimen-wangshuai-yong': { refs: ['qm-men-gong', 'yl-bamen', 'mj-menpo', 'mj-pozhi'] },
-  'qimen-gan-shengke': { status: 'general', book: '奇门遁甲统宗', chapter: '卷十二·玄机赋（下）', reason: '底本有「奇仪与日干」生克条，未见单列「干与落宫」生克条；干宫取象为通行读法，不拿十神条文冒充' },
+  'qimen-gan-shengke': { status: 'general', book: '奇门遁甲统宗', chapter: '卷十二·玄机赋（下）', reason: '底本有「奇仪与日干」生克条，未见单列「干与落宫」生克条；干宫起卦为通行读法，不拿十神条文冒充' },
   // B14：原为 general（「100 组表非单条原文」）。元灵经卷二「天盘加地盘吉凶」与秘笈总序录到原文后改 refs，
   // 但 refs 只证「先取成象、再与门星神合看」这一层口径与甲丙／乙辛等组的格名异文，不证通行 100 组表全文。
   'qimen-ganying': {

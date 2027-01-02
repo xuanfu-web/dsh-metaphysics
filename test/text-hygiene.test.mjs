@@ -11,10 +11,11 @@ import { ok, eq } from './_harness.mjs';
 import * as Engine from '../engine/index.js';
 
 const NOW = 2026;
+const ASOF = `${NOW}-06-01T12:00`;
 
 // ── 一、未来盘的流年不许出现出生前的年份
 {
-  const r = Engine.compute({ system: 'bazi', datetime: '2099-12-31T23:30', gender: 'female', nowYear: NOW });
+  const r = Engine.compute({ system: 'bazi', datetime: '2099-12-31T23:30', gender: 'female', asOf: ASOF });
   const ln = r.liunian || [];
   ok('未来盘也排得出流年', ln.length > 0, `liunian=${ln.length}`);
   eq('未来盘的流年不早于出生年', ln.filter((l) => l.year < 2099).length, 0);
@@ -25,7 +26,7 @@ const NOW = 2026;
 
 // ── 二、过去盘的流年照常从今年起（别把窗口整体挪走）
 {
-  const r = Engine.compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', nowYear: NOW });
+  const r = Engine.compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', asOf: ASOF });
   eq('常规盘流年仍从今年起', r.liunian[0].year, NOW);
   ok('常规盘虚岁为正', r.liunian.every((l) => l.age > 0));
 }
@@ -41,7 +42,7 @@ const NOW = 2026;
 
 // ── 四、地支关系导语不再连缀双冒号
 {
-  const r = Engine.compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', nowYear: NOW });
+  const r = Engine.compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', asOf: ASOF });
   const it = Engine.interpret(r);
   const all = [(it.lead || ''), ...(it.dimensions || []).map((d) => (d.text || '') + (d.advice || '')), ...(it.sections || []).map((s) => s.text || '')].join('\n');
   eq('正文不出现「」：某某：」这种连缀双冒号', /」：[^。；，\n]{0,8}：/.test(all) ? 1 : 0, 0);
@@ -49,7 +50,7 @@ const NOW = 2026;
 
 // ── 五、流年越过大运就不上纸（1900 年生的盘在 2026 年排到 127 岁，与应期页「不在这张盘的运程里」打脸）
 {
-  const r = Engine.compute({ system: 'bazi', datetime: '1900-01-05T08:00', gender: 'male', nowYear: NOW });
+  const r = Engine.compute({ system: 'bazi', datetime: '1900-01-05T08:00', gender: 'male', asOf: ASOF });
   const it = Engine.interpret(r);
   const text = [(it.lead || ''), ...(it.dimensions || []).map((d) => d.text), ...(it.sections || []).map((s) => s.text || '')].join('\n');
   const ln = (it.tables || []).find((t) => t.key === 'liunian');
@@ -60,7 +61,7 @@ const NOW = 2026;
 
 // ── 六、常规盘的流年表照常在（别把整张表一刀切掉）
 {
-  const r = Engine.compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', nowYear: NOW });
+  const r = Engine.compute({ system: 'bazi', datetime: '1990-05-12T14:30', gender: 'male', asOf: ASOF });
   const it = Engine.interpret(r);
   const ln = (it.tables || []).find((t) => t.key === 'liunian');
   ok('常规盘仍然排流年表', !!(ln && ln.rows.length >= 5), ln ? 'rows=' + ln.rows.length : 'none');
@@ -70,7 +71,7 @@ const NOW = 2026;
 // ── 七、七版正文的「出生」节点按本盘气候说话（原来写死 C01 的「未土助燥」，
 //     16/17 盘照印：寒湿盘一边在骨架写「寒湿」，一边在这一页说「容易上火」）
 function fullRead(datetime, gender = 'male') {
-  const r = Engine.compute({ system: 'bazi', datetime, gender, nowYear: NOW });
+  const r = Engine.compute({ system: 'bazi', datetime, gender, asOf: ASOF });
   return Engine.buildFullRead(r, { editions: 'both' });
 }
 function plateTexts(fr, id) {

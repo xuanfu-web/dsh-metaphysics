@@ -1569,7 +1569,7 @@ function plateCareer(c) {
           { k: '节奏', text: rhythm, plainText: shi >= 0.8 ? '表达和交付就是你的底子，方向定住三年不改，只改方法；频繁换方向，等于把积累清零。' : '节奏偏稳：先把流程和靠谱做成口碑，再谈扩张。' },
         ],
       },
-      { t: 'table', h: '现从事职业 · 结构概率', cols: ['权重', '方向', '形态与理由'], plainCols: ['权重', '方向'], plainRows: jobRows.map((x) => [x[0], x[1]]), rows: jobRows, note: '下面是这张盘最可能落在哪里，按结构概率排，不是判断你现在具体在做什么。哪一条对上，回我一句，后面的推演会更准。', plainNote: '这几条是按这张盘的走势排出来的落点，不是说你此刻正在做哪一份工。哪一条对上，跟我说一声，后面讲得更准。' },
+      { t: 'table', h: '现从事职业 · 结构概率', cols: ['权重', '方向', '形态与理由'], plainCols: ['权重', '方向'], plainRows: jobRows.map((x) => [x[0], x[1]]), rows: jobRows, note: '下面是这张盘最可能落在哪里，按结构概率排，不是判断你现在具体在做什么。哪一条对上，回我一句，后面的推演会更准。', plainNote: '这几条是按这张盘的运势排出来的落点，不是说你此刻正在做哪一份工。哪一条对上，跟我说一声，后面讲得更准。' },
       { t: 'list', h: '不要碰的三种', items: avoid.slice(0, 3).map((x, i) => ({ no: ['一', '二', '三'][i], title: x[0], text: x[1], plainTitle: x[3], plainText: x[2] })), compact: true },
       { t: 'prose', h: '一个明确判断', text: judge, plain: plainJudge },
       evidence([
@@ -1678,7 +1678,7 @@ function plateMarriage(c) {
     ? '配偶星在这张盘上一个字都没有。这不等于没有缘分——线索不落在星位上，得看日支、看后面几段运、看你实际怎么处理关系。'
     : '缘分不缺，质量不差，问题全在「你投入的方式」。';
   const loveCorePlain = c.spouseW < 0.05
-    ? '配偶星在这张盘上不显。缘分本身没被否定——只是这件事的线索不给在星位上，得看日支、看后面几年的走势、看你自己怎么处理。'
+    ? '配偶星在这张盘上不显。缘分本身没被否定——只是这件事的线索不给在星位上，得看日支、看后面几年的运势、看你自己怎么处理。'
     : '缘分不缺，质量不差，问题全在「你投入的方式」。';
   return {
     id: 'marriage', no: 'VIII', kicker: 'UNION', title: loveStory(c).pageTitle,

@@ -38,11 +38,11 @@ a{color:var(--ok)}
 <h1>引文索引</h1>
 <p>每张知识卡都指到一处出处：已定位到原文的，给书名、卷章、原文与链接，并由 CI 核验原文子串；属于通行说或尚未录入的，明确标出，不冒充原文。</p>
 <div class="sum">
-  <div><b>59</b>知识卡</div>
-  <div><b>51</b>已定位原文</div>
+  <div><b>63</b>知识卡</div>
+  <div><b>55</b>已定位原文</div>
   <div><b>7</b>通行说</div>
   <div><b>1</b>待补</div>
-  <div><b>497</b>引文条目</div>
+  <div><b>503</b>引文条目</div>
   <div><b>120</b>穷通格摘句</div>
   <div><b>31/34</b>格局有成格原文</div>
 </div>
@@ -420,7 +420,7 @@ a{color:var(--ok)}
     <td>《紫微斗数全书·卷一·诸星问答论·问化忌星所主若何》</td>
     <td class="quote">如会紫府、昌曲、左右、科权禄，与忌同宫又兼四杀共处，即发财亦不佳，功名亦不成就。</td>
     <td class="plain">吉星与化忌、四杀同处，即使发财也不好，功名难成。</td>
-    <td><span class="chip">ziwei-sihua</span><span class="chip">格局·破·三奇嘉会</span></td>
+    <td><span class="chip">ziwei-sihua</span><span class="chip">ziwei-health</span><span class="chip">格局·破·三奇嘉会</span></td>
     <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">zw-sihua-lu</td>
@@ -498,6 +498,13 @@ a{color:var(--ok)}
     <td class="quote">行限逢乎弱地未必為災，立命會在強宮必能降福。</td>
     <td class="plain">行限走到弱地未必是灾，命宫立在强宫却可能降福——限与命是两层。插件的大限、流年只标宫星事实，不据此扣分。</td>
     <td><span class="chip">ziwei-daxian</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" rel="noreferrer noopener" target="_blank">原文</a></td>
+  </tr><tr>
+    <td class="id">zw-fawei-jijiu</td>
+    <td>《紫微斗数全书·卷一·斗数发微论》</td>
+    <td class="quote">相貌逢凶必帶破相，疾厄逢忌定有尪羸。</td>
+    <td class="plain">相貌宫逢凶星多带破相，疾厄宫逢忌星常有病弱——这是把「忌」落到疾病起卦的总纲。插件把此句接到煞星压力那一层：忌逢煞旺，消耗是突然型的。</td>
+    <td><span class="chip">ziwei-health</span></td>
     <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">zw-fawei-kequ</td>
@@ -644,7 +651,7 @@ a{color:var(--ok)}
     <td>《三命通会·卷二·论五行旺相休囚死并寄》</td>
     <td class="quote">盛德乘时曰旺。如春木旺，旺则生火，火乃木之子，子乘父业，故火相；木用水生，生我者父母，今子嗣得时，登高明显赫之地，而生我者当知退矣，故水休。</td>
     <td class="plain">当令得时叫旺；旺者所生为相，生旺者退为休。旺相休囚死是按四季轮转的相对状态，不是固定标签。</td>
-    <td><span class="chip">bazi-wangxiang</span></td>
+    <td><span class="chip">bazi-wangxiang</span><span class="chip">bazi-health</span></td>
     <td><a href="https://www.diancang.xyz/xuanxuewushu/sanmingtonghui/7531.html" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">smt-shensha</td>
@@ -685,8 +692,8 @@ a{color:var(--ok)}
     <td class="id">qt-tiaohou</td>
     <td>《穷通宝鉴·五行总论》</td>
     <td class="quote">北方阴极而生寒，寒生水。南方阳极而生热，热生火。</td>
-    <td class="plain">五行由方位寒热燥湿而生：北寒生水、南热生火。调候就是先看命局寒暖燥湿，再取能调和的字。</td>
-    <td><span class="chip">bazi-tiaohou</span></td>
+    <td class="plain">五行由方位寒热燥湿而生：北寒生水、南热生火。调候就是先看命局寒暖燥湿，再摇能调和的字。</td>
+    <td><span class="chip">bazi-tiaohou</span><span class="chip">bazi-health</span></td>
     <td><a href="https://www.diancang.xyz/xuanxuewushu/qiongtongbaojian/41024.html" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">qm-yinyang</td>
@@ -706,7 +713,7 @@ a{color:var(--ok)}
     <td class="id">qm-rumu</td>
     <td>《奇门遁甲统宗·卷十一·玄机赋（中）》</td>
     <td class="quote">三奇入墓，闭塞不通，暗昧不振，诸事皆凶。乙阴木长生在午墓于戌，丙火长生在寅墓于戌，故乙丙到乾为墓。丁阴火长生在酉墓于丑，故丁到艮为墓。</td>
-    <td class="plain">按五行墓库判：乙木、丙火墓在戌（乾六宫），丁火墓在丑（艮八宫）。天盘三奇落到自己的墓宫即入墓，取象是收住、藏起来、事情压着不动；问收藏与了结时未必是坏事。</td>
+    <td class="plain">按五行墓库判：乙木、丙火墓在戌（乾六宫），丁火墓在丑（艮八宫）。天盘三奇落到自己的墓宫即入墓，起卦是收住、藏起来、事情压着不动；问收藏与了结时未必是坏事。</td>
     <td><span class="chip">qimen-rumu</span></td>
     <td><a href="https://www.diancang.xyz/xuanxuewushu/qimendunjiatongzong/41073.html" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -776,7 +783,7 @@ a{color:var(--ok)}
     <td class="id">zs-liushen</td>
     <td>《增删卜易·卷一·六神章第十八》</td>
     <td class="quote">諸書無不以靑龍爲吉，白虎爲凶。</td>
-    <td class="plain">旧籍多以青龙为吉、白虎为凶；本章随即用卦例说明六神只是取象的一层，不能只看它断吉凶。</td>
+    <td class="plain">旧籍多以青龙为吉、白虎为凶；本章随即用卦例说明六神只是起卦的一层，不能只看它断吉凶。</td>
     <td><span class="chip">liuyao-liushen</span></td>
     <td><a href="https://zh.wikisource.org/wiki/增刪卜易/18" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -797,7 +804,7 @@ a{color:var(--ok)}
     <td class="id">zs-fanyin</td>
     <td>《增删卜易·卷一·反伏章第二十五》</td>
     <td class="quote">內卦反伏，內則不安。外卦反伏，外則不寧。內外反伏者，內外不寧之象也。</td>
-    <td class="plain">内卦反伏主内不安，外卦反伏主外不宁，内外都反伏则内外不宁；取象是事情反复，成而败、败而成。</td>
+    <td class="plain">内卦反伏主内不安，外卦反伏主外不宁，内外都反伏则内外不宁；起卦是事情反复，成而败、败而成。</td>
     <td><span class="chip">liuyao-fanyin</span></td>
     <td><a href="https://zh.wikisource.org/wiki/增刪卜易/25" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -930,7 +937,7 @@ a{color:var(--ok)}
     <td class="id">lj-shensha-shengke</td>
     <td>《黄金策·一·总断千金赋》</td>
     <td class="quote">是故吉凶神煞之多端，何如生剋制化之一理。</td>
-    <td class="plain">神煞名目再多，也比不过生克制化这一条理——本站把六神只当取象，不当主角，出处在此。</td>
+    <td class="plain">神煞名目再多，也比不过生克制化这一条理——本站把六神只当起卦，不当主角，出处在此。</td>
     <td><span class="chip">liuyao-liushen</span></td>
     <td><a href="https://zh.wikisource.org/wiki/黄金策" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -939,6 +946,13 @@ a{color:var(--ok)}
     <td class="quote">六合則易而且吉，六沖則難而又凶。</td>
     <td class="plain">六合卦好谈成、六冲卦难成——本站的六冲主散、六合主成就这一句的直接出处。</td>
     <td><span class="chip">liuyao-liuhe</span><span class="chip">liuyao-liuchong</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" rel="noreferrer noopener" target="_blank">原文</a></td>
+  </tr><tr>
+    <td class="id">hzl-bingti</td>
+    <td>《黄金策·十一·病体》</td>
+    <td class="quote">先看子孫，最喜生扶拱合；次觀主象，怕逢克害刑沖。世持鬼爻，病縱輕而難愈；身臨福德，勢雖險而堪醫。</td>
+    <td class="plain">占病先看子孙——子孙克官鬼为解神福德，生旺有气则药效。次观主象（病人）：自占以世、代占以应，占夫以官、占妻以财；刑冲克害即受症候折磨。鬼持世纵轻难愈；子孙临用爻则险而可医。</td>
+    <td><span class="chip">liuyao-bingti</span><span class="chip">liuyao-bingzheng</span></td>
     <td><a href="https://zh.wikisource.org/wiki/黄金策" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">js-ganfei-fufeifu</td>
@@ -1501,6 +1515,34 @@ a{color:var(--ok)}
     <td><span class="chip">daliuren-sike</span></td>
     <td><a href="https://www.luckclub.cn/daliuren/003/004/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
+    <td class="id">bszz-huitou-ke</td>
+    <td>《卜筮正宗·第七篇 十八问答附占验》</td>
+    <td class="quote">凡遇回头克者，彻底克尽。原用二神遇之则凶，忌仇二神遇之反吉也。</td>
+    <td class="plain">《十八问答》第二问：动爻化出克本爻的五行叫回头克。用神、原神遇回头克为凶，忌神、仇神遇回头克反吉。引擎按本爻与变爻地支五行判定，再按用神定位归到原、用、忌、仇。</td>
+    <td><span class="chip">liuyao-dongbian</span></td>
+    <td><a href="https://www.luckclub.cn/liuyao/001/011/" rel="noreferrer noopener" target="_blank">原文</a></td>
+  </tr><tr>
+    <td class="id">lj-shikong</td>
+    <td>《黄金策·一·总断千金赋》</td>
+    <td class="quote">世應俱空，人無准實。</td>
+    <td class="plain">世爻与应爻同落旬空：自己这一头与对方那一头都不实，事情缺一个准。引擎只在世应两支都入旬空时标出，不推到「人一定不实」。</td>
+    <td><span class="chip">liuyao-shiying</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" rel="noreferrer noopener" target="_blank">原文</a></td>
+  </tr><tr>
+    <td class="id">lj-rumu</td>
+    <td>《黄金策·一·总断千金赋》</td>
+    <td class="quote">入墓難剋，帶旺匪空。</td>
+    <td class="plain">入墓之爻力量被墓库收着，难起作用；旺相之爻虽空不等于真空。引擎只标用神入日墓、月墓、化墓，另用旺衰层看轻重，不把入墓直接当凶。</td>
+    <td><span class="chip">liuyao-wangshuai</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" rel="noreferrer noopener" target="_blank">原文</a></td>
+  </tr><tr>
+    <td class="id">lj-donghe</td>
+    <td>《黄金策·一·总断千金赋》</td>
+    <td class="quote">動值合而絆住，靜得沖而暗興；</td>
+    <td class="plain">动爻与日辰六合叫合绊，力道被牵住；静爻逢日冲反而暗动。后者引擎已在旺衰层标暗动，本层补前者（只查日合，不并查月合）。</td>
+    <td><span class="chip">liuyao-liuhe</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" rel="noreferrer noopener" target="_blank">原文</a></td>
+  </tr><tr>
     <td class="id">yl-yinyang</td>
     <td>《奇门遁甲元灵经·卷一·阴阳遁》</td>
     <td class="quote">冬至后用阳遁，夏至后用阴遁。</td>
@@ -1539,7 +1581,7 @@ a{color:var(--ok)}
     <td class="id">yl-ganying-jia</td>
     <td>《奇门遁甲元灵经·卷二·天盘加地盘吉凶》</td>
     <td class="quote">天盘甲加地盘甲：虽曰伏吟，然有青龙出土之象，但吉凶不定，惟看门如何。门吉则吉，门凶则凶，大抵不利求财。</td>
-    <td class="plain">十干克应的取象口径：两干相遇先成一个象（这里是青龙出土），吉凶却不定的，要再看门——门吉则吉、门凶则凶。这正是知识卡说的「先取成象，再与门星神合看」「不单独回答事情成不成」。注意甲加甲在通行表里多作伏吟论，元灵经另给「青龙出土」之名，两说不合并。</td>
+    <td class="plain">十干克应的起卦口径：两干相遇先成一个象（这里是青龙出土），吉凶却不定的，要再看门——门吉则吉、门凶则凶。这正是知识卡说的「先取成象，再与门星神合看」「不单独回答事情成不成」。注意甲加甲在通行表里多作伏吟论，元灵经另给「青龙出土」之名，两说不合并。</td>
     <td><span class="chip">qimen-ganying</span></td>
     <td><a href="https://www.luckclub.cn/qimen/005/005/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -1602,7 +1644,7 @@ a{color:var(--ok)}
     <td class="id">mj-ganying</td>
     <td>《奇门遁甲秘笈大全·总序》</td>
     <td class="quote">甲加丙为“青龙反首”，而动作无阻。丙加甲为“飞鸟跌穴”，而运用有成。乙加辛是“青龙逃走”，而财物废坠。辛加乙是“白虎猖狂”，而身体毁伤。</td>
-    <td class="plain">总序里的十干克应格名与取象。格名与引擎多相同而用字有别：总序作「青龙反首」，卷十五与《元灵经》作「青龙返首」，引擎从「返首」；乙加辛「青龙逃走」三处同名，断语却各别（总序「财物废坠」、元灵经「主财失逃亡」、通行表「奴仆拐带，六畜皆伤」）。丙加甲「飞鸟跌穴」与引擎格名同。此条只证格名与取象口径，不证通行 100 组表全文。</td>
+    <td class="plain">总序里的十干克应格名与起卦。格名与引擎多相同而用字有别：总序作「青龙反首」，卷十五与《元灵经》作「青龙返首」，引擎从「返首」；乙加辛「青龙逃走」三处同名，断语却各别（总序「财物废坠」、元灵经「主财失逃亡」、通行表「奴仆拐带，六畜皆伤」）。丙加甲「飞鸟跌穴」与引擎格名同。此条只证格名与起卦口径，不证通行 100 组表全文。</td>
     <td><span class="chip">qimen-ganying</span></td>
     <td><a href="https://www.luckclub.cn/qimen/003/001/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -1721,7 +1763,7 @@ a{color:var(--ok)}
     <td class="id">zw-taiwei-yinzi</td>
     <td>《紫微斗数全书·卷一·太微赋》</td>
     <td class="quote">太陰居子，號曰水澄桂萼，得清要之職，忠諫之材。</td>
-    <td class="plain">太阴在子宫叫水澄桂萼，主清要之职与谏诤之才。它与「月朗天门」（太阴在亥）是两句不同的取象，插件只实现了月朗天门一格。</td>
+    <td class="plain">太阴在子宫叫水澄桂萼，主清要之职与谏诤之才。它与「月朗天门」（太阴在亥）是两句不同的起卦，插件只实现了月朗天门一格。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -1749,7 +1791,7 @@ a{color:var(--ok)}
     <td class="id">zw-fawei-nan-nv</td>
     <td>《紫微斗数全书·卷一·斗数发微论》</td>
     <td class="quote">南斗主限必生男，北斗加臨先得女。</td>
-    <td class="plain">南斗星主限多生男，北斗星加临先得女，属古法取象。本插件不排子一次性别，只保留这一句作为「南北斗分主」的文本凭据。</td>
+    <td class="plain">南斗星主限多生男，北斗星加临先得女，属古法起卦。本插件不排子一次性别，只保留这一句作为「南北斗分主」的文本凭据。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -1973,7 +2015,7 @@ a{color:var(--ok)}
     <td class="id">zw-gusu-wuqian</td>
     <td>《紫微斗数全书·卷一·斗数骨髓赋》</td>
     <td class="quote">武曲闲宫多手艺，贪狼陷地作屠人。</td>
-    <td class="plain">武曲落闲宫多主手艺，贪狼落陷地主屠沽之人。星不得地则转而论技艺，属旧时的职业取象，不作贵贱分等。</td>
+    <td class="plain">武曲落闲宫多主手艺，贪狼落陷地主屠沽之人。星不得地则转而论技艺，属旧时的职业起卦，不作贵贱分等。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -2225,7 +2267,7 @@ a{color:var(--ok)}
     <td class="id">lt-quxiang</td>
     <td>《兰台妙选·上篇》</td>
     <td class="quote">马化龙驹奔凤阙，器业峥嵘，蛇化青龙入天池，功名赫奕。</td>
-    <td class="plain">兰台妙选以生肖与纳音取象成格：午马见辰龙化龙驹、巳蛇见辰化青龙。本站四柱带纳音字段，但没有立这一套取象格，只录原文、不挂卡。</td>
+    <td class="plain">兰台妙选以生肖与纳音起卦成格：午马见辰龙化龙驹、巳蛇见辰化青龙。本站四柱带纳音字段，但没有立这一套起卦格，只录原文、不挂卡。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/bazi/026/001/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -2267,7 +2309,7 @@ a{color:var(--ok)}
     <td class="id">dtcw-yinxian</td>
     <td>《滴天髓阐微·上篇第31章·隐显》</td>
     <td class="quote">吉神太露，起争夺之风；凶物深藏，成养虎之患。</td>
-    <td class="plain">吉神太露易被岁运劫夺、凶物深藏难制化，讲的是透干与藏支的取象。本站通根透干卡只证「地支藏干／天干透出」的结构，没有露藏吉凶的判定层。</td>
+    <td class="plain">吉神太露易被岁运劫夺、凶物深藏难制化，讲的是透干与藏支的起卦。本站通根透干卡只证「地支藏干／天干透出」的结构，没有露藏吉凶的判定层。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/bazi/007/033/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -2715,14 +2757,14 @@ a{color:var(--ok)}
     <td class="id">ym-nayin</td>
     <td>《易冒·易冒卷之一》</td>
     <td class="quote">古纳音但有甲子乙丑属金，丙寅丁卯属火之法，及娄景先生推五行之理作歌，始有海中金炉中火之说。</td>
-    <td class="plain">把纳音「五行所属」与「海中金炉中火」的意象名分成两层、且指后者后出。与八字栏纳音诸条可互校，本站六爻不判纳音，只入库。</td>
+    <td class="plain">把纳音「五行所属」与「海中金炉中火」的意卦名分成两层、且指后者后出。与八字栏纳音诸条可互校，本站六爻不判纳音，只入库。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/liuyao/010/002/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">ym-guidong</td>
     <td>《易冒·易冒卷之六》</td>
     <td class="quote">夫克我为鬼为难，动则难作，所以象像而为祸也。</td>
-    <td class="plain">《易冒》家宅章以官鬼动为祸，并按五行、六神、八宫、十二支逐层取象。本站六神卡只讲「味道不是主角」，不取这一整套取象，只入库。</td>
+    <td class="plain">《易冒》家宅章以官鬼动为祸，并按五行、六神、八宫、十二支逐层起卦。本站六神卡只讲「味道不是主角」，不取这一整套起卦，只入库。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/liuyao/010/007/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -2820,7 +2862,7 @@ a{color:var(--ok)}
     <td class="id">xxf-shuikou</td>
     <td>《雪心赋·第四章：论水法》</td>
     <td class="quote">水口则爱其紧如葫芦喉，抱身则贵其弯如牛角样。</td>
-    <td class="plain">论水法章给的是取象标准（水口要紧、抱身要弯），不是可计算的判据。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。</td>
+    <td class="plain">论水法章给的是起卦标准（水口要紧、抱身要弯），不是可计算的判据。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/dixiang/010/004/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -3030,7 +3072,7 @@ a{color:var(--ok)}
     <td class="id">b13-bs-renxue</td>
     <td>《博山篇·论穴》</td>
     <td class="quote">认穴法，何者真?何者假?山水向是为真，山水背是为假。</td>
-    <td class="plain">《博山篇》论穴章给的真假判据是「山水向背」：朝我为真、背我为假，与《发微论》向背篇同一路取象，两书并列不互代。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。B13 加深批：同一本书的其余章页，不是新书目。</td>
+    <td class="plain">《博山篇》论穴章给的真假判据是「山水向背」：朝我为真、背我为假，与《发微论》向背篇同一路起卦，两书并列不互代。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。B13 加深批：同一本书的其余章页，不是新书目。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/dixiang/001/003/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -3051,7 +3093,7 @@ a{color:var(--ok)}
     <td class="id">b13-bs-shuikou</td>
     <td>《博山篇·论砂》</td>
     <td class="quote">水口之砂，最关利害，交插紧密，龙神斯聚。</td>
-    <td class="plain">同章把水口砂的交插紧密当作气聚条件，走窜顺飞则「真龙必去」；属形势取象，不进引擎。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。</td>
+    <td class="plain">同章把水口砂的交插紧密当作气聚条件，走窜顺飞则「真龙必去」；属形势起卦，不进引擎。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/dixiang/001/004/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -3184,7 +3226,7 @@ a{color:var(--ok)}
     <td class="id">b13-xxf-zhenxue</td>
     <td>《雪心赋·第三章：论山水本源》</td>
     <td class="quote">众山止处是真穴，众水聚处是明堂。</td>
-    <td class="plain">同章给真穴与明堂的位置判据，属形势取象；本仓无点穴层，只入引文库。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。</td>
+    <td class="plain">同章给真穴与明堂的位置判据，属形势起卦；本仓无点穴层，只入引文库。本仓风水只做方位理气（`fengshui` 的命卦 / 玄空），不判形峦、砂水、点穴与宅形吉凶；地相这一栏没有解读层，按 B8 起的口径全部只入引文库、不挂知识卡。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/dixiang/010/003/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -3317,14 +3359,14 @@ a{color:var(--ok)}
     <td class="id">b13-yh-nayin</td>
     <td>《渊海子平·论六十花甲子纳音并注解》</td>
     <td class="quote">夫甲子者，始成干大挠氏，而纳音成之於鬼谷子，象成於东方曼倩子。</td>
-    <td class="plain">《渊海子平》卷一六十甲子纳音并注解，把纳音源流归到鬼谷子、东方朔；本仓四柱有纳音字段但不立取象格，只入库。</td>
+    <td class="plain">《渊海子平》卷一六十甲子纳音并注解，把纳音源流归到鬼谷子、东方朔；本仓四柱有纳音字段但不立起卦格，只入库。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/bazi/001/014/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">b13-yh-lupang</td>
     <td>《渊海子平·论六十花甲子纳音并注解》</td>
     <td class="quote">庚午、辛未路旁土—以未中之木，生午中之旺火</td>
-    <td class="plain">同章逐组解释纳音取名；此页作「路旁土」，B11《卜筮正宗》启蒙节要作「路傍土」，异文两存不补字。纳音取象本仓没有判定层。</td>
+    <td class="plain">同章逐组解释纳音起名；此页作「路旁土」，B11《卜筮正宗》启蒙节要作「路傍土」，异文两存不补字。纳音起卦本仓没有判定层。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/bazi/001/014/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -3429,14 +3471,14 @@ a{color:var(--ok)}
     <td class="id">yc-xingqing</td>
     <td>《易传·说卦传·第七章》</td>
     <td class="quote">乾，健也；坤，顺也；震，动也；巽，入也；坎，陷也；离，丽也；艮，止也；兑，说也。</td>
-    <td class="plain">八卦性情：乾健、坤顺、震动、巽入、坎陷、离丽、艮止、兑说（说即悦）。这是取象的底子，不是生克规则。引擎梅花只按八卦五行（乾兑金、离火、震巽木、坎水、艮坤土）判体用生克，没有把性情做成判定层，故此条只入库。</td>
+    <td class="plain">八卦性情：乾健、坤顺、震动、巽入、坎陷、离丽、艮止、兑说（说即悦）。这是起卦的底子，不是生克规则。引擎梅花只按八卦五行（乾兑金、离火、震巽木、坎水、艮坤土）判体用生克，没有把性情做成判定层，故此条只入库。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/yijing/002/003/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
     <td class="id">yc-leixiang</td>
     <td>《易传·说卦传·第十一章》</td>
     <td class="quote">乾为天、为圜、为君、为父、为玉、为金、为寒、为冰、为大赤、为良马、为瘠马、为驳马、为木果。坤为地、为母、为布、为釜、为吝啬、为均、为子母牛、为大舆、为文、为众、为柄、其於地也为黑。</td>
-    <td class="plain">八卦万物类象的祖本，这里只取乾、坤两段。同章震、巽、坎三段底本有缺字（作「苍□③竹」「矫□⑤」「□④足」等），离、艮、兑三段虽完整但属同一章，不拆成多条。本站六爻与梅花都没有类象查表层，取象只到五行与六亲为止，故只入库。</td>
+    <td class="plain">八卦万物类象的祖本，这里只取乾、坤两段。同章震、巽、坎三段底本有缺字（作「苍□③竹」「矫□⑤」「□④足」等），离、艮、兑三段虽完整但属同一章，不拆成多条。本站六爻与梅花都没有类象查表层，起卦只到五行与六亲为止，故只入库。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/yijing/002/003/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -3457,7 +3499,7 @@ a{color:var(--ok)}
     <td class="id">yc-jixiong</td>
     <td>《易传·系辞上传·第二章》</td>
     <td class="quote">吉凶者，失得之象也。悔吝者，忧虞之象也。变化者，进退之象也。刚柔者，昼夜之象也。六爻之动，三极之道也。</td>
-    <td class="plain">吉凶悔吝各自的取象定义。注意「变化者，进退之象也」说的是卦爻变化的总象，不是六爻「化进神／化退神」那一层——后者讲同五行地支顺次进一步，出处是《增删卜易》进神退神章，两者不可混引。本站没有悔吝判定层，此条只入库。</td>
+    <td class="plain">吉凶悔吝各自的起卦定义。注意「变化者，进退之象也」说的是卦爻变化的总象，不是六爻「化进神／化退神」那一层——后者讲同五行地支顺次进一步，出处是《增删卜易》进神退神章，两者不可混引。本站没有悔吝判定层，此条只入库。</td>
     <td><span class="muted">—</span></td>
     <td><a href="https://www.luckclub.cn/yijing/002/001/" rel="noreferrer noopener" target="_blank">原文</a></td>
   </tr><tr>
@@ -4565,6 +4607,11 @@ a{color:var(--ok)}
     <td><span class="st verified">已定位原文</span></td>
     <td><a href="https://www.diancang.xyz/xuanxuewushu/qiongtongbaojian/41024.html" target="_blank" rel="noreferrer noopener">《穷通宝鉴·五行总论》</a><br><a href="https://www.luckclub.cn/bazi/019/007/" target="_blank" rel="noreferrer noopener">《造化元钥评注·立论特色》</a></td>
   </tr><tr>
+    <td class="id">bazi-health</td>
+    <td>八字</td>
+    <td><span class="st verified">已定位原文</span></td>
+    <td><a href="https://www.diancang.xyz/xuanxuewushu/qiongtongbaojian/41024.html" target="_blank" rel="noreferrer noopener">《穷通宝鉴·五行总论》</a><br><a href="https://www.diancang.xyz/xuanxuewushu/sanmingtonghui/7531.html" target="_blank" rel="noreferrer noopener">《三命通会·卷二·论五行旺相休囚死并寄》</a></td>
+  </tr><tr>
     <td class="id">bazi-suiyun</td>
     <td>八字</td>
     <td><span class="st verified">已定位原文</span></td>
@@ -4690,25 +4737,40 @@ a{color:var(--ok)}
     <td><span class="st general">通行说</span></td>
     <td>通行安星诀（中州派讲义 / 安星口诀本）·杂曜安星诀<div class="muted">诀文见多处近代通行辑本且逐颗互核一致，但未定位到古籍单条原文，故不署《全书》</div></td>
   </tr><tr>
+    <td class="id">ziwei-health</td>
+    <td>紫微</td>
+    <td><span class="st verified">已定位原文</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" target="_blank" rel="noreferrer noopener">《紫微斗数全书·卷一·斗数发微论》</a><br><a href="https://zh.wikisource.org/wiki/紫微斗數全書/卷一" target="_blank" rel="noreferrer noopener">《紫微斗数全书·卷一·诸星问答论·问化忌星所主若何》</a></td>
+  </tr><tr>
     <td class="id">liuyao-yongshen</td>
     <td>六爻</td>
     <td><span class="st verified">已定位原文</span></td>
     <td><a href="https://zh.wikisource.org/wiki/增刪卜易/8" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·用神章第八》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·六亲根源》</a><br><a href="https://www.luckclub.cn/liuyao/001/005/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第一篇 启蒙节要》</a><br><a href="https://www.luckclub.cn/liuyao/001/007/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第三篇 十八论》</a><br><a href="https://www.luckclub.cn/liuyao/001/008/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第四篇 辟诸书之谬》</a><br><a href="https://www.luckclub.cn/liuyao/001/003/" target="_blank" rel="noreferrer noopener">《卜筮正宗·卜筮正宗凡例》</a></td>
   </tr><tr>
+    <td class="id">liuyao-bingti</td>
+    <td>六爻</td>
+    <td><span class="st verified">已定位原文</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·十一·病体》</a></td>
+  </tr><tr>
+    <td class="id">liuyao-bingzheng</td>
+    <td>六爻</td>
+    <td><span class="st verified">已定位原文</span></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·十一·病体》</a></td>
+  </tr><tr>
     <td class="id">liuyao-wangshuai</td>
     <td>六爻</td>
     <td><span class="st verified">已定位原文</span></td>
-    <td><a href="https://zh.wikisource.org/wiki/增刪卜易/16" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·月將章第十六》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a><br><a href="https://www.luckclub.cn/liuyao/001/011/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第七篇 十八问答附占验》</a></td>
+    <td><a href="https://zh.wikisource.org/wiki/增刪卜易/16" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·月將章第十六》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a><br><a href="https://www.luckclub.cn/liuyao/001/011/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第七篇 十八问答附占验》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a></td>
   </tr><tr>
     <td class="id">liuyao-dongbian</td>
     <td>六爻</td>
     <td><span class="st verified">已定位原文</span></td>
-    <td><a href="https://zh.wikisource.org/wiki/增刪卜易/15" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·動變生克沖合章第十五》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·独发乱动》</a></td>
+    <td><a href="https://zh.wikisource.org/wiki/增刪卜易/15" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·動變生克沖合章第十五》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·独发乱动》</a><br><a href="https://www.luckclub.cn/liuyao/001/011/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第七篇 十八问答附占验》</a></td>
   </tr><tr>
     <td class="id">liuyao-shiying</td>
     <td>六爻</td>
     <td><span class="st verified">已定位原文</span></td>
-    <td><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·世应相克》</a><br><a href="https://zh.wikisource.org/wiki/京氏易傳" target="_blank" rel="noreferrer noopener">《京氏易传·卷上·乾下離上·大有》</a><br><a href="https://zh.wikisource.org/wiki/京氏易傳" target="_blank" rel="noreferrer noopener">《京氏易传·卷上·坤下離上·晋（注文）》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·独发乱动》</a><br><a href="https://www.luckclub.cn/liuyao/001/007/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第三篇 十八论》</a><br><a href="https://www.luckclub.cn/liuyao/011/001/" target="_blank" rel="noreferrer noopener">《筮学指要·筮学指要》</a></td>
+    <td><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·世应相克》</a><br><a href="https://zh.wikisource.org/wiki/京氏易傳" target="_blank" rel="noreferrer noopener">《京氏易传·卷上·乾下離上·大有》</a><br><a href="https://zh.wikisource.org/wiki/京氏易傳" target="_blank" rel="noreferrer noopener">《京氏易传·卷上·坤下離上·晋（注文）》</a><br><a href="https://zh.wikisource.org/wiki/火珠林" target="_blank" rel="noreferrer noopener">《火珠林·独发乱动》</a><br><a href="https://www.luckclub.cn/liuyao/001/007/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第三篇 十八论》</a><br><a href="https://www.luckclub.cn/liuyao/011/001/" target="_blank" rel="noreferrer noopener">《筮学指要·筮学指要》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a></td>
   </tr><tr>
     <td class="id">liuyao-fushen</td>
     <td>六爻</td>
@@ -4743,7 +4805,7 @@ a{color:var(--ok)}
     <td class="id">liuyao-liuhe</td>
     <td>六爻</td>
     <td><span class="st verified">已定位原文</span></td>
-    <td><a href="https://zh.wikisource.org/wiki/增刪卜易/19" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·六合章第十九》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·七·婚姻》</a><br><a href="https://www.luckclub.cn/liuyao/001/007/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第三篇 十八论》</a></td>
+    <td><a href="https://zh.wikisource.org/wiki/增刪卜易/19" target="_blank" rel="noreferrer noopener">《增删卜易·卷一·六合章第十九》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·七·婚姻》</a><br><a href="https://www.luckclub.cn/liuyao/001/007/" target="_blank" rel="noreferrer noopener">《卜筮正宗·第三篇 十八论》</a><br><a href="https://zh.wikisource.org/wiki/黄金策" target="_blank" rel="noreferrer noopener">《黄金策·一·总断千金赋》</a></td>
   </tr><tr>
     <td class="id">liuyao-fanyin</td>
     <td>六爻</td>
@@ -4808,7 +4870,7 @@ a{color:var(--ok)}
     <td class="id">qimen-gan-shengke</td>
     <td>奇门</td>
     <td><span class="st general">通行说</span></td>
-    <td>奇门遁甲统宗·卷十二·玄机赋（下）<div class="muted">底本有「奇仪与日干」生克条，未见单列「干与落宫」生克条；干宫取象为通行读法，不拿十神条文冒充</div></td>
+    <td>奇门遁甲统宗·卷十二·玄机赋（下）<div class="muted">底本有「奇仪与日干」生克条，未见单列「干与落宫」生克条；干宫起卦为通行读法，不拿十神条文冒充</div></td>
   </tr><tr>
     <td class="id">tarot-orientation</td>
     <td>塔罗</td>

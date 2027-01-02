@@ -92,6 +92,16 @@ ok(true, '页面加载完成');
   });
   ok(!/公历日期/.test(tarotOut.err) && tarotOut.len > 50, '单页 · 日期空着也能抽塔罗（不拿隐藏字段拦人）',
     tarotOut.err || `${tarotOut.len} 字`);
+  const tarotArtOut = await page.evaluate(() => {
+    const arts = [...document.querySelectorAll('.mp-tt-art')];
+    return {
+      n: arts.length,
+      css: !!document.getElementById('mp-tt-art-css'),
+      bg: arts[0] ? getComputedStyle(arts[0]).backgroundImage.slice(0, 32) : '',
+    };
+  });
+  ok(tarotArtOut.n === 3 && tarotArtOut.css && tarotArtOut.bg.includes('data:image/webp'),
+    '单页 · 塔罗三张牌都带本地牌面与样式', JSON.stringify(tarotArtOut));
 
   // 出盘后的锁定行为：参数锁住，问事层（所问之事 / 询问方向）不跟着锁。
   // 这两件事以前分别写在本页和面板里各一份，现在统一由 panel-kit 的
@@ -596,7 +606,7 @@ for (const t of TABS) {
   await p5.locator('#profwrap button[data-mp-prof="put"]').click();
   await p5.waitForTimeout(300);
   ok((await p5.locator('#profwrap .mp-prof-card').count()) === 1, '单页 · 存入后多出一张档案卡');
-  ok((await p5.locator('#profwrap .mp-prof-tip').innerText()).includes('已存入我的命盘'), '单页 · 存入回执写在这条上', (await p5.locator('#profwrap .mp-prof-tip').innerText()).slice(0, 30));
+  ok((await p5.locator('#profwrap .mp-prof-tip').innerText()).includes('已存入我的盘面'), '单页 · 存入回执写在这条上', (await p5.locator('#profwrap .mp-prof-tip').innerText()).slice(0, 30));
   const stored = await p5.evaluate(() => {
     try { return JSON.parse(localStorage.getItem('dsh-metaphysics/profiles-v1') || '[]'); } catch (e) { return []; }
   });

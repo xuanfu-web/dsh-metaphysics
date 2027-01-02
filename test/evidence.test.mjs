@@ -42,10 +42,10 @@ ok('紫微依据含宫位主星', /官禄|夫妻宫|疾厄宫/.test(zwAll));
 
 // ── ②b 卦象/牌阵类：同样五维都有依据（取象依据 = 卦面/牌面事实）──
 const DIVINATION = [
-  ['六爻', { system: 'liuyao', lines: [7, 8, 9, 6, 7, 8], question: '这件事能成吗' }],
+  ['六爻', { system: 'liuyao', lines: [7, 8, 9, 6, 7, 8], question: '这件事能成吗', direction: 'general' }],
   ['梅花', { system: 'meihua', mode: 'time', datetime: '2026-03-03T08:00' }],
   ['大六壬', { system: 'daliuren', datetime: '2026-10-24T11:43' }],
-  ['塔罗', { system: 'tarot', count: 3, seed: 9, question: '要不要接这份工作' }],
+  ['塔罗', { system: 'tarot', count: 3, seed: 9, question: '要不要接这份工作', direction: 'general' }],
 ];
 for (const [label, args] of DIVINATION) {
   const r = compute({ ...args, withInterpret: true });

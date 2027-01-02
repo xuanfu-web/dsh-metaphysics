@@ -18,7 +18,7 @@ const SYSTEMS = [
   { key: 'almanac', label: '黄历', re: /黄历|老黄历/ },
   { key: 'zeri', label: '择日', re: /择日|挑日子/ },
   { key: 'fengshui', label: '风水', re: /风水/ },
-  { key: 'name', label: '起名', re: /起名|取名/ },
+  { key: 'name', label: '起名', re: /起名|起名/ },
   { key: 'chenggu', label: '称骨', re: /称骨/ },
   { key: 'xiaoliuren', label: '小六壬', re: /小六壬/ },
   { key: 'star', label: '星座', re: /星座/ },

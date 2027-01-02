@@ -25,7 +25,7 @@ ok('trend 分段覆盖到 toAge', t.segments[t.segments.length - 1].endAge >= 60
 ok('trend 逐年点数 = toAge', t.points.length === 60, t.points.length);
 ok('trend 分值在 2–99', t.points.every((p) => p.score >= 2 && p.score <= 99), t.points.slice(0, 3));
 ok('trend K 线高点≥收盘≥低点', t.points.every((p) => p.kline.high >= p.kline.close && p.kline.close >= p.kline.low), t.points[0]);
-ok('trend 走势分段数=分段数+起运前', Array.isArray(t.sparkline) && t.sparkline.length === t.segments.length + 1, t.sparkline);
+ok('trend 运势分段数=分段数+起运前', Array.isArray(t.sparkline) && t.sparkline.length === t.segments.length + 1, t.sparkline);
 ok('trend 关键年最多 3 个', !t.highlights || !t.highlights.best || t.highlights.best.length <= 3, t.highlights);
 
 // 大运分段的轴：points[].age 是虚岁（= 公历年 − 出生年 + 1，与八字流年表同一口径），

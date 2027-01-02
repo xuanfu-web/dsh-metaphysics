@@ -3,7 +3,7 @@
 // 它们以前走 defaultAdapter：方向硬写 mixed、把握硬写 low、条件固定一句
 // 「若条件与盘面对得上」，factors 只有「核心结论/关键条件」两条固定名。
 // 也就是说，这三张盘在结论卡上什么都没说。这里把各自的判断钉死：
-// 大六壬看三传走势与末传落点，梅花看体用生克与变卦，合盘看三项分与合冲计数。
+// 大六壬看三传运势与末传落点，梅花看体用生克与变卦，合盘看三项分与合冲计数。
 import { compute } from '../engine/index.js';
 import { ADAPTERS, FACTOR_WHITELIST, buildEnvelope, chartIdOf, lenCn, validateEnvelope } from '../engine/envelope.js';
 import { ok, eq } from './_harness.mjs';

@@ -23,7 +23,11 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf
 // 版本号不动时，靠 CHANGELOG「未发布」段给页面一份改动说明——
 // 单文件页与桌面 exe 都只有这一处能自证「我这版到底带没带某个修复」。
 const UNRELEASED = unreleasedFromChangelog(path.join(root, 'CHANGELOG.md'));
-const DIR_OPTIONS = DIRECTIONS
+const DIR_OPTIONS = `<option value="" selected>自动（按问题）</option>` + DIRECTIONS
+  .map((d) => `<option value="${d.key}">${d.label}</option>`)
+  .join('');
+// 奇门的方向是定用神的，没有「自动」这一档
+const QDIR_OPTIONS = DIRECTIONS
   .map((d) => `<option value="${d.key}"${d.key === DIRECTION_DEFAULT ? ' selected' : ''}>${d.label}</option>`)
   .join('');
 
@@ -303,7 +307,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .exp .hint{font-size:13px;color:var(--dim)}
 .exp .hint a{color:var(--gold);text-decoration:none;border-bottom:1px dotted currentColor}
 .exp .hint a:hover{border-bottom-style:solid}
-/* 应验标记的提示：自愿、可关，明写在本地。命理是私事，不催、不自动存 */
+/* 应验标记的提示：自愿、可关，明写在本地。玄学是私事，不催、不自动存 */
 .nudge{margin:12px 0 0;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
   color:var(--dim);font-size:13px;line-height:1.75;max-width:56em}
 .nudge b{color:var(--ink);font-weight:600}
@@ -379,7 +383,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
   .mb-o span{font-size:10.5px}
   .mb-btn{flex:1 1 auto;min-height:44px;padding:10px 12px}
   .mb-hint{flex-basis:100%;margin-left:0}
-  /* 两列下把「看示例 / 排盘」并排放：原来写死 grid-column:4 会凭空多出两列 auto 轨道，
+  /* 两列下把「看示例 / 推演」并排放：原来写死 grid-column:4 会凭空多出两列 auto 轨道，
      把前两列挤成 134px，性别、按钮全被压扁 */
   .go,.go.ghost{grid-column:auto;justify-self:stretch;margin-left:0;margin-right:0;width:100%;padding:13px;font-size:16px;min-height:48px;border-radius:8px}
   .go.ghost{grid-column:1}
@@ -427,7 +431,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
   .brand{font-size:15pt}
   .brand small{display:block}
   #out{margin:0}
-  /* 交互件一律不印：验前事、反推时辰、追问框、桥接按钮、反馈区、卦例库入口 */
+  /* 交互件一律不印：验前事、反推时辰、追问框、桥接按钮、反馈区、象例库入口 */
   .askbox,.mp-verify,.mp-rect,.mp-bridge,.mp-fb,.mp-cases-layer,.mp-hist,.nudge,.mp-bar{display:none!important}
   /* 盘面与解读卡允许跨页：整卡 avoid 时，比一页还高的卡会被顶到下一页，前面留一整页白。
      真正要守住的是「表格行、图片、表头包装不被撕开」，由下面 table/tr 那两条管。 */
@@ -483,6 +487,8 @@ function page() {
   const ui = fs.readFileSync(path.join(root, 'src', 'web-ui.js'), 'utf8');
   const core = fs.readFileSync(path.join(root, 'src', 'core.js'), 'utf8');
   const kit = stripKitCssSource(fs.readFileSync(path.join(root, 'src', 'panel-kit.js'), 'utf8'));
+  // 塔罗牌面图集：单文件页同样走 data URI 内联，不额外发请求，也不依赖旁边放图片目录。
+  const tarotArt = fs.readFileSync(path.join(root, 'src', 'tarot-art.js'), 'utf8');
   // 结果拼接的唯一入口：与宿主面板（tools/build-client.mjs 的 assembleEntry）共用同一份
   const compose = fs.readFileSync(path.join(root, 'src', 'compose.js'), 'utf8');
   // 精装排版导出：只进单文件页（宿主面板不印整本报告），自带样式与打印分页
@@ -508,7 +514,7 @@ function page() {
      会把整页颜色反过来，深色底上的浅色卡片被翻成白块、字也跟着没了——看起来就像"点完变白了一片"。 -->
 <meta name="color-scheme" content="light dark">
 <title>烛微命盘 · 八字 紫微 六爻 奇门 大六壬 | 本地计算，每步有据可查</title>
-<meta name="description" content="八套命理体系装进一个页面：八字、紫微斗数、六爻纳甲、梅花易数、大六壬、奇门遁甲、合盘、塔罗。全部本地计算、不联网；结果可复现，口径差异逐字可查。">
+<meta name="description" content="八套玄学体系装进一个页面：八字、紫微斗数、六爻纳甲、梅花易数、大六壬、奇门遁甲、合盘、塔罗。全部本地计算、不联网；结果可复现，口径差异逐字可查。">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#12110d" media="(prefers-color-scheme:dark)">
 <meta property="og:type" content="website">
@@ -708,7 +714,7 @@ header{gap:15px;margin-bottom:22px;padding-bottom:16px}
     </div>
   </header>
 
-  <!-- 我的命盘（本机档案）：卡片列表 + 存入条，渲染与存储都取自 panel-kit，
+  <!-- 我的盘面（本机档案）：卡片列表 + 存入条，渲染与存储都取自 panel-kit，
        样式在 PP.CSS 里；放在入口之上——回来第一件事通常是接着排上次那个人。 -->
   <div id="profwrap"></div>
   <div class="cur-chart" id="cur-chart" hidden></div>
@@ -731,7 +737,7 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
   </section>
 
   <div class="bar">
-    <!-- 初始值是「命盘类（紫微/八字）」的示例默认：出生时间必然是过去，不取当前时刻。
+    <!-- 初始值是「盘面类（紫微/八字）」的示例默认：出生时间必然是过去，不取当前时刻。
          切到六爻/梅花/六壬等起卦类 tab 时，web-ui.js 会自动把这两个框换成你的本机当前时刻。 -->
     <!-- 出生信息是全站唯一的一份：八字、紫微、合盘、人生K线、风水、起名读的是同一组值。
          写明「会同步」，而不是等用户发现两个体系排出来不是同一个人。 -->
@@ -805,7 +811,7 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
         </details>
       </fieldset>
       <label class="field">晚子时<select id="qlatezi"><option value="same-day">23:00 后归当日</option><option value="next-day">23:00 后归次日</option></select></label>
-      <label class="field">询问方向（定用神）<select id="qdir">${DIR_OPTIONS}</select></label>
+      <label class="field">询问方向（定用神）<select id="qdir">${QDIR_OPTIONS}</select></label>
     </div>
     <div class="grp" id="for-meihua" style="display:none">
       <div class="field">起卦方式
@@ -829,8 +835,8 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
       <label class="field" id="for-direction">询问方向
         <select id="direction" class="mp-askfree">${DIR_OPTIONS}</select>
       </label>
-      <!-- 塔罗牌阵：仅塔罗 tab 显示（张数由牌阵定，命名牌阵见 engine/tarot.js SPREAD_DEFS） -->
-      <label class="field" id="for-count" style="display:none">牌阵
+      <!-- 塔罗牌组：仅塔罗 tab 显示（张数由牌组定，命名牌组见 engine/tarot.js SPREAD_DEFS） -->
+      <label class="field" id="for-count" style="display:none">牌组
         <select id="tcount">
           <option value="one">1 张 · 单张指引</option>
           <option value="three" selected>3 张 · 过去现在未来</option>
@@ -898,7 +904,7 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
       <div id="qk-fengshui" style="display:none">
         <div class="field">看什么
           <div class="seg" id="fsmode">
-            <button data-mode="natal" class="on">命卦</button>
+            <button data-mode="natal" class="on">个人方位</button>
             <button data-mode="advise">门主灶</button>
             <button data-mode="xuankong">玄空</button>
           </div>
@@ -906,7 +912,7 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
         <label class="field" id="fs-advise" style="display:none">坐山<input id="sitting" placeholder="如 子 / 乾" value="子"></label>
         <label class="field" id="fs-advise2" style="display:none">朝向<input id="facing" placeholder="如 午 / 巽" value="午"></label>
         <label class="field" id="fs-period" style="display:none">运（1–9）<input id="fsperiod" type="number" min="1" max="9" value="9"></label>
-        <label class="field" id="fs-offset" style="display:none">兼向度数<input id="fsoffset" type="number" min="-7.5" max="7.5" step="0.5" placeholder="0 = 正向；±4.5 以上用替卦"></label>
+        <label class="field" id="fs-offset" style="display:none">兼向度数<input id="fsoffset" type="number" min="-7.5" max="7.5" step="0.5" placeholder="0 = 正向；±4.5 以上用替象"></label>
         <label class="field" id="fs-date" style="display:none">飞星日期<input id="fsdate" type="text" inputmode="numeric" autocomplete="off" placeholder="年-月-日，如 2026-11-03"></label>
         <label class="field" id="fs-time" style="display:none">时刻<input id="fstime" type="time" value="12:00"></label>
       </div>
@@ -965,7 +971,7 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
       <button id="clear" class="go ghost" title="清掉现在填的条件与结果，回到初始状态">清空</button>
       <button id="edit" class="go ghost" hidden title="出盘后想改条件，点这里解锁输入区">修改参数</button>
     </span>
-    <button id="go" class="go">排盘</button>
+    <button id="go" class="go">推演</button>
   </div>
 
   <div class="tip" id="tip"></div>
@@ -976,15 +982,15 @@ ${g.items.map((it) => `          <button type="button" class="tool${it.wide ? ' 
     <h2 id="method-h">方法与验证</h2>
     <p class="note">这个页面只做一件事：把「结论是怎么来的、验证到什么程度」交代清楚。</p>
     <h3>八套体系，全部本地计算</h3>
-    <ul><li>八字（四柱 · 藏干 · 十神 · 神煞 · 大运流年 · 格局用神）</li><li>紫微斗数（安星 · 四化 · 大限 · 流年/流月/流日/流时）</li><li>六爻纳甲（装卦 · 六亲 · 六神 · 世应 · 变卦 · 旬空）</li><li>梅花易数 · 大六壬 · 奇门遁甲 · 合盘 · 塔罗</li></ul>
+    <ul><li>八字（四柱 · 藏干 · 十神 · 神煞 · 大运流年 · 格局用神）</li><li>紫微斗数（安星 · 四化 · 大限 · 流年/流月/流日/流时）</li><li>六爻纳甲（装象 · 六亲 · 六神 · 世应 · 变卦 · 旬空）</li><li>梅花易数 · 大六壬 · 奇门遁甲 · 合盘 · 塔罗</li></ul>
     <h3>对拍：把典籍当期望值</h3>
-    <ul><li>六爻：京房八宫卦序与世应，64 卦全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>卦例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静卦），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 卦 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
+    <ul><li>六爻：京房八宫卦序与世应，64 象全表；旬空六旬表</li><li>六壬：日干寄宫、中气换将；紫微：纳音定五行局、紫微天府相照</li><li>象例：《增删卜易》9 条 +《卜筮正宗》128 条（93 成对 + 35 静象），核本变卦 / 动爻数 / 卦宫 / 缺爻 / 旬空</li><li>奇门：20 个时辰 × 9 宫，核四柱 / 局数 / 值符 / 值使 / 星门神 / 天盘干</li><li>第三方独立实现：紫微 42 盘 × iztro、六爻 64 象 × liuyao、奇门 36 时辰 × kinqimen，逐项列在<a href="verification.html">公开对拍报告</a>里；大六壬、小六壬没有可用的第三方实现，不写「已对拍」</li></ul>
     <h3>工程验证</h3>
     <ul><li>测试：${TEST_FILES} 个测试文件 / ${TEST_ASSERTS} 条断言；七道闸（回归 · 断言基线 · 测试可失败自检 · HTML 注入面 · 工程约定 · 产物宿主形态 · 随机扫射）</li><li>可复现：seed / asOf 显式；同一输入同一输出</li><li>口径：晚子时、真太阳时、奇门三流派、闰月归月都可切换，并有字段级差异对照</li></ul>
     ${methodBlockHtml(UNRELEASED)}
     <h3>已知边界（不猜）</h3>
-    <ul><li>六爻应期（具体哪天应验）不做；卦例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
-    <p class="note">内容用于传统文化学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
+    <ul><li>六爻应期（具体哪天应验）不做；象例只录动爻个数，不录爻位</li><li>财富/健康只给结构判断与档位，不给金额区间、不作诊断</li><li>紫微飞星已做「单一支化逐宫追到成环」与「三方四正 16 条按落宫归堆」，但都未叠大限流年四化、不折吉凶；大六壬、小六壬没有可用的第三方实现，只由典籍条文与规则级单测覆盖</li></ul>
+    <p class="note">内容用于玄学学习与自我探索，不构成医疗、投资、法律或人事决策依据。</p>
     <button id="method-close" class="go" style="margin-top:12px">收起</button>
   </section>
   <div class="no-print" style="text-align:center;margin:18px 0 30px"><button id="method-open" style="background:none;border:none;color:var(--dim);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer">方法与验证</button></div>
@@ -1001,6 +1007,7 @@ ${core}
 </script>
 <script>
 ${kit}
+${tarotArt}
 ${compose}
 ${report}
 ${fullView}
@@ -1012,7 +1019,7 @@ ${ui}
 </script>
 <script>
 // 加载占位：上面四个脚本同步执行完，说明引擎已装配、界面已挂上，遮罩可以退了。
-// 只做「别让人对着白屏」这一件事，不参与任何排盘逻辑；出错也兜底退掉。
+// 只做「别让人对着白屏」这一件事，不参与任何推演逻辑；出错也兜底退掉。
 (function () {
   var b = document.getElementById("mp-boot");
   if (!b) return;
@@ -1070,7 +1077,6 @@ export { page };
   }
 }
 }
-
 
 
 

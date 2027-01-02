@@ -73,7 +73,7 @@ const withKnow = (it.dimensions || []).filter((d) => Array.isArray(d.knowledge) 
 ok('八字：维度挂上知识条目', withKnow.length >= 3, `${withKnow.length} 个维度有知识`);
 ok('八字：知识条目带出处', withKnow.every((d) => d.knowledge.every((k) => k.source && k.statusLabel)), '缺出处或标签');
 ok('八字：有条目计数', it.knowledgeCount > 0, String(it.knowledgeCount));
-ok('八字：文末有可信度声明', (it.sections || []).some((s) => s.label === '这套规则有多稳'), '缺「这套规则有多稳」');
+ok('八字：文末有这套规则有多稳', (it.sections || []).some((s) => s.label === '这套规则有多稳'), '缺「这套规则有多稳」');
 ok('八字：caveats 数组存在', Array.isArray(it.caveats) && it.caveats.length > 0, `${it.caveats && it.caveats.length}`);
 
 // 0.59.0 起：分歧要分组——用户先要知道「我这盘有几处是取派分歧」，
@@ -81,7 +81,7 @@ ok('八字：caveats 数组存在', Array.isArray(it.caveats) && it.caveats.leng
 {
   const cav = (it.sections || []).find((s) => s.key === 'caveats');
   const cavText = cav ? cav.text : '';
-  ok('分歧按「本盘涉及」分组', /本盘涉及 \d+ 处|本盘未踩到/.test(cavText), cavText.slice(0, 80));
+  ok('分歧按「本盘涉及」分组', /本盘涉及 \d+ 处不同说法|本盘未涉及下面这些分歧/.test(cavText), cavText.slice(0, 80));
   // 标了「本盘涉及」的，必须真在这张盘的知识卡里出现过，不能虚标
   const head = cavText.split('本体系另有')[0] || '';
   const shownGists = new Set((it.dimensions || []).flatMap((d) => (d.knowledge || []).map((k) => k.gist.trim())));

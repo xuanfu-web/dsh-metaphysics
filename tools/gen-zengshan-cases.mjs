@@ -6,7 +6,7 @@
 //   用户手里没有卦例不影响这件事，凭空编样本才是真问题。
 //
 // 收录标准（四条全过才收，任何一条不过都写进 excluded 并附理由）：
-//   1. 起式能定位「X月Y日占某事」，月建、日辰齐全；
+//   1. 起课能定位「X月Y日占某事」，月建、日辰齐全；
 //   2. 卦体六爻能按行解析出六亲+地支+阴阳+动静；
 //   3. 解析出的六爻与引擎纳甲（六亲/地支）逐爻完全一致——这一条同时充当解析正确性校验，
 //      因为纳甲+六亲由卦宫五行唯一决定，六爻全对基本等于卦没错；
@@ -147,7 +147,7 @@ if (!text) throw new Error('底本里没有《增删卜易》全文，先跑 too
 const stars = [...text.matchAll(new RegExp(startRe.source, 'g'))];
 const cases = [];
 const excluded = [];
-const stats = { 起式: stars.length, 卦体不全: 0, 纳甲不符: 0, 无用神: 0, 用神落位: 0, 无应验: 0, 变卦不符: 0 };
+const stats = { 起课: stars.length, 卦体不全: 0, 纳甲不符: 0, 无用神: 0, 用神落位: 0, 无应验: 0, 变卦不符: 0 };
 
 for (let i = 0; i < stars.length; i++) {
   const m = stars[i];
@@ -264,5 +264,5 @@ const out = {
 };
 
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n', 'utf8');
-console.log(`起式 ${stats.起式}｜收录 ${cases.length}｜排除 ${excluded.length}`);
+console.log(`起课 ${stats.起课}｜收录 ${cases.length}｜排除 ${excluded.length}`);
 console.log(JSON.stringify(stats, null, 0));

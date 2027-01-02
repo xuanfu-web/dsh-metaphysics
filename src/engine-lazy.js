@@ -3,7 +3,7 @@
 const Engine = {};
 Engine.DIRECTIONS = __MP_DIRECTIONS__;
 Engine.compute = () => {
-  throw new Error('命理引擎尚未加载');
+  throw new Error('玄学引擎尚未加载');
 };
 const MP_ENGINE_CACHE = Object.create(null);
 // 在途请求：同一分块的并发调用共享这一次取块，否则首屏连点两个体系会各下载一份同样的块
@@ -11,7 +11,7 @@ const MP_ENGINE_FETCH = Object.create(null);
 
 function mpChunkOf(tab) {
   // 兜底用 chart：它是命盘类四 tab（八字/紫微/合盘/趋势）共用的那块，
-  // 未知 tab 落到它至少能排命盘，不会取到一个不存在的文件名。
+  // 未知 tab 落到它至少能推演面，不会取到一个不存在的文件名。
   return __MP_CHUNKS__[tab] || __MP_CHUNKS__.bazi || 'client.chart.js';
 }
 
@@ -32,7 +32,7 @@ function __mpEnsureTier(tier) {
     MP_SHARED_FETCH_TIER[tier] = require.async(`./${file}`)
       .then(() => {
         const ready = globalThis.__MP_SHARED_READY__;
-        if (!ready || ready[tier] !== true) throw new Error(`命理引擎共享分块 ${file} 未注册`);
+        if (!ready || ready[tier] !== true) throw new Error(`玄学引擎共享分块 ${file} 未注册`);
         MP_SHARED_TIERS[tier] = true;
       })
       // 失败要清掉在途记录：一次网络抖动不该把后续所有 tab 都钉死在失败上
@@ -68,7 +68,7 @@ async function __mpEnsureEngine(tab) {
       pending = require.async(`./${chunk}`).then((mod) => {
         const loaded = mod && (mod.Engine || mod.default);
         if (!loaded || typeof loaded.compute !== 'function') {
-          throw new Error(`命理引擎分块 ${chunk} 未返回 Engine`);
+          throw new Error(`玄学引擎分块 ${chunk} 未返回 Engine`);
         }
         MP_ENGINE_CACHE[chunk] = loaded;
         return loaded;

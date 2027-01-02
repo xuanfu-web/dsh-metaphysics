@@ -53,8 +53,8 @@ for (const [name, args] of Object.entries(ASK_CASES)) {
   ok(it.dimensions[0].text.includes(QUESTION) && it.dimensions[0].text.includes('事业'),
     `${name}：聚焦维度正文点明问题与方向`);
   ok(it.lead.includes(QUESTION), `${name}：引语回显所问之事`);
-  ok(it.dimensions.length === 5 && it.dimensions.map((d) => d.key).sort().join() === ORDER.slice().sort().join(),
-    `${name}：五维度不增不减，只是换了顺序`);
+  ok(it.dimensions.length === 1 && it.dimensions[0].key === 'career',
+    `${name}：选明确方向后只保留相关维度`);
   ok(!/一定|必然|注定|肯定会|绝对/.test(it.dimensions.map((d) => d.text + d.advice).join('')),
     `${name}：聚焦后仍无绝对化表述`);
 }
@@ -120,8 +120,8 @@ ok(html.includes('placeholder="用一句话描述所问之事，例如：今年�
 ok(/<select id="direction"[^>]*mp-askfree[^>]*>/.test(html), '产物含询问方向下拉（带问事层标记类）');
 // 奇门另有 id="qdir" 的方向下拉（定用神），这里只数 #direction 自己的选项
 const dirBlock = (html.match(/<select id="direction"[^>]*>([\s\S]*?)<\/select>/) || [])[1] || '';
-ok((dirBlock.match(/<option value="/g) || []).length === 7, '下拉含 7 个方向选项');
-ok(/<option value="general" selected/.test(html), '默认选中「综合」');
+ok((dirBlock.match(/<option value="/g) || []).length === 8, '下拉含「自动」加 7 个方向选项');
+ok(/<option value="" selected>自动/.test(dirBlock), '默认选中「自动（按问题）」');
 ok(html.includes('id="for-ask"'), '问事字段组存在');
 ok(html.includes('请先填写「所问之事」'), '含必填校验提示文案');
 ok(html.includes('所问之事（必填）'), '问题框标注必填');

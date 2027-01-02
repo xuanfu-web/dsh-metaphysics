@@ -48,9 +48,11 @@ ok('八字：正文里没有残留方法段', bazi.secs.filter((s) => s.kind !==
 
 const liuyao = built.find((b) => b.tag === 'liuyao');
 ok('六爻：经文原文留在正文（用户会主动找）', liuyao.secs.some((s) => s.key === 'jingText' && s.kind === 'text'));
-const liuyaoBody = liuyao.secs.filter((s) => s.kind !== 'method').reduce((n, s) => n + String(s.text || '').length, 0);
-const liuyaoMethod = liuyao.secs.filter((s) => s.kind === 'method').reduce((n, s) => n + String(s.text || '').length, 0);
-ok('六爻：方法层字数超过正文', liuyaoMethod > 0 && liuyaoBody < liuyaoMethod, `正文 ${liuyaoBody} / 方法 ${liuyaoMethod}`);
+// 六爻正文新增《卜筮正宗》规则段后已不比方法层短；折叠场景改用方法层更重的大六壬。
+const daliuren = built.find((b) => b.tag === 'daliuren');
+const daliurenBody = daliuren.secs.filter((s) => s.kind !== 'method').reduce((n, s) => n + String(s.text || '').length, 0);
+const daliurenMethod = daliuren.secs.filter((s) => s.kind === 'method').reduce((n, s) => n + String(s.text || '').length, 0);
+ok('大六壬：方法层字数超过正文', daliurenMethod > 0 && daliurenBody < daliurenMethod, `正文 ${daliurenBody} / 方法 ${daliurenMethod}`);
 
 // ── 2. 渲染侧：一处折叠区、正文不出出处卡 ───────────────────
 const kitSrc = fs.readFileSync(path.join(root, 'src', 'panel-kit.js'), 'utf8');

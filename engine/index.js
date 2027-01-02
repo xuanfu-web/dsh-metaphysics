@@ -1,6 +1,8 @@
 // 统一入口：解析参数、分派到各体系、生成可读摘要
 import { buildBazi } from './bazi.js';
 import { buildLiuyao, tossLines, bodyLabels, yongshenOf, yongshenStrength, fushenAccess, hexagramStrength, jinTuiPower, yingqiWindow } from './liuyao.js';
+import { yingqiPredict } from './yingqi.js';
+import { bushiZhengzongRules } from './liuyao-bushizhengzong.js';
 import { buildZiwei, BRIGHTNESS, flowOf, asOfParts, ZIWEI_SCHOOL_DEFAULTS } from './ziwei.js';
 import { drawTarot, SPREAD_KEYS } from './tarot.js';
 import { buildMeihua } from './meihua.js';
@@ -16,6 +18,7 @@ import { encodeHandle, decodeHandle, resolveHandle, pruneForeignKeys, ownedKeys 
 import { askLink, parseAskLink, formOf, restNote, askPackages } from './bridge.js';
 import { parseRevision, displayValue } from './revise.js';
 import { interpret, DIRECTIONS, DIRECTION_DEFAULT, baguaSections } from './interpret.js';
+import { effectiveDirection } from './ask-focus.js';
 import { followup, askPrompt } from './followup.js';
 import { crossCheck, crossText, crossSection } from './crosscheck.js';
 import { pastSignals, verifyFit } from './verify.js';
@@ -893,7 +896,7 @@ export function compute(input = {}) {
     && ['liuyao', 'meihua', 'daliuren', 'qimen', 'tarot', 'xiaoliuren', 'guanyin'].includes(r.system)) {
     r.question = args.question.trim();
   }
-  // 顶部那段「人话总结」：命盘两类 + 问事五类 + 合盘 + 走势，都由 plainSummary 决定给不给。
+  // 顶部那段「人话总结」：命盘两类 + 问事五类 + 合盘 + 运势，都由 plainSummary 决定给不给。
   // 数据不够时它返回 null，不动 r.brief；生成失败只记 briefError，绝不因此拖垮排盘。
   if (r) {
     try {
@@ -952,7 +955,7 @@ ${r.summary}`;
   const ignoresClock = r && r.system === 'meihua' && args.mode === 'number';
   const datetimeDateOnly = typeof args.datetime === 'string' && args.datetime.trim() !== ''
     && !/[T\s]\d{1,2}:\d{1,2}/.test(args.datetime.trim());
-  // name 还支持 year/month/day(+hour/minute) 分开给生辰：只给年月日时，
+  // name 还支持 year/month/day(+hour/minute) 分开给八字：只给年月日时，
   // buildName 内部同样按 00:00 占位，不能因为没走 datetime 就绕过这句提示。
   const nameDateOnly = r && r.system === 'name' && !(typeof args.datetime === 'string' && args.datetime.trim())
     && Number.isInteger(args.year) && Number.isInteger(args.month) && Number.isInteger(args.day)
@@ -981,7 +984,7 @@ ${r.summary}`;
   if (args.withInterpret) {
     r.interpret = interpret(r, {
       question: typeof args.question === 'string' ? args.question : '',
-      direction: typeof args.direction === 'string' ? args.direction : 'general',
+      direction: typeof args.direction === 'string' ? args.direction : '',
     });
     // 档位只改「回给模型的文本」，不改解析对象：面板拿到的仍是完整的 interpret。
     // 键名不用 detail / tier：合盘结果里 r.detail 是详批对象、流年行里 r.tier 是档位，都会撞。
@@ -1143,10 +1146,19 @@ export function interpretText(i, detail) {
     out.push(`${d.label}：${plain}${d.text}${d.advice ? `　建议：${d.advice}` : ''}${evidence}${know}`);
   }
   const secs = i.sections || [];
-  const longSecs = compact ? secs.filter((s) => String(s.text || '').length > LONG_SECTION) : [];
-  for (const s of secs) {
+  // 方法类段落（口径分歧、量化口径、复核清单、未纳入、出处与分歧）回答的是「这结论可靠吗」
+  // 而不是「我该怎么办」——正文里逐段展开，读盘就被方法论淹没。纯文本没有折叠区，
+  // 这里把它们从正文抽出来、按原顺序统一收进文末一个「方法与出处」块，正文只留一句指针：
+  // 与面板折叠区同一套判定（kind:'method'），一处改、两处同生效，不删任何内容。
+  const bodySecs = secs.filter((s) => s.kind !== 'method');
+  const methodSecs = secs.filter((s) => s.kind === 'method');
+  const longSecs = compact ? bodySecs.filter((s) => String(s.text || '').length > LONG_SECTION) : [];
+  for (const s of bodySecs) {
     if (compact && String(s.text || '').length > LONG_SECTION) continue;
     out.push(`${s.label}：${s.text}`);
+  }
+  if (methodSecs.length) {
+    out.push(`【方法与出处】${methodSecs.map((s) => `${s.label}：${s.text}`).join('\n')}`);
   }
   if (longSecs.length) out.push(`（另有 ${longSecs.length} 节长论述未展开：${longSecs.map((s) => s.label).join('、')}。需要原文与出处时传 detail:"full"）`);
   // 三张表：大运 / 流年 / 触发事件（纯文本对齐，工具输出也能直接读）
@@ -1684,7 +1696,7 @@ function computeRaw(args = {}) {
       throw fail((e && e.code) || 'E_LINES', e && e.message ? e.message : e);
     }
     // 用神挂在结果上：摘要、面板、解析三层读同一份，避免各自取一次走散
-    const ug = yongshenOf(result, { direction: args.direction, gender: args.gender });
+    const ug = yongshenOf(result, { direction: effectiveDirection(args.direction, args.question), gender: args.gender });
     if (ug.liuqin) result.useGod = ug;
     // 月建按节气换月、与八字同源：从同一个 snapshot 取月支，取不到就只按日辰算
     let monthBranch = null;
@@ -1708,10 +1720,34 @@ function computeRaw(args = {}) {
       // 伏神出伏条件：飞伏生克叠月建日辰，只判条件、不出应期
       const chufu = fushenAccess(result, ug, { monthBranch, dayBranch: result.dayGanZhi.branch });
       if (chufu) result.fushenAccess = chufu;
-      // 应期线索：只列逢值/逢冲/逢合与旬空的出空/冲空，再给快慢方向，不换算日期
+      // 应期线索：静爻列逢值/逢冲，动爻列逢值/逢合，旬空另标出空/冲空，再给快慢方向，不换算日期
       const yq = yingqiWindow(result, ug, { monthBranch });
-      if (yq) result.yingqi = yq;
+      if (yq) {
+        // 《增删卜易·应期总注》十九条：只对上卦的用神逐支展开，伏神不出细则
+        if (Array.isArray(ug.found) && ug.found.length) {
+          const groups = [];
+          for (const it of ug.found) {
+            const pd = yingqiPredict(result, it, { monthBranch, dayBranch: result.dayGanZhi.branch });
+            if (pd && Array.isArray(pd.rules) && pd.rules.length) {
+              groups.push({
+                position: it.position,
+                branch: it.branch,
+                primary: pd.primary ? { id: pd.primary.id, label: pd.primary.label, branches: pd.primary.branches } : null,
+                rules: pd.rules.map((x) => ({ id: x.id, label: x.label, branches: x.branches })),
+              });
+            }
+          }
+          if (groups.length) {
+            yq.rules = groups;
+            yq.ruleLabels = [...new Set(groups.flatMap((g) => g.rules.map((x) => `${x.label}${x.branches.join('/')}`)))];
+          }
+        }
+        result.yingqi = yq;
+      }
     }
+    // 《卜筮正宗》可逐项核对的几条：回头生克、卦回头克、世应俱空、动爻逢日合、用神入墓
+    const bszz = bushiZhengzongRules(result, ug, { monthBranch, dayBranch: result.dayGanZhi.branch });
+    if (bszz.signals.length) result.bushizhengzong = bszz;
     if (args.seed !== undefined && args.seed !== null && args.seed !== '') result.seed = Number(args.seed);
     return { ...result, ...(asOf ? { asOf } : {}), ...(dstInfo ? { dst: dstInfo } : {}), summary: liuyaoText(result) };
   }
@@ -1994,7 +2030,7 @@ function computeRaw(args = {}) {
       surnameStrokes: args.surnameStrokes && typeof args.surnameStrokes === 'object' ? args.surnameStrokes : undefined,
       ...birth,
       ...(args.gender === 'male' || args.gender === 'female' ? { gender: args.gender } : {}),
-      // 这些校正项与生辰来源无关：用数字年月日传入时同样要送到排盘层。
+      // 这些校正项与八字来源无关：用数字年月日传入时同样要送到排盘层。
       lateZi: bool(args.lateZi, true),
       trueSolar: bool(args.trueSolar, true),
       dst: bool(args.dst, true),
@@ -2345,7 +2381,7 @@ function trendText(r) {
     `【人生 K 线】${r.meta.birth}　${r.meta.gender}　日主 ${dmText}　旺衰 ${s.level}（${s.score}）`,
     r.meta.boundaryNote ? `※ ${r.meta.boundaryNote}` : '',
     `【大运分段】${r.segments.map((g) => `${g.ganZhi} ${g.startAge}-${g.endAge}岁`).join('　')}`,
-    `【走势】${Array.isArray(r.sparkline) ? r.sparkline.join('　') : r.sparkline}`,
+    `【运势】${Array.isArray(r.sparkline) ? r.sparkline.join('　') : r.sparkline}`,
     ...(r.highlights && r.highlights.best && r.highlights.best.length
       ? [`【关键年】最佳 ${r.highlights.best.join('；')}${r.highlights.worst && r.highlights.worst.length ? `\n最需留意 ${r.highlights.worst.join('；')}` : ''}`]
       : []),
@@ -2385,7 +2421,7 @@ function fengshuiText(r) {
   if (r.meta.action === 'advise') {
     const match = r.mingMatch
       ? [`【命宅配】${r.mingMatch.text}`]
-      : [`※ ${r.meta.birthNote || '未提供生辰，未做命宅配。'}`];
+      : [`※ ${r.meta.birthNote || '未提供八字，未做命宅配。'}`];
     return [
       `【宅卦】坐 ${r.meta.sitting}　向 ${r.meta.facing}　${r.meta.houseGua}宅（${r.meta.houseGroup}）`,
       `【八星】${r.houseStars.map((x) => `${x.star}·${x.direction}${x.palace ? `（${x.palace}）` : ''}`).join('　')}`,
@@ -2631,10 +2667,6 @@ import { buildEventPrompt, ASK_KINDS } from './event-prompt.js';
 import { plainSummary } from './plain-summary.js';
 import { factHeadline } from './headline.js';
 export { buildEventPrompt, ASK_KINDS };
-
-
-
-
 
 
 

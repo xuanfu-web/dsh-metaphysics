@@ -105,7 +105,7 @@ const birth = `${civil.year}-${String(civil.month).padStart(2, '0')}-${String(ci
 const pillars = ['year', 'month', 'day', 'hour'].map((k) => b.pillars[k]).filter(Boolean)
   .map((p) => `${p.label}${p.ganzhi}`).join(' ');
 
-push(`# 先后天八卦 × 八字 · 取象报告`, '');
+push(`# 先后天八卦 × 八字 · 取象层版本报告`, '');
 push(`- 盘：${birth}（${gender === 'female' ? '女' : '男'}）· ${address || '未填地址'}`);
 push(`- 四柱：${pillars}`);
 push(`- 日主：${r.dayMaster ? r.dayMaster.stem + r.dayMaster.element : '—'}｜旺衰：${r.strength ? r.strength.level : '—'}｜格局：${r.frame && r.frame.primaryName ? r.frame.primaryName : '—'}`);

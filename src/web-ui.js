@@ -1145,6 +1145,7 @@
       shortId: window.__MPCompose.shortIdHTML(last.r.shortId),
       castAt: castAtHTML(last.tab, last.timed, last.date, last.time),
       solar: window.__PP.solarLineHTML(last.r),
+      fullread: window.__PP.fullReadHTML ? window.__PP.fullReadHTML(it) : '',
       interpret: window.__PP.resultWithInterpret('', it, { folded: defaultFolded(), noHead: true, noBody: true }),
       sign: window.__PP.signatureHTML(),
       followup: followupBar(),

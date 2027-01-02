@@ -89,7 +89,7 @@ const row = (year, tier, relations = []) => ({ year, tier, relations, theme: '' 
 
   // 从同一张「过去十年」盘里取榜首，再当事实喂回去：只验「拿榜首必中」这条链路
   // 有没有接错（不是真事实，所以只断言 hit@1 === 1）。
-  const rp = compute({ ...base.birth, system: 'bazi', verifyPast: 10 });
+  const rp = compute({ ...base.birth, system: 'bazi', verifyPast: 10, asOf: '2026-06-01T12:00' });
   const pastRows = (rp.past && rp.past.rows) || [];
   const topYear = rankRows(pastRows)[0].year;
   const withFacts = auditCase({

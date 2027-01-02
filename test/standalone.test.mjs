@@ -110,7 +110,7 @@ ok('内联图标可解回原 SVG', (() => {
   ok('Windows 快捷方式是标准 InternetShortcut', text.startsWith('[InternetShortcut]\n') && text.includes(`URL=${url}\n`), text.slice(0, 80));
   ok('快捷方式不到 512B 且不含引擎代码', Buffer.byteLength(text) < 512 && !text.includes('__MP_VER'), String(Buffer.byteLength(text)));
   ok('mac / Linux 也各有链接格式', shortcutText('darwin', url).includes('<plist') && shortcutText('linux', url).startsWith('[Desktop Entry]'));
-  ok('快捷方式按平台取名', shortcutName('win32').endsWith('.url') && shortcutName('darwin').endsWith('.webloc'));
+  ok('快捷方式按平台起名', shortcutName('win32').endsWith('.url') && shortcutName('darwin').endsWith('.webloc'));
   const tmpDir = path.join(os.tmpdir(), `mp-shortcut-${process.pid}`);
   const saved = process.env.MP_SHORTCUT_DIR;
   try {

@@ -112,7 +112,7 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
   ok(plainSummary({ system: 'liuyao' }) === null, '连卦都没有时不硬凑总结');
 }
 
-// ── 七·五、问事五类 + 合盘 + 走势：都要有第一屏，且不许出现 undefined ──
+// ── 七·五、问事五类 + 合盘 + 运势：都要有第一屏，且不许出现 undefined ──
 // 这一组以前根本没有：八字紫微之外七个体系一律不给总结，用户点开六爻先看到的是
 // 一整屏术语。断言盯三件事——给得出来、字段不留 undefined、结论不越界。
 {
@@ -159,8 +159,8 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
 
 // ── 七·六、六爻停在「综合」：没有用神也要给世应版，并说清为什么 ──
 {
-  const base = { system: 'liuyao', datetime: '2026-11-01T22:10', lines: [9, 7, 8, 8, 7, 6], question: '今年能换个岗位吗' };
-  const gen = compute(base);            // 默认 direction = general，取不到用神
+  const base = { system: 'liuyao', datetime: '2026-11-01T22:10', lines: [9, 7, 8, 8, 7, 6], question: '今年能换个岗位吗', direction: 'general' };
+  const gen = compute(base);            // 显式选综合（不传方向会自动按问题判断），取不到用神
   ok(!gen.useGod, '综合方向确实不取用神（前提成立）');
   const g = gen.brief;
   ok(!!g && !!g.lead, '没有用神时仍给出世应版总结');
@@ -189,7 +189,7 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
   }
 }
 
-// ── 七·八、走势的「现在」由 asOf 决定，引擎不许读挂钟 ──────────
+// ── 七·八、运势的「现在」由 asOf 决定，引擎不许读挂钟 ──────────
 {
   const base = { system: 'trend', datetime: '1990-05-12T14:30', gender: 'female' };
   const a = compute({ ...base, asOf: '2026-11-02' }).brief;
@@ -259,7 +259,7 @@ const SHE = { system: 'bazi', datetime: '1996-12-14T08:00', gender: 'female', ad
   // 八字页把 K 线整块接在下面：那一页最上面已经有八字本人话，K 线不能再顶一个方框
   {
     const t = compute({ system: 'trend', datetime: '1990-05-12T14:30', gender: 'female', asOf: '2026-11-02' });
-    ok(PP.trendHTML(t).includes('class="mp-br"'), '单独看走势：K 线自带人话方框');
+    ok(PP.trendHTML(t).includes('class="mp-br"'), '单独看运势：K 线自带人话方框');
     const inline = PP.trendHTML(t, { brief: false });
     ok(!inline.includes('class="mp-br"') && inline.includes('mp-kline'), '嵌在八字页：K 线不再重复方框');
   }

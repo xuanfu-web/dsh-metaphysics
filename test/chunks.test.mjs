@@ -150,7 +150,10 @@ const entry = read('client.js');
 // 入口原始体积 446 → 456KB，gzip 约 145KB，仍低于 180KB 首屏硬上限；原始体积预算随之抬到 462KB，只覆盖界面层增量。
 // 2026-12-31 又加紫微盘面打磨与中宫文字减负折叠（细项/图例/杂曜说明默认收起），实测约 463.5KB、gzip 约 146KB；
 // 原始预算抬到 470KB 只覆盖界面层增量，首屏 gzip 180KB 硬上限不动。
-const ENTRY_RAW_CAP = 470 * 1024;
+// 2027-01-01：询问方向新增「自动（按问题）」（app.js 的选项与提示、panel-kit 的回显后缀），
+// 属于问事层界面，不是引擎漏进首屏；原始预算 470 → 476KB，gzip 180KB 硬上限不动。
+// 2027-01-01：展示层文案净化器（panel-kit 内的 SOFTEN_RULES）属于界面层，不计引擎；472 → 476KB。
+const ENTRY_RAW_CAP = 476 * 1024;
 const entryGz = zlib.gzipSync(Buffer.from(entry, 'utf8')).length;
 ok(`client.js gzip < ${Math.round(ENTRY_GZIP_CAP / 1024)}KB（首屏不背引擎）`, entryGz < ENTRY_GZIP_CAP, `${Math.round(entryGz / 1024)}KB`);
 ok('入口体积接近界面而非整套引擎', entry.length < ENTRY_RAW_CAP, `${Math.round(entry.length / 1024)}KB`);
@@ -327,5 +330,5 @@ ok('四个命盘 tab 只拉取一次 chart 块', requested.filter((x) => x === '
 await sandbox.window.__mpEnsureEngine('ziwei');
 const z = sandbox.window.Engine.compute(cases.ziwei);
 ok('切换分块后仍能排紫微', z && z.system === 'ziwei' && z.palaces && z.palaces.length === 12);
-// 紫微与八字同块：切回来后不应再取块（缓存命中）
+// 紫微与八字同块：切回来后不应再摇块（缓存命中）
 ok('切换 tab 不重复取块', requested.filter((x) => x === './client.chart.js').length === 1, requested.join(','));

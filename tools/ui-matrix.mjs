@@ -104,7 +104,7 @@ async function prepare(k) {
     });
   });
   if (k !== 'mbti' && k !== 'constitution') return;
-  // 问卷：每页点满第一项，翻到最后一页，再点「看结果」。两套问卷的 id 前缀不同（mbti / cs）
+  // 问卷：每页点满第一项，抽到最后一页，再点「看盘」。两套问卷的 id 前缀不同（mbti / cs）
   const pre = k === 'mbti' ? 'mbti' : 'cs';
   for (let i = 0; i < 14; i += 1) {
     await page.evaluate((pfx) => {
@@ -134,7 +134,7 @@ for (const width of WIDTHS) {
     await prepare(k);
     await page.waitForTimeout(60);
     let ran = false;
-    // 其他体系走「排盘 / 起卦」，问卷类走「看结果」——两个按钮都是页面上真实存在的入口
+    // 其他体系走「排盘 / 起卦」，问卷类走「看盘」——两个按钮都是页面上真实存在的入口
     for (const sel of ['#go', `#${k === 'mbti' ? 'mbti' : 'cs'}-submit`]) {
       const btn = page.locator(sel);
       if (!(await btn.count()) || !(await btn.isVisible())) continue;
@@ -159,7 +159,7 @@ for (const width of WIDTHS) {
           }
         });
       }
-      // 最窄的字：只看结果区里真有文字的节点，不把隐藏元素和纯图标算进来
+      // 最窄的字：只看盘区里真有文字的节点，不把隐藏元素和纯图标算进来
       let minSize = 99; let minWho = '';
       if (out) {
         out.querySelectorAll('*').forEach((el) => {

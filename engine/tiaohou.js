@@ -242,7 +242,7 @@ export function arbitrate(climate, favors = [], avoids = [], qt = null) {
   const same = inFavor && !inAvoid;
   // 「同向」只覆盖调候与扶抑两层。穷通宝鉴是第三层（月令常法），
   // 它给的首取若与调候不同，必须同时说出来——否则纸上写「不必取舍」，
-  // 读者翻到穷通那一段看到「首取甲木」，就成了两句互相打脸的话。
+  // 读者抽到穷通那一段看到「首取甲木」，就成了两句互相打脸的话。
   const qtEl = qt && qt.primary ? (STEM_ELEMENT[qt.primary] || null) : null;
   const qtSide = qtEl && qtEl !== needEl
     ? ` 穷通这一格（${qt.month}${qt.stem}日）首取${qt.primary}${qtEl}，属月令常法，排在调候之后。`

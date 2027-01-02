@@ -116,9 +116,9 @@ const bi = compute({ system: 'bazi', datetime: '1996-01-19T07:40', gender: 'male
 const cross = (bi.interpret.sections || []).find((s) => s.key === 'cross');
 ok('解读含交叉判断段', !!cross, cross ? `${cross.text.split('　').length} 条` : '缺失');
 ok('交叉判断引用盘面具体值', !!cross && /大运|命局缺|格局/.test(cross.text));
-ok('交叉判断排在用神之前', (() => {
+ok('交叉判断跟在主体之后、口径段之前', (() => {
   const keys = bi.interpret.sections.map((s) => s.key);
-  return keys.indexOf('cross') < keys.indexOf('yongshen');
+  return keys.indexOf('cross') > keys.indexOf('yongshen') && keys.indexOf('cross') < keys.indexOf('caveats');
 })());
 
 if (fail > 0) { console.log(`FAIL ${fail} 项`); process.exit(1); }

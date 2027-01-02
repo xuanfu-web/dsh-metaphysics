@@ -107,7 +107,12 @@ const CSS = `
 .mp-viewsw button{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;padding:4px 11px;border-radius:999px;cursor:pointer;transition:background .14s,color .14s}
 .mp-viewsw button:hover{color:var(--dsw-alias-label-primary)}
 .mp-viewsw button.on{background:var(--dsw-alias-brand-primary);color:var(--mp-on-brand,#fff)}
-.mp-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px}
+/* 四组各有一个强调色：朱（问）/ 黛（看）/ 金（查）/ 松绿（典）。只用来认卡片与图标，
+   不参与断语吉凶。色值写成实值而不是引用宿主品牌色——宿主品牌色是同一个蓝，四组会同色。 */
+.mp-groups{--gac-1:#a72c23;--gac-2:#3f5c8a;--gac-3:#8a5a00;--gac-4:#2f6b4f;display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px}
+@media (prefers-color-scheme:dark){
+  .mp-groups{--gac-1:#e2755f;--gac-2:#8fb3de;--gac-3:#d9a052;--gac-4:#67b98a}
+}
 .mp-tgroup{--gac:var(--dsw-alias-brand-primary);position:relative;overflow:hidden;padding:13px 13px 11px;border:1px solid color-mix(in srgb,var(--gac) 20%,var(--dsw-alias-border-l1,#ded7c7));border-radius:16px;
   background:
     radial-gradient(120% 85% at 0% 0%,color-mix(in srgb,var(--gac) 9%,transparent),transparent 58%),
@@ -120,6 +125,10 @@ const CSS = `
   font:600 13px/1 "Songti SC","SimSun",serif;letter-spacing:0;color:var(--gac);
   background:color-mix(in srgb,var(--gac) 12%,transparent);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gac) 26%,transparent)}
+.mp-tgroup:nth-child(1){--gac:var(--gac-1)}
+.mp-tgroup:nth-child(2){--gac:var(--gac-2)}
+.mp-tgroup:nth-child(3){--gac:var(--gac-3)}
+.mp-tgroup:nth-child(4){--gac:var(--gac-4)}
 .mp-tgroup:nth-child(1) .mp-tgroup-head h2::before{content:"问"}
 .mp-tgroup:nth-child(2) .mp-tgroup-head h2::before{content:"人"}
 .mp-tgroup:nth-child(3) .mp-tgroup-head h2::before{content:"日"}
@@ -162,8 +171,8 @@ const CSS = `
    所以 hover 只作用于未选中的；选中态另外钉一遍，避免以后规则顺序一变又复活。 */
 .mp-tool:not(.on):hover{border-color:color-mix(in srgb,var(--gac) 52%,var(--dsw-alias-border-l1));background:var(--dsw-alias-bg-layer-1);transform:translateY(-1px);box-shadow:0 10px 18px -16px color-mix(in srgb,var(--gac) 65%,transparent)}
 .mp-tool:not(.on):hover::before{background:color-mix(in srgb,var(--gac) 18%,transparent)}
-.mp-tool.on:hover{background:var(--dsw-alias-brand-primary);border-color:transparent}
-.mp-tool.on{border-color:transparent;background:var(--dsw-alias-brand-primary);box-shadow:0 8px 18px -12px var(--dsw-alias-brand-primary)}
+.mp-tool.on:hover{background:var(--gac);border-color:transparent}
+.mp-tool.on{border-color:transparent;background:var(--gac);box-shadow:0 8px 18px -12px var(--gac)}
 .mp-tool.on b,.mp-tool.on span{color:var(--mp-on-brand,#fff)}
 .mp-tool.on::before{color:var(--mp-on-brand,#fff);background:color-mix(in srgb,var(--mp-on-brand,#fff) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mp-on-brand,#fff) 30%,transparent)}
 .mp-tmore{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:6px;padding:8px;border:1px dashed color-mix(in srgb,var(--gac) 38%,var(--dsw-alias-border-l1));border-radius:11px;
@@ -3298,6 +3307,7 @@ STATS.cacheHits++;
           shortId: window.__MPCompose ? window.__MPCompose.shortIdHTML(result.r.shortId) : '',
           castAt: castAtHTML(result),
           solar: PP.solarLineHTML(result.r),
+          fullread: PP.fullReadHTML ? PP.fullReadHTML(result.it) : '',
           interpret: PP.resultWithInterpret('', result.it, { folded: defaultFolded(), noHead: true, noBody: true }),
           sign: PP.signatureHTML(),
           revision: PP.revisionHTML(result.r.revision),

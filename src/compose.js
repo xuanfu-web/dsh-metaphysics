@@ -22,7 +22,7 @@
   // 落款（品牌 / 频道码 / 微信群码）必须是独立一段：以前它由 interpretHTML 塞在
   // 「解析与详解」的 .mp-it-wrap 里，而那个容器默认 folded 收起——有解读的体系
   // （八字、紫微…）整份报告就一处落款也看不到，只有空解读的短体系才露出来。
-  const USER_SEGS = ['head', 'chart', 'compare', 'shortId', 'castAt', 'solar', 'body', 'interpret', 'followup', 'extra', 'sign'];
+  const USER_SEGS = ['head', 'chart', 'compare', 'shortId', 'castAt', 'solar', 'body', 'fullread', 'interpret', 'followup', 'extra', 'sign'];
 
   /* 23 个体系分五档。档位决定「结果页取哪些段」，不让每个体系各自判断。
    *
@@ -31,7 +31,7 @@
    *   问卷类（MBTI、中医体质）——结果是量表分数，没有「哪一年」可问。
    *   速查类（黄历、称骨、星座、数字、公农历）——查表结果，追问只能回「找不到」。
    *
-   * hepan 归盘类而不是问事类：它是两人生辰的对照，能追到某一年的相处，但要先有双方数据。
+   * hepan 归盘类而不是问事类：它是两人八字的对照，能追到某一年的相处，但要先有双方数据。
    * xiaoliuren 归问事类：时间起课或报数起课，一样有落宫可追。
    */
   const TIER = {
@@ -118,7 +118,8 @@
     const segs = USER_SEGS.filter((k) => skip.indexOf(k) < 0);
     if (dev) segs.push(...DEV_SECTIONS);
     segs.push('exportBar');
-    return segs.map((k) => p[k]).filter(Boolean).join('');
+    const html = segs.map((k) => p[k]).filter(Boolean).join('');
+    return (window.__PP && typeof window.__PP.softenHTML === 'function') ? window.__PP.softenHTML(html) : html;
   }
 
   /**

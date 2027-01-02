@@ -139,7 +139,40 @@
 /* 字号缩放：正文文本随 --fr-fs 按比例变（A− 0.9 / A 1 / A+ 1.15），只作用于解释区文字，
    标题用字（.mp-fr-title 22px 等）保持层级不变，避免缩放后撑破排版。 */
 .mp-fr{--fr-fs:1}
+/* 独立页里全解是 .pp 的兄弟节点，拿不到 .pp 的调色板令牌；在本组件上补一份作用域，
+   面板里 .pp 祖先的同名值仍按继承优先（同名声明在本节点，故取本块值，明暗令牌镜像自 panel-kit 的 .pp）。 */
+.mp-fr{--ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;--line:#c8c1b2;--dimline:#b9b2a4;--hair:#e9e2d3;
+  --bg:#f4f2ec;--card:#fdfdfb;--band:#f7f5ef;--hover:#eeece5;--hover2:#e6e4dc;--tri:#eef0ea;--soul:#f7ece9;--sel:#f5efe9;--link:#f0efe9;
+  --red:#a02c26;--red-rgb:160,44,38;--quan:#6e5a2e;--quan-rgb:110,90,46;--ke:#3a5568;--lu:#3d5a52;--ji:#a02c26;
+  --good:#1f6f3f;--env-good:#2f6b4f;--env-warn:#7d5410;--env-alt:#3a5570;--wx-wood:#176d3f;--wx-fire:#a33a2a;--wx-earth:#7a5a1f;--wx-metal:#4a5560;--wx-water:#274d78;
+  --tg-bi:#2c5f8a;--tg-yin:#7a3f8a;--shadow:0 1px 2px rgba(30,24,14,.08)}
+@media (prefers-color-scheme:dark){.mp-fr{--ink:#e9e3d7;--ink2:#d5cfc2;--muted:#a9a296;--label:#b3ab9c;--faint:#8f887c;--line:#4a4338;--dimline:#5a5142;--hair:#3a3428;
+  --bg:#131311;--card:#1f1f1c;--band:#26261f;--hover:#2c2c26;--hover2:#35352c;--tri:#20261f;--soul:#2a1f1d;--sel:#2b2620;--link:#24282a;
+  --red:#e08a7a;--red-rgb:224,138,122;--quan:#c9a96a;--quan-rgb:201,169,106;--ke:#8aadc0;--lu:#8fb8a8;--ji:#e08a7a;
+  --good:#67b98a;--env-good:#6dc79a;--env-warn:#e0a860;--env-alt:#9aa2ea;--wx-wood:#5fbf8a;--wx-fire:#e0705c;--wx-earth:#c9a05a;--wx-metal:#b0bcc8;--wx-water:#7aa8e0;
+  --tg-bi:#8ab4d8;--tg-yin:#c79bd8;--shadow:0 1px 2px rgba(0,0,0,.35)}}
+[data-mp-theme="light"] .mp-fr{--ink:#1b1b1b;--ink2:#3f3a33;--muted:#6f6a60;--label:#696356;--faint:#726b5c;--line:#c8c1b2;--dimline:#b9b2a4;--hair:#e9e2d3;
+  --bg:#f4f2ec;--card:#fdfdfb;--band:#f7f5ef;--hover:#eeece5;--hover2:#e6e4dc;--red:#a02c26;--quan:#6e5a2e;--ke:#3a5568;--lu:#3d5a52;--ji:#a02c26;
+  --good:#1f6f3f;--wx-wood:#176d3f;--wx-fire:#a33a2a;--wx-earth:#7a5a1f;--wx-metal:#4a5560;--wx-water:#274d78;--tg-bi:#2c5f8a;--tg-yin:#7a3f8a}
+[data-mp-theme="dark"] .mp-fr{--ink:#e9e3d7;--ink2:#d5cfc2;--muted:#a9a296;--label:#b3ab9c;--faint:#8f887c;--line:#4a4338;--dimline:#5a5142;--hair:#3a3428;
+  --bg:#131311;--card:#1f1f1c;--band:#26261f;--hover:#2c2c26;--hover2:#35352c;--red:#e08a7a;--quan:#c9a96a;--ke:#8aadc0;--lu:#8fb8a8;--ji:#e08a7a;
+  --good:#67b98a;--wx-wood:#5fbf8a;--wx-fire:#e0705c;--wx-earth:#c9a05a;--wx-metal:#b0bcc8;--wx-water:#7aa8e0;--tg-bi:#8ab4d8;--tg-yin:#c79bd8}
 .mp-fr-note-top{font-size:0.92em;color:var(--muted);margin:0 0 10px}
+.mp-fr-plate[hidden]{display:none}
+.mp-fr-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px}
+.mp-fr-toolbar .mp-fr-hint{font-size:11.5px;color:var(--muted)}
+.mp-fr-allbtn{appearance:none;border:1px solid var(--hair);background:var(--card);color:var(--ink);font-size:12px;padding:5px 12px;border-radius:6px;cursor:pointer}
+.mp-fr-allbtn:hover{border-color:var(--quan,var(--ink))}
+.mp-fr-atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:12px 0 6px}
+.mp-fr-card{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;border:1px solid var(--hair);border-left:3px solid var(--fr-ac,var(--ink));background:var(--card);border-radius:9px;padding:8px 11px;cursor:pointer;font:inherit;color:var(--ink)}
+.mp-fr-card:hover,.mp-fr-card:focus-visible{border-color:var(--fr-ac,var(--ink));outline:none}
+.mp-fr-card[aria-expanded="true"]{background:color-mix(in srgb,var(--fr-ac,var(--ink)) 10%,var(--card))}
+.mp-fr-cardt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fr-ac,var(--ink));font-weight:600;font-family:"Songti SC","SimSun",serif}
+.mp-fr-cardt .mp-fr-ic{width:14px;height:14px}
+.mp-fr-cardt i{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--faint)}
+.mp-fr-cardx{font-size:12.5px;font-weight:700;color:var(--ink);font-family:"Songti SC","SimSun",serif}
+.mp-fr-cardc{font-size:11px;color:var(--muted)}
+@media print{.mp-fr-plate[hidden]{display:block}}
 .mp-fr-fold{margin:20px 0 0;border-top:1px solid var(--hair);padding-top:14px}
 .mp-fr-fold>summary{cursor:pointer;font-size:12px;letter-spacing:.04em;color:var(--muted);list-style:none}
 .mp-fr-fold>summary::-webkit-details-marker{display:none}
@@ -825,9 +858,14 @@
     return '';
   }
 
+  function plateTitle(p) {
+    const name = PLATE_LABEL[p.id] || p.kicker || `第${p.no}版`;
+    return String(p.title || name);
+  }
+
   function plateHTML(p, i) {
     const pic = PLATE_IC[p.id] || iconForText(`${p.kicker || ''} ${p.title || ''}`);
-    return `<section class="mp-fr-plate" id="mp-fr-p${i + 1}" data-ac="${esc(p.id || '')}" style="${accOf(p)}">
+    return `<section class="mp-fr-plate" id="mp-fr-p${i + 1}" data-ac="${esc(p.id || '')}" data-title="${esc(plateTitle(p))}" style="${accOf(p)}" hidden>
       <div class="mp-fr-ph"><span class="mp-fr-pic">${ic(pic)}</span><b>第${esc(p.no)}版</b><span>${esc(p.kicker || '')}</span><em>${esc(p.right || '')}</em></div>
       <h3 class="mp-fr-title">${esc(p.title)}</h3>
       ${p.lead ? `<p class="mp-fr-lead">${keyHTML(p.lead)}</p>` : ''}
@@ -843,7 +881,7 @@
     const readNote = fr.readNote || '按「骨架 → 七件事 → 走过的路 → 出处 → 事业 → 婚姻 → 健康 → 行运 → 对策 → 口径」读一遍。置信度是结构确定度，不是事情发生的概率。';
     const nav = fr.plates.map((p, i) => {
       const name = PLATE_LABEL[p.id] || p.kicker || `第${p.no}版`;
-      return `<a href="#mp-fr-p${i + 1}" style="${accOf(p)}" title="${esc(p.title || name)}"><span class="mp-fr-nav-ic">${ic(PLATE_IC[p.id] || iconForText(`${p.kicker || ''} ${p.title || ''}`))}</span><span>${esc(name)}</span></a>`;
+      return `<button type="button" class="mp-fr-card" data-frp="${i + 1}" aria-expanded="false" aria-controls="mp-fr-p${i + 1}" style="${accOf(p)}"><span class="mp-fr-cardt">${ic(PLATE_IC[p.id] || iconForText(`${p.kicker || ''} ${p.title || ''}`))}${esc(name)}<i>第${esc(p.no)}版</i></span><span class="mp-fr-cardx">${esc(plateTitle(p))}</span></button>`;
     }).join('');
     // 字号偏好：读本地存储的档位（-1/0/1），重排后也还原，避免每次刷新都回标准字
     let fsStep = 0;
@@ -853,9 +891,10 @@
     const fsBtn = (s) => `<button type="button" data-frfs="${s}" aria-label="${s < 0 ? '缩小字号' : s > 0 ? '放大字号' : '标准字号'}" title="${s < 0 ? '缩小字号' : s > 0 ? '放大字号' : '标准字号'}"${s === fsStep ? ' class="on" aria-pressed="true"' : ''}>${s < 0 ? 'A−' : s > 0 ? 'A+' : 'A'}</button>`;
     return `<div class="mp-fr" id="mp-full-read"${fsScale === 1 ? '' : ` style="--fr-fs:${fsScale}"`}>
       ${sprite()}
-      <div class="mp-fr-head"><b>${esc(fr.title || '命盘全解')}</b><span>${esc((fr.meta && fr.meta.structure) || '')}</span><i>${esc(versions)} · 每条判断带依据与置信度</i><span class="mp-fr-fs" role="group" aria-label="字号">${fsBtn(-1)}${fsBtn(0)}${fsBtn(1)}</span></div>
+      <div class="mp-fr-head"><b>${esc(fr.title || '盘面全解')}</b><span>${esc((fr.meta && fr.meta.structure) || '')}</span><i>${esc(versions)} · 每条判断带依据与置信度</i><span class="mp-fr-fs" role="group" aria-label="字号">${fsBtn(-1)}${fsBtn(0)}${fsBtn(1)}</span></div>
       <p class="mp-fr-note-top">${esc(readNote)}</p>
-      <nav class="mp-fr-map" aria-label="全解读图">${nav}</nav>
+      <div class="mp-fr-toolbar"><button type="button" class="mp-fr-allbtn" data-fr-all="1">全部展开</button><span class="mp-fr-hint">点一版展开原文，再点收起 · 也可直接看下面默认显示的「盘面具体信息」</span></div>
+      <nav class="mp-fr-atlas" aria-label="全解读图">${nav}</nav>
       ${fr.plates.map(plateHTML).join('')}
     </div>`;
   }
@@ -966,6 +1005,33 @@
         }
         return null;
       };
+      const card = pick('.mp-fr-card');
+      if (card) {
+        const id = card.getAttribute('data-frp');
+        const fr = card.closest('#mp-full-read');
+        const plate = id && fr ? fr.querySelector('#mp-fr-p' + id) : null;
+        if (!plate) return;
+        const open = plate.hidden;
+        plate.hidden = !open;
+        card.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (plate.scrollIntoView) plate.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+        }
+        return;
+      }
+      const allBtn = pick('[data-fr-all]');
+      if (allBtn) {
+        const fr = allBtn.closest('#mp-full-read');
+        if (!fr) return;
+        const open = allBtn.getAttribute('data-fr-all') === '0';
+        for (const p of fr.querySelectorAll('.mp-fr-plate')) p.hidden = !open;
+        for (const c of fr.querySelectorAll('.mp-fr-card')) c.setAttribute('aria-expanded', open ? 'true' : 'false');
+        allBtn.setAttribute('data-fr-all', open ? '1' : '0');
+        allBtn.textContent = open ? '全部收起' : '全部展开';
+        onScroll();
+        return;
+      }
       const fb = pick('.mp-fr-flt button');
       if (fb) {
         const box = fb.closest('.mp-fr-listbox');
@@ -1086,5 +1152,9 @@
     window.__MP_FULL_CSS_DONE__ = true;
   }
 
-  window.__MP_FULL = { html, install, CSS };
+  const htmlClean = (...args) => {
+    const out = html(...args);
+    return (window.__PP && typeof window.__PP.softenHTML === 'function') ? window.__PP.softenHTML(out) : out;
+  };
+  window.__MP_FULL = { html: htmlClean, install, CSS };
 })();

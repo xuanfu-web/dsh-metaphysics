@@ -11,8 +11,8 @@ export const GROUPS = [
       { k: 'tarot', label: '塔罗', tip: '抽牌看选择' },
       { k: 'meihua', label: '梅花', tip: '见闻起卦' },
       { k: 'xiaoliuren', label: '小六壬', tip: '掐指一算' },
-      { k: 'qian', label: '福签', tip: '今天抽一支' },
-      { k: 'guanyin', label: '灵签', tip: '一事一签，可重摇' },
+      { k: 'qian', label: '福签', tip: '今天翻一支' },
+      { k: 'guanyin', label: '灵签', tip: '一事一签，可再摇' },
     ],
   },
   {
@@ -23,7 +23,7 @@ export const GROUPS = [
       { k: 'hepan', label: '合盘', tip: '两人合不合' },
       { k: 'mbti', label: '人格', tip: '16 型问卷' },
       { k: 'constitution', label: '体质', tip: '九种体质' },
-      { k: 'trend', label: '人生K', tip: '一生走势', wide: true },
+      { k: 'trend', label: '人生K', tip: '一生运势', wide: true },
     ],
   },
   {

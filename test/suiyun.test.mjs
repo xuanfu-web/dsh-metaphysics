@@ -236,7 +236,7 @@ for (const { c, r } of charts) {
 {
   const args = {
     system: 'bazi', datetime: '1952-03-12T10:00', gender: 'male',
-    trueSolar: false, dst: false, nowYear: 2026, withInterpret: true,
+    trueSolar: false, dst: false, asOf: '2026-06-01T12:00', withInterpret: true,
   };
   const r = compute(args);
   ok('摘要含岁运提示且标明不判吉凶', /岁运提示（只标干支变动，不判吉凶）/.test(r.summary), '');
@@ -245,7 +245,7 @@ for (const { c, r } of charts) {
   ok('摘要列出大运反吟及其柱位', /大运反吟\(第8步大运·日柱\)/.test(r.summary), '');
   const r50 = compute({
     system: 'bazi', datetime: '1950-07-15T09:30', gender: 'male',
-    trueSolar: false, dst: false, nowYear: 2026,
+    trueSolar: false, dst: false, asOf: '2026-06-01T12:00',
   });
   ok('摘要列出大运伏吟及其柱位', /2026丙午 大运伏吟\(第7步大运·年柱\)/.test(r50.summary), r50.summary.split('\n').filter((x) => /岁运/.test(x)).join(''));
   const sec = (r.interpret.sections || []).find((s) => s.key === 'suiyun');

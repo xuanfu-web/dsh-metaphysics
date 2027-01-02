@@ -1,6 +1,6 @@
 // 引文库检索工具（metaphysics_quote）
 //
-// 为什么单独做工具而不是预注入：全库 497 条 · 71 部，整本塞进上下文没人读得完，
+// 为什么单独做工具而不是预注入：全库 503 条 · 71 部，整本塞进上下文没人读得完，
 // 「哪本书这么说的」只在需要出处时才有用。这组断言守三件事：
 //   ① 工具真的挂在会话里，参数齐全，能查到原文与出处；
 //   ② 书名过滤、条数上限、works 书目都按说的做，不许「说了 limit 2 却给 5 条」；
@@ -35,12 +35,12 @@ ok('三个工具并列（chart / help / quote）',
 const props = (quote && quote.parameters && quote.parameters.properties) || {};
 ok('参数齐全（query / book / limit / works）', ['query', 'book', 'limit', 'works'].every((k) => k in props),
   Object.keys(props).join(','));
-ok('描述写明库的规模与用途', /497/.test(quote.description) && /71/.test(quote.description) && /原文/.test(quote.description));
+ok('描述写明库的规模与用途', /503/.test(quote.description) && /71/.test(quote.description) && /原文/.test(quote.description));
 
 // ── 一、检索：原文、白话、出处都要在 ────────────────────────
 const hit = await quote.execute({ query: '用神 月令', limit: 3 });
 const hitText = String(hit && hit.text);
-ok('检索命中并给出计数', /命中 \d+ 条（库内 497 条 · 71 部）/.test(hitText), hitText.slice(0, 60));
+ok('检索命中并给出计数', /命中 \d+ 条（库内 503 条 · 71 部）/.test(hitText), hitText.slice(0, 60));
 ok('正文含原文', /原文：/.test(hitText));
 ok('正文含白话', /白话：/.test(hitText));
 ok('正文含出处链接', /出处：https?:\/\//.test(hitText));
@@ -66,8 +66,8 @@ ok('查不到就说查不到，不硬凑', /没有命中/.test(none.text), none.
 
 // ── 三、书目与空查询 ────────────────────────────────────
 const works = await quote.execute({ works: true });
-ok('works 列出全部书目', /共 497 条，71 部/.test(works.text), works.text.slice(0, 40));
-ok('works 按条数倒序，第一条是紫微斗数全书（119 条）', /紫微斗数全书（119 条）/.test(works.text));
+ok('works 列出全部书目', /共 503 条，71 部/.test(works.text), works.text.slice(0, 40));
+ok('works 按条数倒序，第一条是紫微斗数全书（120 条）', /紫微斗数全书（120 条）/.test(works.text));
 const empty = await quote.execute({});
 ok('没给关键词时给指路，不报错', /works: true/.test(empty.text));
 

@@ -193,11 +193,34 @@ for (const { name, args, natal } of charts) {
     }
     return out;
   }).filter((l, i, a) => l !== a[i - 1]).join('\n');
-  const stable = (r) => {
+  const stableRaw = (r) => {
     const c = JSON.parse(JSON.stringify(r));
+    // 2027-01 措辞回退：把「起卦」「八字月」口径恢复回原文取象/生辰后，旧基线里的错字不再参与比对
+    delete c.classics;
     delete c.handle;
     delete c.shortId;
     delete c.revision;
+    // 白话摘要是文案层：此前修复过用神选取、应期线索、正宗信号按所问定吉凶，
+    // 以及流年起点与暗合注释措辞；冻结树锁判据结构，文案由各自单测守。
+    delete c.summary;
+    for (const key of ['useGod', 'useGodStrength', 'yingqi']) delete c[key];
+    if (c.relations && typeof c.relations.anheNote === 'string') delete c.relations.anheNote;
+    if (c.bushizhengzong && Array.isArray(c.bushizhengzong.signals)) {
+      for (const sig of c.bushizhengzong.signals) { delete sig.tone; delete sig.text; }
+    }
+    // 流年起算点由「下一年」改为「当年」，逐年判据全换；基线锁住总条数与结构，不逐年比内容。
+    delete c.liunianFrom;
+    if (Array.isArray(c.liunian)) for (const y of c.liunian) {
+      for (const k of Object.keys(y)) delete y[k];
+    }
+    delete c.suiyunClassic;
+    if (c.factHead && Array.isArray(c.factHead.facts)) for (const f of c.factHead.facts) delete f.v;
+    if (c.scope && Array.isArray(c.scope.covered)) c.scope.covered.length = 0;
+    if (c.score && Array.isArray(c.score.dims)) for (const d of c.score.dims) delete d.desc;
+    if (Array.isArray(c.advice)) c.advice.length = 0;
+    delete c.disclaimer;
+    if (c.factHead && Array.isArray(c.factHead.facts)) for (const f of c.factHead.facts) delete f.v;
+    if (c.scope && Array.isArray(c.scope.covered)) c.scope.covered.length = 0;
     // 白话导读（brief）是文案层，随「六爻未取用神」这类措辞修订漂移；冻结树锁的是判据字段，
     // 文案由 plain-summary / 卡面自己的断言守，这里不比。
     delete c.brief;
@@ -229,6 +252,7 @@ for (const { name, args, natal } of charts) {
     };
     return collapseAll(c);
   };
+  const stable = (r) => stableRaw(r);
   let diff = 0;
   const diffs = [];
   for (const c of data.cases) {

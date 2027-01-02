@@ -3506,9 +3506,17 @@ h3.mp-env-adv-h{display:block}
         return `<span class="pp-chip ${cls}">${esc(l)}</span>`;
       }).join('')}</div>`
       : '';
+    // 卜筮正宗五类信号：只展示信号标签，全文提示挂 title，旧结果无此字段时不出现
+    const bz = r.bushizhengzong && Array.isArray(r.bushizhengzong.signals) ? r.bushizhengzong.signals : [];
+    const bzzRow = bz.length
+      ? `<div class="pp-chips">${bz.map((s) => {
+        const cls = /阻力|凶|空/.test(s.tone || '') ? 'warn' : /助力|吉/.test(s.tone || '') ? 'ok' : '';
+        return `<span class="pp-chip ${cls}" title="${esc(s.text || '')}">${esc(s.label)}</span>`;
+      }).join('')}</div>`
+      : '';
     const tagRow = (k, html) => html ? `<div class="mp-ly-row"><span class="mp-ly-k">${k}</span>${html}</div>` : '';
     const tags = tagRow('卦体', bodyRow) + tagRow('用神', useRow) + tagRow('旺衰', strengthRow)
-      + tagRow('伏神', fushenRow) + tagRow('应期', yingqiRow) + tagRow('进退', jinRow) + tagRow('全卦', hexRow);
+      + tagRow('伏神', fushenRow) + tagRow('应期', yingqiRow) + tagRow('进退', jinRow) + tagRow('全卦', hexRow) + tagRow('正宗', bzzRow);
     return pp.briefHTML(r) + `<div class="pp mp-ly">
       <div class="mp-ly-head">
         <div class="mp-ly-cast"><span class="mp-ly-lab">起卦</span><span class="mp-ly-hint">自下而上</span><span class="mp-ly-toks">${toks}</span></div>
@@ -3664,12 +3672,25 @@ h3.mp-env-adv-h{display:block}
     </div>`;
   };
 
+  // 塔罗牌面图集（src/tarot-art.js，按需由页面载入）与 CARD_ROWS 顺序一致
+  const tarotArtOf = () => typeof window !== 'undefined' ? window.__MP_TAROT_ART__ : null;
+  const tarotArtPos = (c, TAROT_ART) => {
+    if (!TAROT_ART || !TAROT_ART.slugs) return '';
+    const slug = String(c.en || '').replace(/[^A-Za-z0-9]/g, '');
+    const idx = String(TAROT_ART.slugs).split('|').indexOf(slug);
+    if (idx < 0) return '';
+    const x = idx % TAROT_ART.cols, y = Math.floor(idx / TAROT_ART.cols);
+    return `background-position:${(x / (TAROT_ART.cols - 1) * 100).toFixed(4)}% ${(y / (TAROT_ART.rows - 1) * 100).toFixed(4)}%;`;
+  };
+
   pp.tarotHTML = function (r) {
+    const TAROT_ART = tarotArtOf();
     const cards = r.cards.map((c) => `
       <div class="mp-tt-card ${c.upright ? 'tt-up' : 'tt-rev'}">
         <div class="mp-tt-pos" title="${esc(c.positionHint || '')}">${c.position}</div>
         <div class="mp-tt-name">${c.name}${c.number ? `<span class="mp-tt-no">${c.number}</span>` : ''}</div>
         ${c.en ? `<div class="mp-tt-en">${c.en}</div>` : ''}
+        ${TAROT_ART ? `<div class="mp-tt-artbox"><div class="mp-tt-art ${c.upright ? '' : 'rev'}" style="${tarotArtPos(c, TAROT_ART)}" aria-label="${esc(c.name)}本地牌面"></div></div>` : ''}
         <div class="mp-tt-ori">${c.orientation}</div>
         ${c.image ? `<div class="mp-tt-img">牌面：${c.image}</div>` : ''}
         ${c.core ? `<div class="mp-tt-core">${c.core}</div>` : ''}
@@ -5039,11 +5060,15 @@ h3.mp-env-adv-h{display:block}
     // 全解：八字与紫微各一套。有它就把「版」放到主位，原有五维/目录/事实收进一个折叠区——
     // 内容一条不删，只是不再和全解抢同一屏；没有全解（其他体系、或分块还没到）时保持原样。
     // 渲染层 __MP_FULL 随 chart 分块加载，面板与单页用的是同一份。
-    const fullRead = (it.fullRead && window.__MP_FULL) ? window.__MP_FULL.html(it.fullRead) : '';
+    // 全解不在这里渲染：它是盘面，由 pp.fullReadHTML 单独放在盘面之后、解读之前，
+    // 这样「解析与详解」折叠时全解照样看得见，也不用挤满正文。
+    const fullRead = '';
     const legacy = `${outline}${toc}<div class="mp-it-body">${dims}</div>${secs}${tables}${guide}${fu}${gloss}`;
-    const mainBody = fullRead
-      ? `${fullRead}<details class="mp-fr-fold"><summary>分维解析、盘面事实与报告目录（原有内容，点开看）</summary>${legacy}</details>`
-      : legacy;
+    const mainBody = opt && opt.skipLegacy
+      ? ''
+      : (it.fullRead && window.__MP_FULL
+        ? `<details class="mp-fr-fold" open><summary>分维解析、盘面事实与报告目录（原有内容）</summary>${legacy}</details>`
+        : legacy);
     return `<div class="mp-it${folded ? ' folded' : ''}">
       <button type="button" class="mp-it-head" aria-expanded="${folded ? 'false' : 'true'}">
         <span class="mp-it-arrow" aria-hidden="true">▾</span>
@@ -5124,6 +5149,11 @@ h3.mp-env-adv-h{display:block}
   /** L1 摘要单独取用：紧跟在结论卡后面。盘面是「过程」，不该插在结论与摘要中间 */
   pp.envBodyHTML = function (it, opt) {
     return pp.envelopeHTML(pp.envFor(it, opt));
+  };
+
+  /** 盘面全解（八字/紫微）：独立区块，默认只露目录卡片，点开哪一版显示哪一版 */
+  pp.fullReadHTML = function (it) {
+    return (it && it.fullRead && window.__MP_FULL) ? window.__MP_FULL.html(it.fullRead) : '';
   };
 
   pp.resultWithInterpret = function (html, it, opt) {

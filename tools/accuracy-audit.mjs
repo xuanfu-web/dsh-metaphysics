@@ -62,8 +62,13 @@ function ageAxes(year, birth) {
 /** 层 B 用的窗口年数：与验前事默认窗口一致，太短排名没意义，太长记不清。 */
 const LAYERB_PAST_YEARS = 10;
 
+/** 把基准年钉成公开入参 asOf：否则引擎按本机当年排盘，审计日期一跨年就会跟 nowYear 对不上。 */
+function asOfOf(nowYear) {
+  return `${nowYear}-06-01T12:00`;
+}
+
 /** 另算一张「过去十年」的盘，只供层 B 排名；失败就返回空榜，不猜。 */
-function layerBOf(c, facts) {
+function layerBOf(c, facts, nowYear) {
   const b = (c && c.birth) || {};
   try {
     const rp = Engine.compute({
@@ -74,6 +79,7 @@ function layerBOf(c, facts) {
       trueSolar: b.trueSolar !== false,
       lateZi: !!b.lateZi,
       verifyPast: LAYERB_PAST_YEARS,
+      asOf: asOfOf(nowYear),
     });
     // 默认盘排的是未来十年，`past.rows` 才是过去十年（verifyPast 那段）。
     return scoreCase((rp.past && rp.past.rows) || [], facts);
@@ -93,6 +99,7 @@ export function auditCase(c, opts = {}) {
     place: b.place,
     trueSolar: b.trueSolar !== false,
     lateZi: !!b.lateZi,
+    asOf: asOfOf(nowYear),
   });
   const birth = (r.input && r.input.civil) || {};
   const dayun = dayunListOf(r);
@@ -109,6 +116,7 @@ export function auditCase(c, opts = {}) {
       place: b.place,
       trueSolar: b.trueSolar !== false,
       lateZi: !!b.lateZi,
+      asOf: asOfOf(nowYear),
     });
   } catch (e) { zw = null; }
 
@@ -255,7 +263,7 @@ export function auditCase(c, opts = {}) {
     // 层 B：拿这张盘**过去十年**的信号排名，对「用户确认发生过的事」。
     // 默认盘只排未来十年（2026 起），所以有事实时才另算一张带 verifyPast 的盘，
     // 不动主链路——婚姻/大运那些口径都建立在默认盘上。
-    layerB: facts.length ? layerBOf(c, facts) : scoreCase([], []),
+    layerB: facts.length ? layerBOf(c, facts, nowYear) : scoreCase([], []),
     notes: c.notes || '',
   };
 }

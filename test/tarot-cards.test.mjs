@@ -193,4 +193,21 @@ ok('面板渲染牌面图像行', (html.match(/mp-tt-img/g) || []).length === 3)
 ok('面板每张牌给出占星或角色', / · (土星|木星|火星|金星|水星|月亮|太阳|天王星|海王星|冥王星)在| · (学徒与消息|推进与风格|滋养与吸引|掌控与承担)/.test(html));
 ok('面板样式随库一起进产物', html.includes('mp-tt-img') && /mp-tt-img\{/.test(fs.readFileSync(new URL('../src/panel-kit.js', import.meta.url), 'utf8')));
 
+// ── 九、本地牌面图集 ──
+const artSandbox = { window: {}, console };
+vm.runInNewContext(fs.readFileSync(new URL('../src/tarot-art.js', import.meta.url), 'utf8'), artSandbox, { filename: 'tarot-art.js' });
+const ART = artSandbox.window.__MP_TAROT_ART__;
+ok('牌面图集是内联 WebP', !!(ART && ART.atlas && ART.atlas.startsWith('data:image/webp;base64,')), ART ? ART.atlas.slice(0, 32) : '缺失');
+const atlasBuf = Buffer.from(String(ART && ART.atlas || '').replace(/^data:image\/webp;base64,/, ''), 'base64');
+ok('图集为真实 WebP 且 13×6 格', atlasBuf.slice(0, 4).toString() === 'RIFF' && atlasBuf.slice(8, 12).toString() === 'WEBP' && ART.cols === 13 && ART.rows === 6,
+  `${Math.round(atlasBuf.length / 1024)}KB`);
+const artSlugs = String(ART && ART.slugs || '').split('|');
+ok('78 张图集顺序与牌库逐张一致', artSlugs.length === 78 && artSlugs.every((s, i) => s === String(CARD_ROWS[i][1]).replace(/[^A-Za-z0-9]/g, '')), String(artSlugs.length));
+sandbox.window.__MP_TAROT_ART__ = ART;
+const artHtml = PP.tarotHTML(compute({ system: 'tarot', count: 3, seed: 5, question: '渲染检查' }));
+ok('每张牌都带本地牌面', (artHtml.match(/mp-tt-art /g) || []).length === 3, String((artHtml.match(/mp-tt-art /g) || []).length));
+ok('牌面按格子定位', (artHtml.match(/background-position:/g) || []).length === 3);
+ok('牌面样式随图集一起到', !!(ART && ART.css && ART.css.includes('.mp-tt-art') && ART.css.includes('minmax(260px,1fr)')));
+ok('图集自注入样式（离线页/宿主都生效）', /mp-tt-art-css/.test(fs.readFileSync(new URL('../src/tarot-art.js', import.meta.url), 'utf8')));
+
 console.log(`  逐张库：${TAROT_STATS.withImg} 张有图像 / ${TAROT_STATS.pipAstro} 张有旬位 / ${TAROT_STATS.courtNoAstro} 张宫廷不给占星`);

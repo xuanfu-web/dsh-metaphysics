@@ -369,7 +369,7 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
   // 紫微那一套在下面「四·三」单独测，别混在一起量。
   await openTool('bazi');
   await page.waitForTimeout(300);
-  const castBtn = page.locator('button.mp-btn').filter({ hasText: '排盘' }).first();
+  const castBtn = page.locator('button.mp-btn').filter({ hasText: '推演' }).first();
   ok((await castBtn.count()) >= 1, '「存 PDF」前置：切到八字看这人有排盘按钮');
   await castBtn.click();
   await page.waitForSelector('.pp-bz', { timeout: 15000 }).catch(() => {});
@@ -552,7 +552,7 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
 {
   await openTool('ziwei');
   await page.waitForTimeout(250);
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForTimeout(1200);
   const zwPdf = page.locator('button.mp-btn').filter({ hasText: '存 PDF' }).first();
   ok((await zwPdf.count()) === 1, '紫微结果卡也有「存 PDF」');
@@ -601,8 +601,8 @@ ok(!(await page.locator('.mp-err, .mp-wrap pre').count()), '没有渲染兜底/�
 // ── 五、八字：点卡片 → 排盘 → 出结果 ────────────────────────────
 await openTool('bazi');
 await page.waitForTimeout(200);
-ok((await page.locator('.mp-btn').filter({ hasText: '排盘' }).count()) >= 1, '切到八字后有「排盘」按钮');
-await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+ok((await page.locator('.mp-btn').filter({ hasText: '推演' }).count()) >= 1, '切到八字后有「排盘」按钮');
+await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
 await page.waitForSelector('.pp-bz', { timeout: 15000 }).catch(() => {});
 ok((await page.locator('.pp-bz').count()) === 1, '八字盘面渲染出来了');
 ok((await text('#main')).includes('先说结论'), '盘面上方先给一段人话（面板同样生效）');
@@ -670,7 +670,7 @@ ok(await page.locator('.mp-recent-list .mp-rc').count() >= 1, '首屏「最近�
   ok(full === '1990-05-12', '面板 · 接着敲 2 补成 12 日（不是 1 日）', full);
 
   // 不先失焦、直接点排盘：失焦提交要先于点击生效，排的必须是 12 日那张
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForSelector('#main .pp-bz', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(500);
   const typedHist = await page.evaluate(() => {
@@ -773,7 +773,7 @@ ok(await page.locator('.mp-recent-list .mp-rc').count() >= 1, '首屏「最近�
   await tsBox.uncheck();
   await unlockParams();
   await lateBox.uncheck();
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForTimeout(1300);
   const offEntry = await page.evaluate(() => {
     try { return JSON.parse(localStorage.getItem('dsh-metaphysics/history-v1') || '[]')[0] || null; } catch (e) { return null; }
@@ -904,7 +904,7 @@ const timeDisabled = await page.evaluate(() => {
   return t ? t.disabled : null;
 });
 ok(timeDisabled === true, '勾上后时刻框被禁用（不让人以为还要填）');
-await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
 await page.waitForTimeout(1200);
 const baziText = await text('#main');
 const baziHtml = await page.evaluate(() => document.getElementById('main').innerHTML);
@@ -933,7 +933,7 @@ ok(!/\bnull\b|undefined|NaN/.test(baziText), '结果里没有 null / undefined /
   const reRun = async (date) => {
     await unlockParams();
     await dateEl2.fill(date);
-    await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+    await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
     await page.waitForSelector('#main .pp-bz', { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(500);
   };
@@ -981,7 +981,7 @@ ok(!/\bnull\b|undefined|NaN/.test(baziText), '结果里没有 null / undefined /
   const hu16 = page.locator('label.mp-chk').filter({ hasText: '时辰未知' });
   if (await hu16.count()) await hu16.locator('input').uncheck();
   await unlockParams();
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForSelector('#main .pp-bz', { timeout: 15000 }).catch(() => {});
   // 称骨是异步拉分块后才补上的，等它出现再判断，别拿「刚排完那一刻」当结论
   await page.waitForFunction(() => {
@@ -1085,7 +1085,12 @@ ok(contrast.hostTheme === 'dark', '宿主深色写入 data-mp-theme=dark', contr
       const img = cs2.backgroundImage;
       if (img && img !== 'none') {
         const cols = img.match(/rgba?\([^)]*\)/g) || [];
-        const vals = cols.map(lum).filter((v) => v != null);
+        // 只把不透明的渐变层当底色。像 .mp-it-dim.focus 那种 6% 的强调渐变
+        // 是盖在卡片上的一层薄色，拿它当实底会算出假低对比（实测把 #8fb8a8 算成 1.81）。
+        const vals = cols.filter((c) => {
+          const a = c.match(/rgba\([^)]*,\s*([\d.]+)\s*\)/);
+          return !a || Number(a[1]) > 0.5;
+        }).map(lum).filter((v) => v != null);
         if (vals.length) return vals.reduce((x, y) => x + y, 0) / vals.length;
       }
       return null;
@@ -1256,7 +1261,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   await page.selectOption(genderEl, 'male');
   await unlockParams();
   await page.fill(addrEl, '河北石家庄');
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForSelector('#main .pp-bz', { timeout: 15000 });
   await page.waitForTimeout(600);
   const saved = await chartText();
@@ -1273,7 +1278,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   ok(Array.isArray(stored) && stored.length === 1, '档案落到本机 localStorage', storedRaw ? storedRaw.slice(0, 60) : '空');
   ok(stored[0] && stored[0].date === '1988-03-05' && stored[0].time === '08:30', '存的是输入（生日/时刻），不是结果', JSON.stringify(stored[0] && { d: stored[0].date, t: stored[0].time }));
   ok(stored[0] && stored[0].kind === 'bazi' && stored[0].gender === 'male', '档案记住体系与性别');
-  ok((await text('#main .mp-note')).includes('已存入我的命盘'), '存入后有回执', (await text('#main .mp-note')).slice(0, 40));
+  ok((await text('#main .mp-note')).includes('已存入我的盘面'), '存入后有回执', (await text('#main .mp-note')).slice(0, 40));
   ok((await page.locator('#main .mp-prof-name').inputValue()) === '', '存完清空称呼框，下次直接写新名字');
 
   // 称呼框是裸 DOM：翻一下置顶会让档案区整块重绘，已经敲进去的字不能被重绘抹掉
@@ -1328,7 +1333,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   // 换一张盘，再点档案卡：应当一键回到 1988 那张
   await unlockParams();
   await page.fill(dateEl, '1990-12-01');
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForTimeout(1200);
   const other = await chartText();
   ok(other && other !== saved, '换了日期确实排成另一张盘', other.slice(0, 36));
@@ -1377,7 +1382,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   ok((await page.locator('#main [data-mp-prof="cancel"]').count()) === 1, '改名时给一条取消退路');
   await page.locator('#main [data-mp-prof="cancel"]').dispatchEvent('click');
   await page.waitForTimeout(200);
-  ok((await text('#main button[data-mp-prof="put"]')).includes('存为我的命盘'), '取消改名后按钮复原');
+  ok((await text('#main button[data-mp-prof="put"]')).includes('存为我的盘面'), '取消改名后按钮复原');
 
   // 删除点两次才算：防误触
   await page.locator('#main [data-mp-prof="del"]').dispatchEvent('click');
@@ -1426,7 +1431,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   // ③ 八字填入追问：写在按钮左边的那句必须进包，且带上已有开场结论
   await openTool('bazi');
   await page.waitForTimeout(300);
-  await page.locator('button.mp-btn').filter({ hasText: '排盘' }).first().click();
+  await page.locator('button.mp-btn').filter({ hasText: '推演' }).first().click();
   await page.waitForSelector('.pp-bz', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
   await unlockParams();
@@ -1540,6 +1545,21 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   ok(diag.envFirst && diag.ttAt === 1, '塔罗牌面紧跟结论卡（L0→牌面→关键几点，与全局段序一致）', JSON.stringify(diag.kids));
   ok(!!diag.first && !/mp-perf|mp-rev|mp-handle|mp-shadow|mp-trace|mp-cast-at|mp-caliber/.test(diag.first),
     '第一块不是技术信息行', JSON.stringify(diag.kids));
+  const artDiag = await page.evaluate(() => {
+    const arts = [...document.querySelectorAll('.mp-tt-art')];
+    const first = arts[0];
+    return {
+      n: arts.length,
+      cards: document.querySelectorAll('.mp-tt-card').length,
+      bg: first ? getComputedStyle(first).backgroundImage.slice(0, 40) : '',
+      box: first && first.parentElement ? Math.round(first.parentElement.getBoundingClientRect().width) : 0,
+      css: !!document.getElementById('mp-tt-art-css'),
+      sum: document.querySelectorAll('.mp-tt-sum span').length,
+    };
+  });
+  ok(artDiag.n >= 3 && artDiag.n === artDiag.cards && artDiag.bg.includes('data:image/webp'),
+    '塔罗每张牌都渲染本地牌面', JSON.stringify(artDiag));
+  ok(artDiag.box >= 60 && artDiag.css && artDiag.sum >= 3, '牌面尺寸、样式与牌阵摘要就位', JSON.stringify(artDiag));
 
   // 牌阵决定抽几张牌，是排盘参数，出盘后必须跟着锁；别把它错当成「问事层」放过。
   // 它是 tab==='tarot' 才渲染的那个 select，值默认 three。
@@ -1547,7 +1567,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
     const labels = [...document.querySelectorAll('#main label.mp-field')];
     const f = labels.find((l) => {
       const s = l.querySelector('.mp-lbl');
-      return s && s.textContent.trim() === '牌阵';
+      return s && s.textContent.trim() === '牌组';
     });
     const sel = f && f.querySelector('select');
     return sel ? { dis: sel.disabled, v: sel.value } : null;
@@ -1600,7 +1620,7 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
   ok(errors.length === errsBefore, '体质问卷全程无新增 JS 报错', errors.slice(errsBefore).join(' | '));
 }
 
-// ── 十二·八、五运六气：第 21 个体系，只要日期、不要生辰 ────────
+// ── 十二·八、五运六气：第 21 个体系，只要日期、不要八字 ────────
 // 引擎侧有 114 条静态断言，这一段只验真机：切进去能出结果卡、第一块是运气盘面、
 // 日期字段在而性别不在（TIME_KIND 是 date，不是 birth）。
 {
@@ -1746,7 +1766,8 @@ ok(btnBox && btnBox.width > 80 && btnBox.height >= 40, '窄屏主按钮仍可点
     if (await dirSel.count()) {
       ok(await dirSel.first().isEnabled(), '面板 · 出盘后「询问方向」仍能切换');
       const beforeDir = await text('#main');
-      await dirSel.first().selectOption({ index: 1 });
+      // 0 号现在是「自动（按问题）」，1 号是「综合」——选综合不会变，挑一个明确方向
+      await dirSel.first().selectOption('love');
       await page.waitForTimeout(700);
       const afterDir = await text('#main');
       ok(beforeDir !== afterDir, '面板 · 切方向后解读跟着变（不重摇卦）');
@@ -1863,8 +1884,6 @@ for (const f of Object.values(tmp)) { try { fs.unlinkSync(f); } catch (e) { /* �
 
 console.log(`\n${pass} 通过，${fails.length} 失败`);
 if (fails.length) { fails.forEach((f) => console.log('  - ' + f)); process.exit(1); }
-
-
 
 
 

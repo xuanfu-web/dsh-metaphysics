@@ -10,6 +10,8 @@ const s = (v, fallback = '') => (v === undefined || v === null || v === '' ? fal
 const join = (arr) => (Array.isArray(arr) ? arr.filter(Boolean).join('') : '');
 const has = (v) => (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && v !== '');
 
+// 神煞白话表（与神煞段共用一份，避免两处口径走散）
+
 // 旺衰 → 生活化比喻（这是「说人话」的核心：把分数讲成体感）
 const STRENGTH_PLAIN = {
   身强: '底子偏足、抗压能力好，但容易自己给自己加码，学会收力比使劲更重要',
@@ -202,6 +204,141 @@ const DIR_SECTION = {
   general: '「整体运势」与「看盘顺序」',
 };
 
+// 旺衰与日辰对用神的扶抑，折成是非题的倾向。
+// 只作粗分（偏成 / 相当 / 偏难），理由用白话列出，供用户自己掂量；
+// 盘面缺用神或没给起卦时间时返回 null，不硬断。
+const MONTH_LEAN = { 旺: 2, 相: 1, 休: 0, 囚: -1, 死: -2 };
+const DAY_LEAN = { 日生: 1.5, 比和: 0.5, 泄: -1, 耗: -1, 日克: -2 };
+
+function liuyaoLean(r) {
+  const ug = r && r.useGod;
+  if (!ug || !ug.liuqin) return null;
+  let name = LIUQIN_SAY[ug.liuqin] || ug.liuqin;
+  // 问感情时六亲指人：男命看妻财、女命看官鬼，不能译成「钱」或「压力」
+  if (ug.direction === 'love') {
+    if (ug.liuqin === '妻财') name = '伴侣、感情对象';
+    else if (ug.liuqin === '官鬼') name = '男友、丈夫或这段关系';
+  }
+  if (!ug.found || !ug.found.length) {
+    if (ug.fushen && ug.fushen.length) {
+      return { tier: '眼下还使不上劲', why: `代表这件事的${name}藏在下面的爻里（伏神），要等它露头才算数。`, kong: false };
+    }
+    return { tier: '信号偏弱，先别当成稳成', why: `卦里没有直接出现代表这件事的${name}，说明它还没成形，或眼下不在主线上。`, kong: false };
+  }
+  const st = r.useGodStrength;
+  if (!st || !Array.isArray(st.lines) || !st.lines.length) return null;
+  const lines = st.lines;
+  let total = 0;
+  for (const l of lines) {
+    total += (MONTH_LEAN[l.monthState] || 0) + (DAY_LEAN[l.dayRelation] || 0);
+    if (l.kong) total -= 1;
+  }
+  const avg = total / lines.length;
+  const pos = ug.found.map((f) => `第${f.position}爻`).join('、');
+  const bits = [`卦里代表这件事的是「${ug.liuqin}」这一爻（说的是${name}），落在${pos}`];
+  if (lines.some((l) => /旺|相/.test(l.monthState))) bits.push('这阵子的时令托着它');
+  else if (lines.some((l) => /囚|死/.test(l.monthState))) bits.push('这阵子的时令压着它');
+  else bits.push('时令对它不帮不压');
+  if (lines.some((l) => /日生|比和/.test(l.dayRelation))) bits.push('眼下还有一股力在帮它');
+  if (lines.some((l) => /日克/.test(l.dayRelation))) bits.push('不过眼下有东西在压它');
+  else if (lines.some((l) => /泄|耗/.test(l.dayRelation))) bits.push('眼下它的力会被分掉一些');
+  const kong = lines.every((l) => l.kong);
+  if (kong) bits.push('又正逢空亡，还没落到实处');
+  if (ug.found.some((f) => f.moving)) bits.push('好在它发动了，事情在往前推');
+  const tier = avg >= 1 ? '成的机会偏大'
+    : avg <= -1 ? '阻力偏大，眼下不太顺'
+      : '两边力量差不多，还不能一口说死';
+  return { tier, why: bits.join('，') + '。', kong, avg };
+}
+
+// ── 大六壬：按所问方向取类神，落到三传里看旺衰、天将、旬空与课体 ──
+const LIUREN_ZHI_EL = {
+  子: '水', 丑: '土', 寅: '木', 卯: '木', 辰: '土', 巳: '火',
+  午: '火', 未: '土', 申: '金', 酉: '金', 戌: '土', 亥: '水',
+};
+const LIUREN_SHENG = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };
+const LIUREN_KE = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };
+const SEASON_LEAN = { 旺: 2, 相: 1, 休: 0, 囚: -1, 死: -2 };
+// 天将的世俗起卦：只作加减与白话说明，不把「凶将」说成必败
+const JIANG_LEAN = {
+  贵人: { s: 1, say: '带贵人，有人帮' },
+  青龙: { s: 1, say: '带青龙，事有进益' },
+  六合: { s: 1, say: '带六合，容易谈拢、有和合之象' },
+  太常: { s: 0.5, say: '带太常，按常规推进' },
+  太阴: { s: 0.5, say: '带太阴，私下有助力' },
+  朱雀: { s: 0, say: '带朱雀，文书与口舌上要留心' },
+  天后: { s: 0, say: '带天后，事情偏柔和、有人照应' },
+  螣蛇: { s: -1, say: '带螣蛇，容易反复、心里不踏实' },
+  勾陈: { s: -1, say: '带勾陈，容易被牵住、拖慢' },
+  天空: { s: -1, say: '带天空，容易落空' },
+  白虎: { s: -1, say: '带白虎，压力与阻力明显' },
+  玄武: { s: -1, say: '带玄武，信息不明朗，要多核实' },
+};
+
+function seasonStateOf(element, monthElement) {
+  if (!element || !monthElement) return '';
+  if (element === monthElement) return '旺';
+  if (LIUREN_SHENG[monthElement] === element) return '相';
+  if (LIUREN_SHENG[element] === monthElement) return '休';
+  if (LIUREN_KE[element] === monthElement) return '囚';
+  if (LIUREN_KE[monthElement] === element) return '死';
+  return '';
+}
+
+function daliurenLean(r, ask) {
+  const sc = r && r.sanChuan;
+  if (!sc || typeof sc !== 'object') return null;
+  const dir = ask && ask.direction;
+  // 问什么取什么类神：工作看官鬼、求财看妻财、学业文书看父母、健康看官鬼；感情男女取用不同，妻财官鬼都算候选
+  const targets = dir === 'wealth' ? ['妻财']
+    : dir === 'career' || dir === 'health' ? ['官鬼']
+      : dir === 'study' ? ['父母']
+        : dir === 'love' ? ['妻财', '官鬼']
+          : null;
+  if (!targets) return null;
+  const items = ['chu', 'zhong', 'mo'].map((k) => sc[k]).filter((x) => x && typeof x === 'object');
+  const hits = items.filter((x) => targets.includes(x.liuQin));
+  if (!hits.length) {
+    return { tier: '信号偏弱，先别当成稳成', why: `三传里没有直接出现代表这件事的「${targets.join('、')}」，事情眼下不在主线，或还没成形。` };
+  }
+  // 末传是落点，优先看它；只有初传出现就看初传
+  const hit = hits[hits.length - 1];
+  const monthZhi = r.classics && r.classics.qi && r.classics.qi.monthZhi;
+  const state = seasonStateOf(LIUREN_ZHI_EL[hit.zhi], monthZhi ? LIUREN_ZHI_EL[monthZhi] : '');
+  const jl = JIANG_LEAN[hit.jiangFull] || { s: 0, say: '' };
+  const gj = r.geJu || {};
+  const still = /返吟|伏吟/.test(String(gj.name || ''));
+  const cls = r.classics || {};
+  const signals = Array.isArray(cls.signals) ? cls.signals : [];
+  const cautions = signals.filter((x) => x && x.tone === 'caution' && x.name);
+  const rel = cls.relation && cls.relation.kind;
+  let classicScore = 0;
+  const classicBits = [];
+  for (const sg of cautions) {
+    classicScore -= 1;
+    classicBits.push(`经占「${sg.name}」取象偏警醒`);
+  }
+  if (rel === '下贼上') {
+    classicScore -= 0.5;
+    classicBits.push('下贼上为逆，经称「忧深在内难解」');
+  } else if (rel === '上克下') {
+    classicScore += 0.5;
+    classicBits.push('上克下为顺，经称「忧浅在外易解」');
+  }
+  const score = (SEASON_LEAN[state] || 0) + (jl.s || 0) + (hit.xunKong ? -2 : 0) + (still ? -1 : 0) + classicScore;
+  const bits = [`三传里代表这件事的「${hit.liuQin}」落在${hit.position}`];
+  if (state === '旺' || state === '相') bits.push(`这阵子时令${state === '旺' ? '当令托着' : '也在帮它'}`);
+  else if (state === '囚' || state === '死') bits.push('这阵子时令压着它');
+  if (jl.say) bits.push(jl.say);
+  if (hit.xunKong) bits.push('但正逢旬空，眼下还没落到实处');
+  if (still) bits.push(gj.name === '返吟' ? '事情容易反复、来回拉扯' : '事情容易卡在原处、动不起来');
+  for (const b of classicBits) bits.push(b);
+  const tier = score >= 1 ? '成的机会偏大'
+    : score <= -1 ? '阻力偏大，眼下不太顺'
+      : '两边力量差不多，还不能一口说死';
+  return { tier, why: bits.join('，') + '。', score };
+}
+
 /** 一句话直答：先回答「你问的事」，再指路到具体小节 */
 export function buildAnswer(r, ask, ctx = {}) {
   if (!r || !r.system) return '';
@@ -259,6 +396,24 @@ export function buildAnswer(r, ask, ctx = {}) {
     const moving = (r.cast && r.cast.movingPositions) || [];
     const bian = r.bian || {};
     const labels = (r.body && Array.isArray(r.body.labels)) ? r.body.labels : [];
+    const qtype = (ask && ask.qtype) || 'open';
+    // 是非题 / 二选一：先给倾向，再讲为什么；不等同于把卦辞念一遍
+    if (q && (qtype === 'yesno' || qtype === 'choice')) {
+      const lean = liuyaoLean(r);
+      if (lean) {
+        const pre = qtype === 'choice'
+          ? '要挑一个方向时，卦象不替你指定；只看眼下这个局面成事的倾向。'
+          : '';
+        const base = `本卦是${s(ben.name, '—')}${moving.length ? `，第 ${moving.join('、')} 爻动` : '，六爻安静'}。`;
+        return head + pre + `先给倾向：${lean.tier}。${lean.why}${base}` +
+          (lean.kong ? '空亡不是没有机会，是还没落地，关键看条件什么时候补上。' : '');
+      }
+    }
+    // 问时间：把应期那几句提到最前，别让人抽到最后才看到
+    if (q && qtype === 'timing') {
+      const yq = yingqiPlain(r);
+      if (yq) return head + `你问的是时间：${yq}`;
+    }
     // 六冲六合伏吟反吟里挑最贴近当下局面的一句，避免四句叠着说
     const plainBody = bodyPlainOf(labels);
     return [
@@ -270,8 +425,51 @@ export function buildAnswer(r, ask, ctx = {}) {
     ].join('');
   }
 
+  if (r.system === 'meihua' && q && ((ask && (ask.qtype === 'yesno' || ask.qtype === 'choice')))) {
+    const bu = (r.bodyUse && typeof r.bodyUse === 'object') ? r.bodyUse : {};
+    const lvl = s(bu.level);
+    const rel = s(bu.relation);
+    const tier = /吉/.test(lvl) ? '偏顺，成的机会偏大'
+      : /凶/.test(lvl) ? '偏难，眼下阻力偏大'
+        : '两边力量差不多，按常态发展';
+    const pre = ask.qtype === 'choice' ? '要挑一个方向时，卦象不替你指定，只给倾向。' : '';
+    return head + pre + `先给倾向：${tier}。` +
+      `${rel ? `卦里看：${rel}` : '体用关系给出的信号比较中性'}${lvl ? `（定档：${lvl}）` : ''}。` +
+      '这是体用生克给的倾向，不是定局。';
+  }
+
+  if (r.system === 'tarot' && q && ask && ask.qtype === 'yesno') {
+    const cards = Array.isArray(r.cards) ? r.cards : [];
+    if (cards.length) {
+      const up = cards.filter((c) => c && c.upright).length;
+      const down = cards.length - up;
+      const last = cards[cards.length - 1];
+      const tier = up > down ? '整体偏顺，成的机会偏大'
+        : down > up ? '阻力偏多，眼下要多用点心'
+          : '顺逆参半，结果更看你怎么走';
+      const lastNote = last
+        ? `最后一张（走向）是「${s(last.name)}」${last.upright ? '正位' : '逆位'}。`
+        : '';
+      return head + `塔罗不给你一句是/否，看牌面：${cards.length} 张里正位 ${up} 张、逆位 ${down} 张，${tier}。` +
+        `${lastNote}这是按正逆位分布给的倾向，不是定局。`;
+    }
+  }
+
+  if (r.system === 'daliuren' && q && ask && (ask.qtype === 'yesno' || ask.qtype === 'choice')) {
+    const lean = daliurenLean(r, ask);
+    if (lean) {
+      const gj = (r.geJu && typeof r.geJu === 'object') ? r.geJu : {};
+      const pre = ask.qtype === 'choice' ? '要挑一个方向时，课象不替你指定；只看眼下这个局面成事的倾向。' : '';
+      return head + pre + `先给倾向：${lean.tier}。${lean.why}` +
+        `本课为${s(gj.name, '—')}${gj.detail ? `（${gj.detail}）` : ''}。`;
+    }
+  }
+
   // 其余体系没有固定小节名：有问才指路；没问就按顺序读，别假装知道「你的问题」
-  if (head) return `${head}下面按五个维度拆开看，重点看${where}。`;
+  if (head) {
+    if (dir !== 'general' && ask && ask.directionLabel) return `${head}下面只看最贴近「${ask.directionLabel}」的那一节。`;
+    return `${head}下面按五个维度拆开看，重点看${where}。`;
+  }
   // 奇门没有五维，内容按排盘事实/用神/宫位条件几节走，不能跟着说「五个维度」
   if (r.system === 'qimen') {
     const dirTip = dir !== 'general' && ask && ask.directionLabel ? `，取「${ask.directionLabel}」方向的用神` : '';
@@ -583,7 +781,22 @@ export function dimensionPlain(key, r, ctx = {}) {
   if (key === 'work') return `一句话：挑${favor || '喜用'}属性的活儿，比硬碰${avoid || '忌神'}省力。`;
   if (key === 'career') return `一句话：你的上升方式，偏向把${favor || '长处'}做成看得见的成果。`;
   if (key === 'love') return '一句话：关系里先看清自己要什么，再决定推进速度。';
-  if (key === 'health') return '一句话：作息稳定比任何调理都优先。';
+  if (key === 'health') {
+    // 与 interpret.js 的健康三步走同口径：调候底色 → 最旺偏亢 → 最弱环节
+    const cli = r.climate || {};
+    const wx = (r.wuxing && typeof r.wuxing === 'object')
+      ? Object.entries(r.wuxing).sort((a, b) => Number(b[1]) - Number(a[1]))
+      : [];
+    const base = cli.need
+      ? `底色偏「${cli.kind || '寒暖不均'}」，先调${cli.need.element}`
+      : '寒暖较平和，调候不作主取';
+    const strong = wx[0]?.[0];
+    const weak = wx[wx.length - 1]?.[0];
+    const parts = strong && weak && strong !== weak
+      ? `${strong}偏亢、${weak}偏弱，两处是重点`
+      : '五行起伏不大';
+    return `一句话：${base}；${parts}，作息稳定仍排第一。`;
+  }
   return '';
 }
 
@@ -639,13 +852,14 @@ const GLOSSARY_BY_SYSTEM = {
 
 /** 术语白话：只列正文里真出现过的词；同名词按体系取对应释义 */
 export function buildGlossary(texts, system) {
-  const body = (Array.isArray(texts) ? texts : [texts]).filter(Boolean).join('');
+  let body = (Array.isArray(texts) ? texts : [texts]).filter(Boolean).join('');
   if (!body) return [];
   const override = GLOSSARY_BY_SYSTEM[system] || {};
-  return GLOSSARY
+  const base = GLOSSARY
     .filter(([term]) => body.includes(term))
     .map(([term, plain]) => ({ term, plain: override[term] || plain }))
     .slice(0, 10);
+  return base;
 }
 
 const FOLLOWUPS = {

@@ -64,7 +64,7 @@ export const FACTOR_WHITELIST = {
   liuyao: ['卦体格局', '世爻状态', '用神状态', '动爻作用'],
   qimen: ['用神落宫', '关键格局', '值符值使', '时效窗口'],
   tarot: ['核心牌', '主导元素', '关键牌位', '牌阵整体'],
-  daliuren: ['课体格局', '三传走势', '末传落点'],
+  daliuren: ['课体格局', '三传运势', '末传落点'],
   meihua: ['体用关系', '过程互卦', '结果变卦'],
   hepan: ['日主关系', '夫妻宫', '五行互补', '合冲计数'],
   _default: ['核心结论', '关键条件', '时间窗口'],
@@ -552,7 +552,7 @@ export function repairEnvelope(env, errors, opts = {}) {
       return wl.includes(nm) || wl.some((w) => synonymKey(system, nm) === synonymKey(system, w));
     });
   }
-  // 兜底：两次修不好就把因素截到 3 条并存 degraded，不阻断用户看结果
+  // 兜底：两次修不好就把因素截到 3 条并存 degraded，不阻断用户看盘
   if (opts.final && Array.isArray(next.factors) && next.factors.length > 3) {
     next.factors = next.factors.slice(0, 3);
     next.degraded = true;
@@ -1064,7 +1064,7 @@ function tarotAdapter(r, opts) {
 }
 
 /** 其他体系：不硬造判断，用 plainSummary 已有的 lead/advice 摆成最小信封 */
-// —— 大六壬：三传的走势与落点 ——
+// —— 大六壬：三传的运势与落点 ——
 // 只判两件事：末传这一宫对「我」（日干）是什么关系，以及三传一路是递生还是递克。
 // 课体名照原样给（贼克、重审这些是占课的门牌），但判断落在人话上。
 const LIUQIN_PLAIN = {
@@ -1120,7 +1120,7 @@ function daliurenAdapter(r, opts) {
       weight: 0.8, evidence_refs: ['ev-geju'],
     },
     {
-      id: 'f-flow', name: '三传走势',
+      id: 'f-flow', name: '三传运势',
       state: `${zhiOf(chu)}→${zhiOf(zhong)}→${zhiOf(mo)}`,
       impact: flowUp ? '一路递生，越往后越顺' : flowDown ? '一路递克，越往后越顶' : '中间会有反复，不会一次成',
       weight: 0.9, evidence_refs: ['ev-flow'],
@@ -1172,7 +1172,7 @@ function daliurenAdapter(r, opts) {
   };
 }
 
-// —— 梅花：体用生克给方向，互卦看过程，变卦看结果 ——
+// —— 梅花：体用生克给方向，互卦看过程，变卦看盘 ——
 function meihuaAdapter(r, opts) {
   const bu = r.bodyUse || {};
   const ben = r.ben || {};

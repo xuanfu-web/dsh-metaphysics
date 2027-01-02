@@ -120,7 +120,7 @@ function tarotUse(r) {
       (c.keywords && c.keywords.length) ? `关键词：${c.keywords.join('、')}` : '',
     ].filter(Boolean).join('　'),
   }));
-  return cards.length ? cards : [{ name: '牌面', symbol: '—', why: '没有抽到牌', fact: '' }];
+  return cards.length ? cards : [{ name: '牌面', symbol: '—', why: '没有抽牌牌', fact: '' }];
 }
 
 function xiaoliurenUse(r) {

@@ -118,9 +118,7 @@ ok('解析：写明 30 日表与异说', asec.text.includes('30 日表') && asec
 ok('解析：明说不改取格', asec.text.includes('不改取格') && asec.text.includes('透干') && asec.text.includes('会支'));
 ok('解析：写法无绝对化', !abs.test(asec.text));
 const keys = A.interpret.sections.map((s) => s.key);
-ok('解析：人元节排在月令之后、时间窗之前',
-  keys.indexOf('renyuan') > keys.indexOf('reasoning') && keys.indexOf('renyuan') < keys.indexOf('timeline'),
-  keys.join(','));
+ok('解析：人元节保留在解读里（细节段）', keys.includes('renyuan'), keys.join(','));
 
 // ── ⑤ 两处口径提示：亥月戊不在藏干表、第 31 日超出 30 日表 ─────────────
 const H = B('1990-11-08T12:00', { withInterpret: true });

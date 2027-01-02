@@ -164,9 +164,10 @@ const b8ids = ['lj-yuejian-richen', 'lj-shiying-bibi', 'lj-yongshen-youqi', 'lj-
   'hzl-liuqin-genyuan', 'hzl-duifa-luandong', 'hzl-shiying-women', 'zm-zhunsheng-shenming', 'zm-xingyuan-yinmao'];
 ok('B8 引擎侧 17 条都在库里', b8ids.every((id) => CITATIONS.some((c) => c.id === id)),
   b8ids.filter((id) => !CITATIONS.some((c) => c.id === id)).join(','));
-// 黄金策与京氏易传各管一层：前者是赋文总纲，后者是八宫结构本身
-ok('黄金策九条分主两章', LIBRARY_CITATIONS.filter((c) => c.book === 'huangjince').length === 9
-  && LIBRARY_CITATIONS.filter((c) => c.book === 'huangjince').every((c) => /^(一·|七·)/.test(c.chapter)));
+// 黄金策与京氏易传各管一层：前者是赋文总纲，后者是八宫结构本身。
+// 2027-01-01 补入病体章（占病总纲，子孙为医药/主象为病人），故 12 条 → 13 条，章跨一/七/十一。
+ok('黄金策十三条分主三章', LIBRARY_CITATIONS.filter((c) => c.book === 'huangjince').length === 13
+  && LIBRARY_CITATIONS.filter((c) => c.book === 'huangjince').every((c) => /^(一·|七·|十一·)/.test(c.chapter)));
 ok('京氏易传三条都在卷上', LIBRARY_CITATIONS.filter((c) => c.book === 'jingshi').every((c) => c.chapter.startsWith('卷上·')));
 // 世应单列一卡，并且真的指到京房逐卦的注文，不是只挂一本清人书
 ok('世应卡已接线并引到京氏', (CARD_CITATIONS['liuyao-shiying'].refs || []).includes('js-shiying-guihun')
@@ -202,9 +203,10 @@ ok('英星入庙仍不硬配金灿光辉', !PATTERN_CHENG_CITATIONS['英星入�
 // 星垣论与卷三庙旺表是两套口径，并引而不合并
 ok('庙旺卡并引星垣论并写口径差', (CARD_CITATIONS['ziwei-miaowang'].refs || []).includes('zm-xingyuan-yinmao')
   && /星垣论/.test(CARD_CITATIONS['ziwei-miaowang'].note || ''));
-// 计数是有意的锁：动两侧条目必须显式改这里，与 ④ 段「通行说计数」同一条思路
-ok('B14 后两侧计数 182+274=456', CITATIONS.length === 182 && FUWEN_CITATIONS.length === 274
-  && LIBRARY_CITATIONS.length === 456, `${CITATIONS.length}+${FUWEN_CITATIONS.length}=${LIBRARY_CITATIONS.length}`);
+// 计数是有意的锁：动两侧条目必须显式改这里，与 ④ 段「通行说计数」同一条思路。
+// 2027-01-01 病体章进库：CITATIONS 187 / FUWEN 274 / LIBRARY 461；同日八字紫微健康两卡：CITATIONS 188 / LIBRARY 462。
+ok('B15 后两侧计数 187+274=461，健康两卡后再计 188+274=462', CITATIONS.length === 188 && FUWEN_CITATIONS.length === 274
+  && LIBRARY_CITATIONS.length === 462, `${CITATIONS.length}+${FUWEN_CITATIONS.length}=${LIBRARY_CITATIONS.length}`);
 ok('B8 批次条目不写省略号', b8ids.every((id) => !/[….](\.\.\.)?/.test(citationOf(id).quote)));
 
 // ── ③‴ B9：穷通宝鉴 120 格——已经打包给用户的原文必须可核验（2026-11-07）
@@ -677,7 +679,7 @@ ok('B13 不登记新书目：所有 book 都在 B12 已登记表里',
   b13.every((c) => CITATION_BOOKS[c.book] && !['yichuan', 'yuanling', 'miji'].includes(c.book)));
 ok('B13 的 5 条接线全落在已有卡上，没有新建知识卡',
   b13Eng.every((id) => Object.values(CARD_CITATIONS).some((e) => (e.refs || []).includes(id)))
-  && KNOWLEDGE.length === 59);
+  && KNOWLEDGE.length === 63);
 ok('三合局补上 bazi-xingchong 的第二出处',
   CARD_CITATIONS['bazi-xingchong'].refs.includes('b13-yh-sanhe')
   && /申子辰水局/.test(b13Of('b13-yh-sanhe').quote));
@@ -856,7 +858,7 @@ ok('元灵经卷二只存甲乙丙三组：本批不声称录到 100 组',
 ok('B14 的 16 条接线全落在五张已有奇门卡上，没有新建知识卡',
   b14Eng.every((id) => ['qimen-yinyang', 'qimen-jixing', 'qimen-rumu', 'qimen-wangshuai-yong', 'qimen-ganying']
     .some((card) => (CARD_CITATIONS[card].refs || []).includes(id)))
-  && KNOWLEDGE.length === 59);
+  && KNOWLEDGE.length === 63);
 ok('B14 17 条 docs-only 不被任何卡片、破格规则或成格索引引用',
   b14Docs.every((id) => !Object.values(CARD_CITATIONS).some((e) => (e.refs || []).includes(id))
     && !Object.values(PATTERN_BREAK_RULES).some((r) => (r.citationIds || []).includes(id))

@@ -154,7 +154,7 @@ const ttHTML = sandbox.window.__PP.tarotHTML(TT);
 ok('塔罗渲染含牌名', TT.cards.every((c) => ttHTML.includes(c.name)));
 ok('塔罗渲染含核心义', TT.cards.every((c) => ttHTML.includes(c.core.slice(0, 6))));
 ok('塔罗渲染含位义提示', TT.cards.every((c) => ttHTML.includes(String(c.positionHint || '').replace(/"/g, '&quot;').slice(0, 6))));
-ok('塔罗渲染含象征声明', ttHTML.includes(TT.systemNote.slice(0, 8)));
+ok('塔罗渲染含象征声明', ttHTML.includes('塔罗为象征系统'));
 console.log('  本命首宫:', bodies.ben.slice(0, 40));
 console.log('  大限首宫:', bodies.da.slice(0, 40));
 console.log('  流年首宫:', bodies.ln.slice(0, 40));

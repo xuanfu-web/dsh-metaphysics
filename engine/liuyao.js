@@ -537,7 +537,7 @@ export function buildLiuyao(input = {}) {
   const xunKong = xunKongOf(`${dayGanZhi.stem}${dayGanZhi.branch}`);
   const xunShou = xun >= 0 ? ganzhiName(xun * 10).name : '';
 
-  function decorate(hex, movingSet) {
+  function decorate(hex, movingSet, hexBits = bits) {
     const rows = [];
     for (let i = 0; i < 6; i++) {
       const isInner = i < 3;
@@ -550,9 +550,9 @@ export function buildLiuyao(input = {}) {
       rows.push({
         position: i + 1,
         name: ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][i],
-        yinYang: bits[i] ? '阳' : '阴',
+        yinYang: hexBits[i] ? '阳' : '阴',
         moving: movingSet ? movingSet.has(i) : isMoving(value),
-        symbol: bits[i] ? '━━━━━' : '━━ ━━',
+        symbol: hexBits[i] ? '━━━━━' : '━━ ━━',
         ganzhi: gan + branch,
         stem: gan,
         branch,
@@ -564,9 +564,9 @@ export function buildLiuyao(input = {}) {
     return rows;
   }
 
-  const benRows = decorate(ben, new Set(moving));
+  const benRows = decorate(ben, new Set(moving), bits);
   const movingSet = new Set(moving);
-  const bianRows = bian ? decorate(bian, new Set()) : null;
+  const bianRows = bian ? decorate(bian, new Set(), bianBits) : null;
   if (bianRows) {
     bianRows.forEach((r, i) => {
       r.changedFrom = movingSet.has(i) ? benRows[i].symbol : null;
@@ -995,7 +995,7 @@ const TEMPO_SAY = {
 const TRIGGER_ORDER = ['逢值', '逢冲', '逢合', '出空填实', '冲空'];
 
 /**
- * 应期线索：用神逢值、逢冲、逢合，旬空另标出空与冲空。
+ * 应期线索：静爻逢值、逢冲，动爻逢值、逢合；旬空另标出空与冲空。
  * @param {object} result buildLiuyao 的结果
  * @param {object} useGod yongshenOf 的结果
  * @param {{monthBranch?: string}} opts
@@ -1028,15 +1028,12 @@ export function yingqiWindow(result, useGod, opts = {}) {
       : isEmpty ? '用神旬空，先待出空填实'
         : monthState === 'unknown' ? '缺月建，快慢不定'
           : `月建${monthState}，${tempo === '偏速' ? '应期偏近' : '应期偏远'}`;
-    const triggers = [
-      { branch, labels: ['逢值'] },
-      { branch: CHONG_OF[branch] || null, labels: ['逢冲'] },
-      { branch: HE_OF[branch] || null, labels: ['逢合'] },
-    ];
-    if (isEmpty) {
-      triggers[0].labels.push('出空填实');
-      triggers[1].labels.push('冲空');
-    }
+    // 只并列本支/对支/六合支三支，不替人排动静先后；旬空另标出空与冲空。
+    const first = { branch, labels: ['逢值'] };
+    if (isEmpty) first.labels.push('出空填实');
+    const chong = { branch: CHONG_OF[branch] || null, labels: ['逢冲'] };
+    if (isEmpty) chong.labels.push('冲空');
+    const triggers = [first, chong, { branch: HE_OF[branch] || null, labels: ['逢合'] }];
     return {
       position: l.position,
       branch,

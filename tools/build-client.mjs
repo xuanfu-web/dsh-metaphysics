@@ -14,18 +14,18 @@ const unreleasedLine = () =>
   `    window.__MP_UNRELEASED = ${unreleasedFromChangelog(path.join(root, 'CHANGELOG.md')).length};`;
 
 const root = path.resolve(import.meta.dirname, '..');
-const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'tiaohou', 'qiongtong',
-  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage-verdict', 'marriage', 'facets', 'yijing-text', 'liuyao', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren-classics', 'daliuren', 'hepan', 'timing', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name-knowledge', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'festival-data', 'folk-festivals', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'moon', 'ascendant', 'astro-text', 'astro', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'interpret-plain', 'interpret-knowledge', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify-record', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
+const ORDER = ['fail', 'bool', 'diff', 'fingerprint', 'validate', 'datetime', 'lru', 'nayin', 'sanhe', 'vsop-earth', 'calendar', 'lunar', 'geo', 'random', 'dst', 'shensha', 'shensha-plain', 'report-order', 'tiaohou', 'qiongtong',
+  'classics', 'structure', 'hehua', 'geju', 'bazi', 'marriage-verdict', 'marriage', 'facets', 'yijing-text', 'liuyao', 'yingqi', 'ziwei-zuoyao', 'ziwei-words', 'ziwei', 'tarot-cards', 'tarot', 'meihua', 'daliuren-classics', 'daliuren', 'hepan', 'timing', 'trend', 'fengshui', 'name-extra', 'surname-data', 'name-data', 'name-knowledge', 'name', 'ziwei-hepan', 'qimen-ganying', 'qimen', 'qimen-interpret', 'interpret-data', 'festival-data', 'folk-festivals', 'almanac', 'qian', 'guanyin-data', 'guanyin', 'star', 'moon', 'ascendant', 'astro-text', 'astro', 'mbti', 'constitution', 'chenggu', 'wuyunliuqi', 'taiyi', 'xiaoliuren', 'zeri-shensha', 'zeri', 'convert', 'ask-focus', 'interpret-plain', 'interpret-knowledge', 'liuyao-bushizhengzong', 'limits', 'guide', 'citations', 'bazi-words', 'term-dict', 'envelope', 'facts', 'interpret', 'followup', 'crosscheck', 'verify-record', 'verify', 'rectify', 'trace', 'revise', 'handle', 'bridge', 'qimen-prompt', 'event-prompt', 'plain-summary', 'headline', 'bagua-version', 'claims', 'claims-plain', 'prose-ziwei', 'prose', 'overview', 'full-read', 'full-read-ziwei', 'index'];
 
 export const MODULE_ORDER = ORDER;
 
 // 拆包：入口只带界面与懒加载器，各 tab 的引擎按组落到 client.<name>.js。
 // 分块之间不共享代码（宿主的 chunk 协议只支持自包含分块），所以公共模块按需重复。
-const COMMON = ['fail', 'bool', 'validate', 'datetime', 'diff', 'fingerprint', 'lru', 'vsop-earth', 'calendar', 'lunar', 'geo', 'dst', 'nayin', 'sanhe', 'random', 'handle', 'bridge'];
+const COMMON = ['fail', 'bool', 'validate', 'datetime', 'diff', 'fingerprint', 'lru', 'vsop-earth', 'calendar', 'lunar', 'geo', 'dst', 'nayin', 'sanhe', 'random', 'handle', 'bridge', 'ask-focus'];
 // limits 是能力边界清单，interpret 的结果里要带它，所以并进解释栈；漏了会静默变成 undefined
 // guide 放三层导读：interpret 的结果要带它，所以同样并进解释栈（漏了会静默 undefined）
 // facts 是事实层：interpret 的段落靠 refsFor 挂引用，漏了就整块 undefined（不是降级，是直接抛）
-const INTERPRET = ['term-dict', 'envelope', 'facts', 'interpret-data', 'interpret-knowledge', 'limits', 'guide', 'interpret-plain', 'citations', 'interpret'];
+const INTERPRET = ['term-dict', 'envelope', 'facts', 'interpret-data', 'interpret-knowledge', 'liuyao-bushizhengzong', 'limits', 'guide', 'ask-focus', 'interpret-plain', 'citations', 'interpret'];
 const ASK = ['followup'];
 // 问事解读提示：liuyao/meihua/daliuren/qimen/tarot/xiaoliuren 这六个问事体系要带，命盘类不带
 const EVENT_PROMPT = ['qimen-prompt', 'event-prompt'];
@@ -51,7 +51,7 @@ const BAZI_STACK = [...COMMON, 'shensha', 'tiaohou', 'qiongtong', 'structure', '
 const CHART_STACK = [...new Set([
   ...BAZI_STACK,
   // 八字：内嵌人生 K 线 + 可开紫微交叉验证
-  // marriage：婚姻这一层（类型 / 对象取象 / 动婚年份）只服务八字卡，挂这里不进 BAZI_STACK，
+  // marriage：婚姻这一层（类型 / 对象起卦 / 动婚年份）只服务八字卡，挂这里不进 BAZI_STACK，
   // 免得 name 块白背一份。
   // facets：人生六面（事业/财运/学业/健康/子女/六亲）同理，只有八字卡会用到。
   'marriage', 'facets', 'trend', 'ziwei-zuoyao', 'ziwei', 'ziwei-words',
@@ -77,7 +77,7 @@ const CHART_STACK = [...new Set([
 
 export const CHUNKS = {
   chart: {
-    // 四个 tab 同块：一次下载后切换不再取块（engine-lazy 按 tab 缓存分块文件）
+    // 四个 tab 同块：一次下载后切换不再摇块（engine-lazy 按 tab 缓存分块文件）
     tabs: ['bazi', 'ziwei', 'hepan', 'trend'],
     modules: CHART_STACK,
   },
@@ -87,7 +87,7 @@ export const CHUNKS = {
   // 总览（0.90 M1）：一页静态结构盘的数据层。自带 timing（应期口径）与 claims（措辞闸），
   // 约 7KB gzip，放进入口会破「余量 ≥10KB」，放进 chart 会顶到 100KB 预算，所以单独成块，
   // 点「存 PDF」时才 require.async 取一次。块里通过 index 转出 Engine.buildOverview。
-  // 长文层（八字十二版 + 紫微十版）：点开预览先取这一块，再取 client.report.js。
+  // 长文层（八字十二版 + 紫微十版）：点开预览先取这一块，再摇 client.report.js。
   // uiOnly 块的最后一个模块就是挂 window 的那个：prose.js 导出 proseOf/PROSE_IDS，
   // 分块尾拼装的 tailUi 会写成 window.__MP_PROSE = __mods.prose，正好是 report.js 要读的名字。
   // prose-ziwei.js 排在前面，靠自身末尾那句 globalThis.__MP_PROSE_ZW 副作用留下（不被 tree-shake）。
@@ -101,7 +101,7 @@ export const CHUNKS = {
   },
   fengshui: { tabs: ['fengshui'], modules: [...COMMON, 'fengshui', ...BRIEF, ...ASK] },
   // 经文原文表只给六爻/梅花用（12KB gzip），所以挂在这一块，不进 INTERPRET 抬另外 7 块
-  liuyao: { tabs: ['liuyao', 'meihua'], modules: [...COMMON, 'classics', 'yijing-text', 'liuyao', 'meihua', ...INTERPRET, ...ASK, ...BRIEF, ...EVENT_PROMPT, 'trace'] },
+  liuyao: { tabs: ['liuyao', 'meihua'], modules: [...COMMON, 'classics', 'yijing-text', 'liuyao', 'yingqi', 'meihua', ...INTERPRET, ...ASK, ...BRIEF, ...EVENT_PROMPT, 'trace'] },
   qimen: { tabs: ['qimen'], modules: [...COMMON, 'classics', 'qimen-ganying', 'qimen', 'qimen-interpret', ...INTERPRET, ...ASK, ...BRIEF, ...EVENT_PROMPT, 'trace'] },
   daliuren: { tabs: ['daliuren'], modules: [...COMMON, 'classics', 'daliuren-classics', 'daliuren', ...INTERPRET, ...ASK, ...BRIEF, ...EVENT_PROMPT, 'trace'] },
   // 逐张牌库只有塔罗用（16KB 原文），所以只挂在本块，不进公共栈
@@ -353,6 +353,8 @@ export function assemble(tail) {
   const body = tail ?? readSrc('app.js');
   const core = readSrc('core.js');
   const kit = stripKitCssSource(readSrc('panel-kit.js'));
+  // 塔罗牌面图集：正式链路随 tarot 分块；e2e 整包直接带上，免得再模拟异步取块。
+  const tarotArt = readSrc('tarot-art.js');
   // 结果拼接的唯一入口：与正式入口共用同一份
   const compose = readSrc('compose.js');
   // 精装排版：宿主面板的「存 PDF」点开时按需取 client.report.js；测试用的整包直接带上，
@@ -378,6 +380,7 @@ ${ORDER.map(buildModule).join('\n')}
 ${unreleasedLine()}
 ${core}
 ${kit}
+${tarotArt}
 ${compose}
 ${report}
 ${body}
@@ -406,7 +409,7 @@ window.__ModuleLoader__.load({
     if (!React) return { inject: [], apply() {} };
     const h = React.createElement;
     const __MP_CHUNKS__ = ${JSON.stringify(CHUNK_OF_TAB)};
-    // 每个分块要哪几层共享模块（核心 / 解释栈），入口按这个顺序先取共享再取块
+    // 每个分块要哪几层共享模块（核心 / 解释栈），入口按这个顺序先取共享再摇块
     const __MP_CHUNK_TIERS__ = ${JSON.stringify(Object.fromEntries(
       Object.keys(CHUNKS).map((name) => [`client.${name}.js`, sharedTiersOf(name)]),
     ))};
@@ -486,7 +489,9 @@ export function assembleChunk(name) {
   // 分块是自包含的，这里直接拼 IIFE 源码，加载完顺手把样式注入一次（已注入则跳过）。
   const ui = name === 'chart'
     ? `${readSrc('full-read-view.js')}\nif (typeof document !== 'undefined' && typeof document.getElementById === 'function' && window.__MP_FULL) window.__MP_FULL.install();\n`
-    : '';
+    : name === 'tarot'
+      ? `${readSrc('tarot-art.js')}\n`
+      : '';
   // index 依赖 revise（一句话改参）与 handle（并句柄），所以带上 index 的分块必须同时带这两个。
   // uiOnly 的引擎块（overview / prose）不带 index：那会把 90KB 的 index.js 一起拖下来，
   // 而它只需要自己那几个模块；返回值给最后那个模块（prose → { prose }，overview → { overview }）
@@ -583,10 +588,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`client.js written: ${bytes(out)} bytes / gzip ${gzip} (原 ${bytes(raw)}，省 ${(100 - bytes(out) / bytes(raw) * 100).toFixed(1)}%), engine modules: ${ORDER.length}`);
   console.log(`chunks: ${written.size} 个，合计 gzip ${chunkGzip}\n${lines.join('\n')}`);
 }
-
-
-
-
-
-
 
